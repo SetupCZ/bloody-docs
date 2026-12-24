@@ -42,8 +42,8 @@ With `blood` and `bloody-docs` on your `PATH`, run these commands from the
 directory containing `package.blood`:
 
 ```sh
-bloody-docs check --strict
-bloody-docs generate
+bloody-docs lint --no-watch
+bloody-docs build --no-watch
 ```
 
 Open **`index.md`** in a Markdown preview. Each public symbol has a heading,
@@ -54,10 +54,10 @@ To keep the output separate from your source, choose a path explicitly:
 
 ```sh
 mkdir -p build/docs
-bloody-docs generate . build/docs/index.md
+bloody-docs build --no-watch -o build/docs/index.md
 ```
 
-The `.` selects the current package. The second argument is a **filename**.
+`-o` selects the output filename. Omit `--no-watch` to rebuild on save.
 Generation replaces that file. Keep permanent changes in the `///` comments.
 
 ### Generate HTML
@@ -65,15 +65,15 @@ Generation replaces that file. Keep permanent changes in the `///` comments.
 To publish the Markdown you just reviewed, render the saved file:
 
 ```sh
-bloody-docs render index.md index.html
+bloody-docs build index.md --format html --no-watch
 ```
 
-`render` reads the Bloody Docs Markdown layout, including `##` symbol headings
+An HTML build from a file reads the Bloody Docs Markdown layout, including `##` symbol headings
 and `###` sections. It preserves edits to descriptions and examples without
 calling the Blood compiler. Open `index.html` in a browser to search the API.
 Styles, highlighting and search are embedded in the file.
 
-If you only want HTML, run `bloody-docs generate --format html`. It builds
+If you only want HTML, run `bloody-docs build --format html --no-watch`. It builds
 the Markdown in memory and renders it directly, leaving any saved Markdown alone.
 
 ### Install the CLI
@@ -105,9 +105,9 @@ Run the test, check the comments, then generate both formats:
 
 ```sh
 blood test
-bloody-docs check --strict
-bloody-docs generate
-bloody-docs render index.md
+bloody-docs lint --no-watch
+bloody-docs build --no-watch
+bloody-docs build index.md --format html --no-watch
 ```
 
 Expect one public symbol and zero warnings. Open `index.html` and search
@@ -145,9 +145,9 @@ pub fn print_at(titles: Vec<str>, index: u64)
 
 ```sh
 blood check
-bloody-docs check --strict
-bloody-docs generate
-bloody-docs render index.md
+bloody-docs lint --no-watch
+bloody-docs build --no-watch
+bloody-docs build index.md --format html --no-watch
 ```
 
 Refresh the page. Search for `Stdio` and follow the `bookmarks.title_at`
@@ -161,11 +161,14 @@ still appear in the reference.
 ### Catch a stale comment
 
 Change just the first `@param index` to `@param position`. Leave the
-function signature alone. Run `bloody-docs check --strict` again:
+function signature alone. Run `bloody-docs lint --no-watch` again:
 
 ```text
-lib.blood: bookmarks.title_at: warning: @param 'position' is not declared
-Checked 2 symbols: 1 warnings
+lib.blood:5:12: @param 'position' is not declared; declared: titles, index
+  /// @param position - Zero-based position. Use `0` for the first book.
+             ^
+  error in bookmarks.title_at
+Checked 2 symbols: 1 error
 ```
 
 Restore `@param index` and run the check again. It should exit successfully.
@@ -274,60 +277,58 @@ Examples are displayed, not executed. Keep assertions that must stay true in
 
 | Command | Result |
 | --- | --- |
-| `bloody-docs generate [DIR [OUTPUT]]` | Markdown by default, `index.md` |
-| `bloody-docs generate --format markdown [DIR [OUTPUT]]` | Explicit Markdown, `index.md` |
-| `bloody-docs generate --format html [DIR [OUTPUT]]` | Searchable HTML from in-memory Markdown, `index.html` |
-| `bloody-docs generate --format json [DIR [OUTPUT]]` | Package data, `api.json` |
-| `bloody-docs render INPUT.md [OUTPUT.html]` | HTML from saved Markdown, `index.html` |
-| `bloody-docs check [--strict] [DIR]` | Warnings and a symbol count, no file |
-| `bloody-docs --parse DOC_TEXT` | One parsed comment as JSON on stdout |
-| `bloody-docs DIR OUTPUT` | Shorthand for `generate DIR OUTPUT` |
-| `bloody-docs --help` | Usage summary |
+| `bloody-docs build [DIR]` | Markdown by default, `index.md` |
+| `bloody-docs build [DIR] --format html` | Searchable HTML from in-memory Markdown, `index.html` |
+| `bloody-docs build [DIR] --format json` | Package data, `api.json` |
+| `bloody-docs build INPUT.md --format html` | Render an edited reference without running the compiler |
+| `bloody-docs lint [DIR]` | Check documentation against the public API |
+| `bloody-docs serve [DIR] [--port 8080]` | Serve the package or a saved `.md` reference on localhost |
 
-`--markdown`, `--html`, and `--json` are shortcuts for `--format`. With no
-format flag, an explicit `.html` or `.json` filename selects that format.
-An explicit format takes precedence over the filename.
+`DIR` defaults to the current directory. `--format` accepts `md`, `html`, or
+`json`. Use `-o FILE` or `--output FILE` to replace the default output path.
+Paths are relative to the directory where you run the command. Create the
+parent directory first. A build replaces the output file.
 
-`DIR` defaults to the current directory. Output paths are relative to the
-directory **where you run Bloody Docs**, even if the package is elsewhere.
-Create the destination directory first. Generation replaces existing files.
+### Live preview
 
 ```sh
-mkdir -p build/docs
-bloody-docs generate . build/docs/index.md
-bloody-docs render build/docs/index.md build/docs/index.html
-bloody-docs generate --json . build/docs/api.json
+bloody-docs serve --port 8080
 ```
 
-The HTML works on its own. Send it directly to a reader or serve it as a static
-file. Keep the JSON if you also need a machine-readable index.
+Open `http://127.0.0.1:8080/`. The built-in Blood server renders your package
+in memory. Save a `.blood` file and the browser reloads after the next
+successful build. A failed build prints diagnostics and leaves the last good
+preview available. To preview edits to a generated file, run
+`bloody-docs serve index.md`.
+
+All commands default to `--watch`. Stop them with Ctrl+C. `--no-watch` makes
+`build` and `lint` run once. With `serve`, it disables rebuilding and browser
+reload while continuing to serve the initial page.
 
 ### Check a package in CI
 
-Run this in the package root on a runner with `blood` and `bloody-docs` on
-`PATH`. Save `build/docs/` as a CI artifact after the commands succeed.
+Run this from the package root and publish `build/docs/` as a CI artifact:
 
 ```sh
 set -eu
 blood check
-bloody-docs check --strict
+bloody-docs lint --no-watch
 mkdir -p build/docs
-bloody-docs generate . build/docs/index.md
-bloody-docs render build/docs/index.md build/docs/index.html
+bloody-docs build --no-watch -o build/docs/index.md
+bloody-docs build build/docs/index.md --format html --no-watch -o build/docs/index.html
 ```
 
-`check` catches undeclared subjects, duplicate tags or subjects, and unresolved
-symbol references. Missing descriptions are allowed. Use regular `check` to
-review existing warnings before enforcing `--strict`. Generation can succeed
-with warnings, so run the strict check as a separate step.
+`lint` reports undeclared subjects, duplicate tags and unresolved symbol
+references. Follow the file, line and column to the source. Missing descriptions
+are allowed. Builds report documentation warnings without blocking output.
 
 | Exit | Meaning |
 | --- | --- |
-| `0` | Success, including warnings outside strict mode |
-| `1` | Strict warnings, compiler failure, unexpected metadata, or I/O error |
+| `0` | Successful one-shot build or clean lint pass |
+| `1` | Lint errors, compiler failure, unexpected metadata, or I/O error |
 | `2` | Invalid arguments |
 
-Warnings and errors go to stderr. Read the check summary from stdout.
+Diagnostics go to stderr. Read the lint summary from stdout.
 
 ### Troubleshooting
 
@@ -354,7 +355,7 @@ From the Bloody Docs checkout, generate the sample and use `jq` to find every
 documented failure of `folio.find`:
 
 ```sh
-bloody-docs generate --json examples/folio api.json
+bloody-docs build examples/folio --format json --no-watch
 jq -r '.[] | select(.symbol.name == "folio.find")
   | .documentation.tags[] | select(.kind == "fails")
   | "\(.subject): \(.text)"' api.json
@@ -382,23 +383,12 @@ even when there is no corresponding `fails` tag.
 
 ### Parse one comment
 
-Pass one argument containing the compiler's `doc` text. If reading a buffer,
-strip the `///` prefix and one optional space from each line. Keep line
-breaks and indentation. When launching Bloody Docs from an editor, pass the
-text as a single argument rather than interpolating it into shell code.
+Call `bloody_docs.parser.parse` with the compiler's `doc` text, without
+`///` prefixes. The returned `Doc` has a summary and ordered tags.
 
-```sh
-bloody-docs --parse 'Find a book.
-@param phrase - Literal substring.'
-```
-
-```json
-{
-  "summary": "Find a book.",
-  "tags": [
-    { "kind": "param", "subject": "phrase", "text": "Literal substring." }
-  ]
-}
+```blood
+let doc = bloody_docs.parser.parse("Find a book.\n@param phrase - Literal substring.")
+assert doc.tags[0].subject == "phrase"
 ```
 
 `kind` omits `@`. `subject` holds the name for `param`, `typeParam`, `needs`,

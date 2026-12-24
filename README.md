@@ -34,24 +34,18 @@ Install [Blood](https://github.com/anomalyco/blood) 0.0.20 and its native build
 tools first. Bloody Docs uses `blood` both to build the CLI and to read your
 package's public API.
 
-**From a checkout** (works with private repository access):
+**Install on macOS or Linux:**
 
 ```sh
-sh install.sh --local
+curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 bloody-docs --help
 ```
 
-**One-line install for macOS and Linux** (available once the repository is public):
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh | sh
-```
-
 The [installer](install.sh) downloads `main` with `curl`, extracts it with `tar`,
-and builds in a temporary directory. `--local` uses the current checkout instead.
-Both install to `~/.local/bin/bloody-docs`. Add the `export` line above to your
-shell profile if that directory isn't already on your `PATH`.
+and builds in a temporary directory. From a checkout, run `sh install.sh --local`
+instead. Both install to `~/.local/bin/bloody-docs`. Add the `export` line above
+to your shell profile if needed.
 
 <details>
 <summary>Custom install directory, updates, and removal</summary>
@@ -70,25 +64,26 @@ executable in place. To uninstall, remove the installed `bloody-docs` executable
 
 ## Quickstart
 
-From your Blood package root (the directory with `package.blood`), run:
+Run one command from the directory containing `package.blood`:
+
+| Command | Result |
+| --- | --- |
+| `bloody-docs build` | Write Markdown to `index.md` |
+| `bloody-docs build --format html` | Render Markdown as searchable `index.html` |
+| `bloody-docs build --format json` | Export a symbol index to `api.json` |
+| `bloody-docs lint` | Point to invalid comments with a file, line, column and caret |
+| `bloody-docs serve` | Open `http://127.0.0.1:8080/` for a live preview |
+
+**All three commands watch by default.** Save a Blood file to rebuild, rerun
+lint or reload the preview. Stop with Ctrl+C. Use `--no-watch` for a single
+pass in scripts and CI. With `serve --no-watch`, the server stays up with a
+fixed snapshot.
 
 ```sh
-bloody-docs check --strict
-bloody-docs generate
+bloody-docs lint --no-watch
+bloody-docs build --no-watch -o reference.md
+bloody-docs build reference.md --format html --no-watch -o reference.html
 ```
-
-The default output is **`index.md`**. Preview it in your editor, review it in
-a diff, or commit it alongside your code.
-
-| What you want | Command | Output |
-| --- | --- | --- |
-| Markdown | `bloody-docs generate` | `index.md` |
-| Searchable HTML | `bloody-docs generate --format html` | `index.html` |
-| Structured data | `bloody-docs generate --format json` | `api.json` |
-
-HTML is rendered from the same Markdown. To keep both formats or publish
-an edited reference, run `bloody-docs render index.md index.html`. The HTML
-includes styles, syntax highlighting, and offline search.
 
 ### Try the sample without installing
 
@@ -96,8 +91,8 @@ From the root of the Bloody Docs checkout:
 
 ```sh
 blood build -o bloody-docs
-./bloody-docs generate examples/folio sample.md
-./bloody-docs render sample.md sample.html
+./bloody-docs build examples/folio --no-watch -o sample.md
+./bloody-docs build sample.md --format html --no-watch -o sample.html
 ```
 
 Open `sample.html` in a browser (`open sample.html` on macOS). You should see
@@ -142,7 +137,7 @@ pub fn print_list(shelf: Shelf) needs { std.sys.Stdio } fails { std.sys.IoError 
 | Explain required services and failures | [Document effects](docs/guide.md#document-services-and-failures) |
 | Document a generic function or type | [Writing useful comments](docs/guide.md#write-useful-comments) |
 | Look up a tag or link another symbol | [All ten tags](docs/guide.md#tag-reference) |
-| Fail CI when a comment goes stale | [Strict checks and exit codes](docs/guide.md#check-a-package-in-ci) |
+| Fail CI when a comment goes stale | [Lint and exit codes](docs/guide.md#check-a-package-in-ci) |
 | Understand a warning | [Troubleshooting](docs/guide.md#troubleshooting) |
 | Build an editor preview or symbol index | [JSON examples](docs/guide.md#json-and-editor-integrations) · [Blood parser](parser.blood) |
 

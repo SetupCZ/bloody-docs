@@ -44,7 +44,7 @@ install_bloody_docs() {
         src=$work/src
         mkdir "$src"
         curl -fsSL https://github.com/SetupCZ/bloody-docs/archive/refs/heads/main.tar.gz \
-            -o "$work/source.tar.gz" || die 'Download failed. For a private checkout, run sh install.sh --local.'
+            -o "$work/source.tar.gz" || die 'Download failed. From a checkout, run sh install.sh --local.'
         tar -xzf "$work/source.tar.gz" -C "$src" --strip-components=1
     fi
 

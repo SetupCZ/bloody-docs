@@ -2,7 +2,7 @@ namespace bloody_docs
 
 priv struct Links {
     names: Vec<str>,
-    warnings: Vec<str>,
+    warnings: Vec<Issue>,
 }
 
 priv fn reference(target: str, mut links: Links) -> str {
@@ -10,7 +10,7 @@ priv fn reference(target: str, mut links: Links) -> str {
     if links.names.contains(target) {
         return "<a href='#$safe'><code>$safe</code></a>"
     }
-    links.warnings.push("unresolved reference '$target'")
+    links.warnings.push(Issue { message: "unresolved reference '$target'", token: target.clone() })
     "<code>$safe</code>"
 }
 

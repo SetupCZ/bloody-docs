@@ -1,0 +1,64 @@
+namespace bloody_docs
+
+// `blood show --docs` returns the complete comment but no source span.
+// Match the block, not just a tag that could occur on several functions.
+priv fn locate(source: str, item: Item, issue: Issue) -> str {
+    let lines = source.split("\n")
+    let docs = item.doc.split("\n")
+    let fallback = ""
+    for i in 0..lines.len() {
+        let line = lines[i].trim()
+        if !line.starts_with("///") || line[3..line.len()].trim() != docs[0].trim() { continue }
+        if i + docs.len() > lines.len() { continue }
+        let hit = ""
+        let fenced = false
+        let matches = for j in 0..docs.len() {
+            let raw = lines[i + j].clone()
+            let trimmed = raw.trim()
+            let text = docs[j].trim()
+            if !trimmed.starts_with("///") || trimmed[3..trimmed.len()].trim() != text { break false }
+            if text.starts_with("```") { fenced = !fenced }
+            if fenced || (!issue.duplicate && !hit.is_empty()) { continue }
+            let tag = if issue.tag == "@returns" && text.starts_with("@return ") { "@return" } else { issue.tag }
+            if !tag.is_empty() && text != tag && !text.starts_with("$tag ") && !text.starts_with("$tag\t") { continue }
+            let token = if issue.token.is_empty() { tag } else { issue.token }
+            let start = if tag.is_empty() || issue.token.is_empty() { 0 } else { (raw.find(tag) ?? 0) + tag.len() }
+            let pos = raw.find_from(token, start) ?? raw.len()
+            if pos == raw.len() { continue }
+            let pad = ""
+            for k in 0..pos { pad.push(if raw.byte(k) == '\t' { "\t" } else { " " }) }
+            hit = ":${i + j + 1}:${pos + 1}: ${issue.message}\n  $raw\n  $pad^"
+        } else { true }
+        if !matches || hit.is_empty() { continue }
+        let next = i + docs.len()
+        while next < lines.len() && lines[next].trim().starts_with("@") { next += 1 }
+        let parts = item.name.split(".")
+        let name = parts[parts.len() - 1].clone()
+        if next < lines.len() {
+            let decl = lines[next].trim()
+            if decl.contains("$name(") || decl.contains("$name<") || decl.contains(" $name ") || decl.contains(" $name:") { return hit }
+        }
+        fallback = move hit
+    }
+    if fallback.is_empty() { return ": ${issue.message}" }
+    fallback
+}
+
+test "diagnostics select the right symbol, skip fenced tags and point at duplicates" {
+    let item = Item { name: "demo.f", file: "lib.blood", sig: "pub fn f() -> str",
+        doc: "@returns First\n@return Second", member_docs: [] }
+    let source = "/// @returns First\n/// @return Second\npub fn other() {}\n/// @returns First\n/// @return Second\npub fn f() {}"
+    let issues = validate(item.sig, bloody_docs.parser.parse(item.doc))
+    assert locate(source, item, issues[0]).starts_with(":5:5:")
+    item.doc = "```\n@param bad\n```\n@param bad"
+    let bad = validate(item.sig, bloody_docs.parser.parse(item.doc))
+    assert locate("/// ```\n/// @param bad\n/// ```\n/// @param bad\npub fn f() {}", item, bad[0]).starts_with(":4:12:")
+}
+
+priv fn report(dir: str, item: Item, issue: Issue, lint: bool) needs { std.sys.Fs, std.sys.Stdio } {
+    let path = if dir == "." { item.file.clone() } else { std.path.join(dir, item.file) }
+    let source = std.sys.Fs.read_text(path) ?? ""
+    let level = if lint { "error" } else { "warning" }
+    let detail = locate(source, item, issue)
+    std.sys.Stdio.eprintln("$path$detail\n  $level in ${item.name}")
+}

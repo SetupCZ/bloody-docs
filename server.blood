@@ -1,0 +1,80 @@
+namespace bloody_docs
+
+// Only serve the in-memory reference. Request paths never reach the filesystem.
+priv fn respond(client: std.os.Fd, page: str, version: u64)
+    needs { std.sys.Net, std.sys.Clock } {
+    let request = std.bytes.Bytes.new()
+    let timer = std.time.Timer.start()
+    while request.len() < 8192 && timer.elapsed_ms() < 500 {
+        let n = try { std.sys.Net.recv_upto(client, mut request, 8192 - request.len())? } catch {
+            std.sys.IoError { kind: .WouldBlock, .. } => { std.time.sleep(std.time.millis(5)); continue },
+            std.sys.IoError { .. } => { return },
+        }
+        if n == 0 { return }
+        let text = request.to_str() ?? { return }
+        if !text.contains("\r\n\r\n") { continue }
+        let parts = text.split(" ")
+        if parts.len() < 3 { return }
+        let path = parts[1].split("?")[0].clone()
+        let status = "200 OK"
+        let mime = "text/plain"
+        let body = ""
+        if parts[0] != "GET" && parts[0] != "HEAD" { status = "405 Method Not Allowed" }
+        else if path == "/version" { body = "$version" }
+        else if path == "/" || path == "/index.html" {
+            mime = "text/html"
+            body = page.clone()
+        } else { status = "404 Not Found" }
+        let response = std.bytes.Bytes.new()
+        response.push_str("HTTP/1.1 $status\r\nContent-Type: $mime; charset=utf-8\r\nContent-Length: ${body.len()}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")
+        if parts[0] == "GET" { response.push_str(body) }
+        let sent: u64 = 0
+        while sent < response.len() && timer.elapsed_ms() < 2000 {
+            let count = try { std.sys.Net.send_from(client, response, sent)? } catch {
+                std.sys.IoError { kind: .WouldBlock, .. } => { std.time.sleep(std.time.millis(5)); continue },
+                std.sys.IoError { .. } => { return },
+            }
+            if count == 0 { return }
+            sent += count
+        }
+        return
+    }
+}
+
+priv fn live_page(html: str, version: u64) -> str {
+    let body = if html.is_empty() { "<h1>Build failed. Check the terminal and save to retry.</h1>" } else { html.clone() }
+    let script = "<script>setInterval(async()=>{try{if(await (await fetch('/version')).text()!=='$version') location.reload()}catch{}},800)</script>"
+    "${body.replace("</html>", "")}$script</html>"
+}
+
+priv fn serve(opt: Options, mut preview: str, mut stamp: str) -> u8
+    needs { std.sys.Net, std.sys.Clock, std.sys.Process, std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
+    let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(opt.port), std.sys.ListenOptions {})?
+    defer std.sys.Net.close_quiet(move listener)
+    std.sys.Net.set_nonblocking(listener, true)?
+    std.sys.Stdio.eprintln("Serving http://127.0.0.1:${opt.port}/ (Ctrl+C to stop)")
+    let version: u64 = 1
+    if opt.watch { preview = live_page(preview, version) }
+    let timer = std.time.Timer.start()
+    while true {
+        if opt.watch && timer.elapsed_ms() >= 400 {
+            let current = snapshot(opt.dir)
+            if stamp != current {
+                stamp = move current
+                if run_once(opt, mut preview) == 0 {
+                    version += 1
+                    preview = live_page(preview, version)
+                    std.sys.Stdio.eprintln("Rebuilt ${opt.dir}")
+                }
+            }
+            timer = std.time.Timer.start()
+        }
+        let client = try { std.sys.Net.accept_nonblocking(listener)? } catch {
+            std.sys.IoError { kind: .WouldBlock, .. } => { std.time.sleep(std.time.millis(20)); continue },
+            std.sys.IoError { kind, path } => { fail std.sys.IoError { kind, path } },
+        }
+        respond(client, preview, version)
+        std.sys.Net.close_quiet(move client)
+    }
+    0
+}

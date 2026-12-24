@@ -23,11 +23,15 @@ package → blood map/show → main.blood → parser.blood → contract.blood
    failure rows stay separate from the enclosing function.
 3. `reference.blood` writes Markdown with symbol anchors, signatures and
    documented effects. All package modes resolve links against the complete
-   name list for consistent diagnostics. Check mode skips the output write.
+   name list for consistent diagnostics. Lint mode skips the output write.
    `html.blood` reads this Markdown from memory or a saved `.md` file,
    using level-two headings for symbols and level-three headings for sections.
    `markdown.blood` renders prose and code with HTML escaping.
-4. The CLI writes after collection and rendering. A failed compiler query
+4. `cli.blood` watches source metadata and runs `build`, `lint` or `serve`.
+   `diagnostics.blood` matches compiler comments to source lines for caret
+   diagnostics. `server.blood` serves the last successful HTML in memory over
+   loopback using Blood’s `std.sys.Net` and a revision endpoint for reloads.
+5. The CLI writes after collection and rendering. A failed compiler query
    aborts generation. See the [CLI contract](README.md#cli-and-integration)
    for exit codes and outputs.
 
@@ -41,5 +45,5 @@ type equivalence. Blood 0.0.20 requires a `where` rule for `type` declarations;
 the fixture exercises a refined type. Each run holds the package in memory.
 
 `blood test` exercises parser boundaries, nested signatures, HTML escaping,
-Markdown, live compiler discovery and strict diagnostics. Keep the two
+Markdown, live compiler discovery and lint diagnostics. Keep the two
 intentional warnings in the contract fixture synchronized with its tests.

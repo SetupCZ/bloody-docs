@@ -4,13 +4,13 @@ set -eu
 cd "$(dirname "$0")/.."
 command -v pandoc >/dev/null || { echo 'Install Pandoc to build the handbook.' >&2; exit 1; }
 blood build -o bloody-docs
-./bloody-docs check --strict .
-./bloody-docs check --strict examples/folio
+./bloody-docs lint --no-watch .
+./bloody-docs lint --no-watch examples/folio
 mkdir -p docs/site
-./bloody-docs generate . docs/site/api.md
-./bloody-docs generate examples/folio docs/site/folio.md
-./bloody-docs render docs/site/api.md docs/site/api.html
-./bloody-docs render docs/site/folio.md docs/site/folio.html
+./bloody-docs build . --no-watch -o docs/site/api.md
+./bloody-docs build examples/folio --no-watch -o docs/site/folio.md
+./bloody-docs build --format html --no-watch docs/site/api.md -o docs/site/api.html
+./bloody-docs build --format html --no-watch docs/site/folio.md -o docs/site/folio.html
 cp docs/assets/bloody-docs.png docs/site/
 colors=$(mktemp)
 trap 'rm -f "$colors"' EXIT

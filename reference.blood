@@ -2,7 +2,7 @@ namespace bloody_docs
 
 priv fn symbol_link(name: str, mut links: Links) -> str {
     if links.names.contains(name) { return "[`$name`](#$name)" }
-    links.warnings.push("unresolved reference '$name'")
+    links.warnings.push(Issue { message: "unresolved reference '$name'; use a fully qualified public symbol", token: name.clone() })
     "`${name.replace("`", "")}`"
 }
 

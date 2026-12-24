@@ -53,20 +53,29 @@ priv fn subjects(sig: str, kind: str) -> Vec<str> {
     result
 }
 
-priv fn validate(sig: str, doc: bloody_docs.parser.Doc) -> Vec<str> {
-    let warnings: Vec<str> = []
+priv struct Issue {
+    message: str,
+    token: str,
+    tag: str = "",
+    duplicate: bool = false,
+}
+
+priv fn validate(sig: str, doc: bloody_docs.parser.Doc) -> Vec<Issue> {
+    let warnings: Vec<Issue> = []
     let seen: Vec<str> = []
     for tag in doc.tags {
         let kind = tag.kind.clone()
         let subject = tag.subject.clone()
         if kind == "param" || kind == "typeParam" || kind == "needs" || kind == "fails" {
-            if subject.is_empty() || !subjects(sig, kind).contains(subject) {
-                warnings.push("@$kind '$subject' is not declared")
+            let names = subjects(sig, kind)
+            if subject.is_empty() || !names.contains(subject) {
+                let hint = if names.is_empty() { "remove this tag" } else { "declared: ${std.text.join(names, ", ")}" }
+                warnings.push(Issue { message: "@$kind '$subject' is not declared; $hint", token: subject.clone(), tag: "@$kind" })
             }
         }
         if kind != "example" && kind != "see" {
             let key = "@$kind $subject".trim()
-            if seen.contains(key) { warnings.push("duplicate $key") }
+            if seen.contains(key) { warnings.push(Issue { message: "duplicate $key; merge the descriptions", token: subject.clone(), tag: "@$kind", duplicate: true }) }
             seen.push(move key)
         }
     }
