@@ -86,6 +86,9 @@ lint or reload the preview. Stop with Ctrl+C. Use `--no-watch` for a single
 pass in scripts and CI. With `serve --no-watch`, the server stays up with a
 fixed snapshot.
 
+If the package has dependencies or is part of a workspace, add `--package NAME`
+to any command to include only that package.
+
 ```sh
 bloody-docs lint --no-watch
 bloody-docs build --no-watch -o reference.md
