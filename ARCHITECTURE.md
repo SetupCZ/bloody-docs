@@ -1,4 +1,4 @@
-# BloodDoc architecture
+# Bloody Docs architecture
 
 ## Constraints and strategy
 
@@ -10,7 +10,7 @@ neither a store nor a process, so other tools can use it independently.
 
 ```text
 package → blood map/show → main.blood → parser.blood → contract.blood
-                                    ↘ HTML (html.blood + markdown.blood)
+                                    ↘ Markdown (reference.blood) → HTML (html.blood + markdown.blood)
                                     ↘ JSON (compiler symbol + parsed doc)
 ```
 
@@ -21,10 +21,12 @@ package → blood map/show → main.blood → parser.blood → contract.blood
 2. `parser.blood` preserves tag order and protects fenced code. `contract.blood`
    scans signature groups, tracking nesting so callback arguments and their
    failure rows stay separate from the enclosing function.
-3. `html.blood` renders the compiler signature and enriches declared effects
-   with descriptions. `markdown.blood` escapes input and resolves links against
-   the complete name list. All package modes walk the same renderer so link
-   diagnostics agree. Check mode skips the output write.
+3. `reference.blood` writes Markdown with symbol anchors, signatures and
+   documented effects. All package modes resolve links against the complete
+   name list for consistent diagnostics. Check mode skips the output write.
+   `html.blood` reads this Markdown from memory or a saved `.md` file,
+   using level-two headings for symbols and level-three headings for sections.
+   `markdown.blood` renders prose and code with HTML escaping.
 4. The CLI writes after collection and rendering. A failed compiler query
    aborts generation. See the [CLI contract](README.md#cli-and-integration)
    for exit codes and outputs.

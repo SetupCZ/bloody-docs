@@ -6,7 +6,10 @@
 *.exp
 *.o
 *.obj
-/blooddoc
+/bloody-docs
 /screenshots/
 /*.html
+/index.md
+/sample.md
 /api.json
+/docs/site/

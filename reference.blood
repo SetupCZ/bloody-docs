@@ -1,0 +1,101 @@
+namespace bloody_docs
+
+priv fn symbol_link(name: str, mut links: Links) -> str {
+    if links.names.contains(name) { return "[`$name`](#$name)" }
+    links.warnings.push("unresolved reference '$name'")
+    "`${name.replace("`", "")}`"
+}
+
+// Resolve documentation links only in prose, leaving literal examples intact.
+priv fn prose(text: str, mut links: Links) -> str {
+    let out = ""
+    let fenced = false
+    for line in text.lines() {
+        if line.trim().starts_with("```") { fenced = !fenced }
+        if fenced || line.trim().starts_with("```") { out.push("$line\n"); continue }
+        let start: u64 = 0
+        let code = false
+        for i in 0..line.len() {
+            if i < start { continue }
+            if line.byte(i) == '`' { code = !code }
+            if code { continue }
+            if line.byte(i) == '<' {
+                out.push("${line[start..i]}&lt;")
+                start = i + 1
+            } else if line.byte(i) == '{' && line[i..line.len()].starts_with("{@link ") {
+                let end = line.find_from("}", i + 7) ?? line.len()
+                if end == line.len() { continue }
+                out.push(line[start..i])
+                out.push(symbol_link(line[i + 7..end].trim(), mut links))
+                start = end + 1
+            }
+        }
+        out.push("${line[start..line.len()]}\n")
+    }
+    if fenced { out.push("```\n") }
+    out.trim()
+}
+
+priv fn named_line(label: str, body: str) -> str {
+    if body.is_empty() { return "- `$label`\n" }
+    "- `$label` — ${body.replace("\n", "\n  ")}\n"
+}
+
+priv fn section(doc: bloody_docs.parser.Doc, kind: str, title: str, mut md: str, mut links: Links) {
+    let first = true
+    for tag in doc.tags {
+        if tag.kind != kind { continue }
+        if first { md.push("### $title\n\n"); first = false }
+        if kind == "example" && !tag.text.starts_with("```") {
+            md.push("```blood\n${tag.text}\n```\n\n")
+            continue
+        }
+        let body = prose(tag.text, mut links)
+        if kind == "see" {
+            md.push("${symbol_link(tag.subject, mut links)} $body\n\n")
+        } else if tag.subject.is_empty() { md.push("$body\n\n") }
+        else { md.push(named_line(tag.subject, body)) }
+    }
+    if !first && !md.ends_with("\n\n") { md.push("\n") }
+}
+
+priv fn effects(sig: str, doc: bloody_docs.parser.Doc, kind: str, title: str, mut md: str, mut links: Links) {
+    let declared = subjects(sig, kind)
+    if declared.is_empty() { return }
+    md.push("### $title\n\n")
+    for name in declared {
+        let body = ""
+        for tag in doc.tags {
+            if tag.kind == kind && tag.subject == name { body.push(prose(tag.text, mut links)) }
+        }
+        md.push(named_line(name, body))
+    }
+    md.push("\n")
+}
+
+priv fn append_item(item: Item, doc: bloody_docs.parser.Doc, mut md: str, mut links: Links) {
+    md.push("<a id=\"${item.name}\"></a>\n\n## ${item.name}\n\nSource: `${item.file}`\n\n```blood\n${item.sig}\n```\n\n")
+    if !doc.summary.is_empty() { md.push("${prose(doc.summary, mut links)}\n\n") }
+    section(doc, "deprecated", "Deprecated", mut md, mut links)
+    section(doc, "remarks", "Remarks", mut md, mut links)
+    if !item.member_docs.is_empty() {
+        md.push("### Members\n\n")
+        for member in item.member_docs {
+            let label = member.name.clone()
+            if member.ty is .Some(ty) { label.push(": $ty") }
+            let target = "${item.name}.${member.name}"
+            let body = if links.names.contains(target) { symbol_link(target, mut links) }
+                else { prose(member.doc, mut links) }
+            md.push(named_line(label, body))
+        }
+        md.push("\n")
+    }
+    section(doc, "typeParam", "Type parameters", mut md, mut links)
+    section(doc, "param", "Parameters", mut md, mut links)
+    section(doc, "returns", "Returns", mut md, mut links)
+    effects(item.sig, doc, "needs", "Needs", mut md, mut links)
+    effects(item.sig, doc, "fails", "Fails", mut md, mut links)
+    section(doc, "example", "Examples", mut md, mut links)
+    section(doc, "see", "See also", mut md, mut links)
+    section(doc, "since", "Since", mut md, mut links)
+}

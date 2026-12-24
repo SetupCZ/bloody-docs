@@ -1,0 +1,59 @@
+namespace bloody_docs
+
+// The handbook reuses this self-contained fragment from the generated API.
+priv fn syntax_colors() -> str {
+    r#"<style id="bloody-docs-syntax">
+pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:#aab3c3;--tag:#d7adff}
+@media(prefers-color-scheme:light){
+  pre.sig{--kw:#a01a43;--type:#00645e;--fn:#214da6;--str:#396023;--num:#8c4000;--note:#525969;--tag:#70389a}
+}
+.kw{color:var(--kw)}.type{color:var(--type)}.fn{color:var(--fn)}
+.str{color:var(--str)}.num{color:var(--num)}.note{color:var(--note)}
+.tag{color:var(--tag);font-weight:600}
+@media print{pre code span{color:inherit!important}}
+</style>
+<script id="bloody-docs-highlight">
+(()=>{
+  const keywords=new Set('namespace pub priv fn struct enum trait impl service layer type const let mut move view linear return if else match for in while loop break continue fail needs fails provide try catch assert test true false'.split(' '));
+  const types=/^(?:[A-Z]|(?:str|bool|buf|[uif]\d+)$)/;
+  const blood=/\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|@[a-zA-Z_]\w*|\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?)\b|[a-zA-Z_]\w*|->|=>|\?/g;
+  const shell=/"(?:\\.|[^"\\])*"|'[^']*'|#[^\n]*|--?[\w-]+|^[\w./-]+/gm;
+  const json=/"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?|\b(?:true|false|null)\b/g;
+  for(const code of document.querySelectorAll('pre > code')){
+    const lang=code.parentElement.className;
+    if(!['blood','sig','sh','json'].includes(lang))continue;
+    const source=code.textContent,fragment=document.createDocumentFragment();
+    function add(text,kind){
+      if(!kind){fragment.append(text);return}
+      const span=document.createElement('span');
+      span.className=kind;span.textContent=text;fragment.append(span);
+    }
+    let cursor=0;
+    for(const match of source.matchAll(lang==='sh'?shell:lang==='json'?json:blood)){
+      const word=match[0];
+      add(source.slice(cursor,match.index));
+      cursor=match.index+word.length;
+      if(word.startsWith('///')){
+        const doc=word.match(/^(\/\/\/\s*)(@\w+)(.*)$/);
+        if(!doc){add(word,'note');continue}
+        add(doc[1],'note');add(doc[2],'tag');
+        const named=/^@(param|typeParam|needs|fails|see)$/.test(doc[2]);
+        const subject=named && doc[3].match(/^(\s+\S+)(.*)$/);
+        if(subject){add(subject[1],'type');add(subject[2],'note')}
+        else add(doc[3],'note');
+      }else if(word.startsWith('//')||word.startsWith('#'))add(word,'note');
+      else if(/^["']/.test(word))add(word,lang==='json'&&/^\s*:/.test(source.slice(cursor))?'fn':'str');
+      else if(lang==='sh')add(word,word.startsWith('-')?'num':'fn');
+      else if(lang==='json'||/^\d/.test(word))add(word,'num');
+      else if(keywords.has(word)||['->','=>','?'].includes(word))add(word,'kw');
+      else if(word.startsWith('@'))add(word,'tag');
+      else if(types.test(word))add(word,'type');
+      else if(/^\s*(?:<[^>\n]*>)?\(/.test(source.slice(cursor)))add(word,'fn');
+      else add(word);
+    }
+    add(source.slice(cursor));
+    code.replaceChildren(fragment);
+  }
+})();
+</script>"#
+}

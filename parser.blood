@@ -1,17 +1,29 @@
-namespace blooddoc.parser
+namespace bloody_docs.parser
 
-/// Plain documentation, independent of compiler I/O and presentation.
+/// A comment split into prose and an ordered list of documentation tags.
+/// @remarks An empty comment produces an empty summary and no tags.
+/// @see bloody_docs.parser.parse - Parse a comment from compiler metadata.
+/// @since 0.1.0
 @derive(std.Json)
 pub struct Doc {
+    /// All prose before the first recognized tag, with outer whitespace removed.
     pub summary: str,
+    /// Tags in source order, including repeated examples and references.
     pub tags: Vec<Tag>,
 }
 
-/// One ordered block. Subject is the parameter, service or error name.
+/// One documentation tag, including any continuation lines.
+/// @remarks A parameter tag such as `@param limit - Maximum rows.` has kind
+/// `param`, subject `limit`, and text `Maximum rows.`.
+/// @see bloody_docs.parser.Doc - The enclosing comment.
+/// @since 0.1.0
 @derive(std.Json)
 pub struct Tag {
+    /// Tag name without the leading `@`. Both return spellings become `returns`.
     pub kind: str,
+    /// Name after `@param`, `@typeParam`, `@needs`, `@fails` or `@see`. Empty otherwise.
     pub subject: str,
+    /// Remaining text, with the optional separator after the subject removed.
     pub text: str,
 }
 
@@ -31,7 +43,18 @@ priv fn block(kind: str, body: str) -> Tag {
     Tag { kind: kind.clone(), subject, text }
 }
 
-/// Parse the compiler's `doc` string. Keep unknown lines and fenced code literal.
+/// Split one compiler comment into a summary and tags.
+/// @param raw - The compiler's `doc` string, without `///` prefixes.
+/// @returns A {@link bloody_docs.parser.Doc} with tags in source order.
+/// @remarks A recognized tag starts a block at the beginning of a trimmed line.
+/// Unknown tags stay in the current block. Triple-backtick fences protect
+/// lines that would otherwise start a tag. Parsing requires no package or I/O.
+/// @example
+/// let doc = bloody_docs.parser.parse("Read a page.\n@param index - Zero-based page number.")
+/// assert doc.summary == "Read a page."
+/// assert doc.tags[0].subject == "index"
+/// @see bloody_docs.parser.Tag - How to interpret a tag's fields.
+/// @since 0.1.0
 pub fn parse(raw: str) -> Doc {
     let summary = ""
     let tags: Vec<Tag> = []

@@ -1,4 +1,4 @@
-namespace blooddoc
+namespace bloody_docs
 
 // Split only at the requested nesting level. A callback can have its own
 // parameter list, generic arguments and failure row.
@@ -53,7 +53,7 @@ priv fn subjects(sig: str, kind: str) -> Vec<str> {
     result
 }
 
-priv fn validate(sig: str, doc: blooddoc.parser.Doc) -> Vec<str> {
+priv fn validate(sig: str, doc: bloody_docs.parser.Doc) -> Vec<str> {
     let warnings: Vec<str> = []
     let seen: Vec<str> = []
     for tag in doc.tags {
@@ -75,8 +75,8 @@ priv fn validate(sig: str, doc: blooddoc.parser.Doc) -> Vec<str> {
 
 test "nested contract and validation" {
     let sig = "pub fn f<T: Copy, U>(move xs: Map<T, U>, cb: (T, U) -> U fails { Inner }) needs { Fs, Env } fails { Outer }"
-    let doc = blooddoc.parser.parse("@param xs\n@param cb\n@typeParam U\n@needs Env\n@fails Outer")
+    let doc = bloody_docs.parser.parse("@param xs\n@param cb\n@typeParam U\n@needs Env\n@fails Outer")
     assert validate(sig, doc).is_empty()
-    let bad = blooddoc.parser.parse("@param x\n@typeParam X\n@needs Foo\n@fails Inner\n@returns a\n@returns b")
+    let bad = bloody_docs.parser.parse("@param x\n@typeParam X\n@needs Foo\n@fails Inner\n@returns a\n@returns b")
     assert validate(sig, bad).len() == 5
 }

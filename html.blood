@@ -1,4 +1,4 @@
-namespace blooddoc
+namespace bloody_docs
 
 priv fn escape(s: str) -> str from {} {
     s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
@@ -8,89 +8,88 @@ priv fn row(label: str, text: str) -> str {
     "<div class='row'><code>${escape(label)}</code><div>$text</div></div>"
 }
 
-priv fn section(doc: blooddoc.parser.Doc, kind: str, title: str, mut html: str, mut links: Links) {
-    let first = true
-    for tag in doc.tags {
-        if tag.kind != kind { continue }
-        if first {
-            html.push("<h3>$title</h3>")
-            first = false
-        }
-        if kind == "example" {
-            if tag.text.starts_with("```") { html.push(markdown(tag.text, mut links)) }
-            else { html.push("<pre><code>${escape(tag.text)}</code></pre>") }
-        } else if kind == "see" {
-            html.push(reference(tag.subject, mut links))
-            html.push(markdown(tag.text, mut links))
-        } else if tag.subject.is_empty() {
-            html.push(markdown(tag.text, mut links))
-        } else {
-            html.push(row(tag.subject, markdown(tag.text, mut links)))
-        }
-    }
-}
-
-priv fn effect_row(sig: str, doc: blooddoc.parser.Doc, kind: str, title: str, mut html: str, mut links: Links) {
-    let declared = subjects(sig, kind)
-    if declared.is_empty() { return }
-    html.push("<h3>$title</h3>")
-    for name in declared {
-        let body = ""
-        for tag in doc.tags {
-            if tag.kind == kind && tag.subject == name { body.push(markdown(tag.text, mut links)) }
-        }
-        html.push(row(name, body))
-    }
-}
-
-priv fn details(sig: str, doc: blooddoc.parser.Doc, mut html: str, mut links: Links) {
-    section(doc, "typeParam", "Type parameters", mut html, mut links)
-    section(doc, "param", "Parameters", mut html, mut links)
-    section(doc, "returns", "Returns", mut html, mut links)
-    effect_row(sig, doc, "needs", "Needs", mut html, mut links)
-    effect_row(sig, doc, "fails", "Fails", mut html, mut links)
-    section(doc, "example", "Examples", mut html, mut links)
-    section(doc, "see", "See also", mut html, mut links)
-    section(doc, "since", "Since", mut html, mut links)
-}
-
-priv fn append_item(item: Item, doc: blooddoc.parser.Doc, mut nav: str, mut html: str, mut links: Links) {
-    let name = escape(item.name)
-    nav.push("<a href='#$name'>$name</a>")
-    html.push("<article id='$name'><header><h2><a href='#$name'>$name</a></h2><small>${escape(item.file)}</small></header>")
-    html.push("<pre class='sig'><code>${escape(item.sig)}</code></pre>")
-    section(doc, "deprecated", "Deprecated", mut html, mut links)
-    html.push(markdown(doc.summary, mut links))
-    section(doc, "remarks", "Remarks", mut html, mut links)
-    if !item.member_docs.is_empty() {
-        html.push("<h3>Members</h3>")
-        for member in item.member_docs {
-            let label = member.name.clone()
-            if member.ty is .Some(ty) { label.push(": $ty") }
-            let target = "${item.name}.${member.name}"
-            if links.names.contains(target) {
-                html.push(row(label, reference(target, mut links)))
+// Read the same Markdown that is written to disk. Only headings outside
+// code fences delimit symbols and sections.
+priv fn render_reference(md: str) -> str {
+    let title = ""
+    let nav = ""
+    let html = ""
+    let links = Links { names: [], warnings: [] }
+    let name = ""
+    let body = ""
+    let label = ""
+    let signature = false
+    let fenced = false
+    let heading = ""
+    for line in md.lines() {
+        if line.trim().starts_with("```") { fenced = !fenced }
+        if fenced { body.push("$line\n"); continue }
+        if line.starts_with("<a id=\"") && line.ends_with("\"></a>") { continue }
+        if line.starts_with("# ") && name.is_empty() { title = line[2..line.len()].trim(); continue }
+        let rows = heading == "Members" || heading == "Parameters" || heading == "Type parameters" || heading == "Needs" || heading == "Fails"
+        let entry = rows && line.starts_with("- `") && (line.find_from("`", 3) ?? line.len()) < line.len()
+        if line.starts_with("## ") || line.starts_with("### ") || entry {
+            flush_block(body, label, signature, mut html, mut links)
+            body = ""
+            label = ""
+            signature = false
+            if entry {
+                let end = line.find_from("`", 3) ?? line.len()
+                label = line[3..end].clone()
+                let rest = line[end + 1..line.len()].trim()
+                if rest.starts_with("— ") { body = "${rest[4..rest.len()]}\n" }
+                else { body = "$rest\n" }
+            } else if line.starts_with("### ") {
+                heading = line[4..line.len()].trim()
+                html.push("<h3>${escape(heading)}</h3>")
             } else {
-                html.push(row(label, markdown(member.doc, mut links)))
+                if !name.is_empty() { html.push("</article>\n") }
+                heading = ""
+                name = line[3..line.len()].trim()
+                links.names.push(name.clone())
+                let safe = escape(name)
+                nav.push("<a href='#$safe'>$safe</a>")
+                html.push("<article id='$safe'><header><h2><a href='#$safe'>$safe</a></h2>")
+                signature = true
             }
+        } else if signature && line.len() >= 10 && line.starts_with("Source: `") && line.ends_with("`") {
+            html.push("<small>${escape(line[9..line.len() - 1].clone())}</small>")
+        } else { body.push("$line\n") }
+    }
+    flush_block(body, label, signature, mut html, mut links)
+    if links.names.is_empty() { return "" }
+    html.push("</article>\n")
+    page(title, links.names.len(), nav, html)
+}
+
+priv fn flush_block(body: str, label: str, signature: bool, mut html: str, mut links: Links) {
+    let text = markdown(body, mut links)
+    if signature {
+        html.push("</header>")
+        let opening = "<pre class='blood'>"
+        if text.starts_with(opening) {
+            html.push("<pre class='sig'>")
+            html.push(text[opening.len()..text.len()])
+            return
         }
     }
-    details(item.sig, doc, mut html, mut links)
-    html.push("</article>\n")
+    if label.is_empty() { html.push(text) }
+    else { html.push(row(label, text)) }
 }
 
 priv fn page(package_name: str, count: u64, nav: str, content: str) -> str {
     let title = escape(package_name)
+    let page_title = if title == "Bloody Docs" { "Bloody Docs API" } else { "$title · Bloody Docs" }
     """
     <!doctype html>
     <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>$title · BloodDoc</title>
+    <title>$page_title</title>
     <style>
     :root{color-scheme:light dark;--paper:#fcfbf8;--ink:#252831;--dim:#636776;--accent:#a72c47;--rule:#deddd9;--soft:#f3efeb}
     @media(prefers-color-scheme:dark){:root{--paper:#191a20;--ink:#eeeef3;--dim:#adaebb;--accent:#ff97ab;--rule:#393942;--soft:#26262e}}
     *{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:0 4%;display:grid;grid-template-columns:230px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
     nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px 0}
-    b,h3{color:var(--accent);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+    b,h3{color:var(--accent);font-size:12px;letter-spacing:.12em}h3{text-transform:uppercase}
     nav a{display:block;padding:6px 0;font:14px/1.6 monospace;overflow-wrap:anywhere}
     a{color:inherit;text-decoration:none}a:hover,article:target h2{color:var(--accent)}
     article a:not(h2 a){color:var(--accent);text-decoration:underline}
@@ -107,9 +106,10 @@ priv fn page(package_name: str, count: u64, nav: str, content: str) -> str {
     .sig{background:var(--soft);color:var(--ink);border-left:3px solid var(--accent);margin:18px 0}
     @media(max-width:760px){body{display:block}nav{position:static;padding:24px 0}main{padding-top:0}.row{display:block}}
     </style>
-    <nav aria-label="Public symbols"><b>BloodDoc</b><input type="search" aria-label="Search API" placeholder="Search API…">$nav</nav>
+    <nav aria-label="Public symbols"><b>Bloody Docs</b><input type="search" aria-label="Search API" placeholder="Search API…">$nav</nav>
     <main><h1>$title</h1><small>API reference · $count public symbols</small>
     $content</main>
+    ${syntax_colors()}
     <script>
     const searchBox=document.querySelector('input');
     const entries=Array.from(document.querySelectorAll('article'));
@@ -130,28 +130,30 @@ priv fn page(package_name: str, count: u64, nav: str, content: str) -> str {
 }
 
 test "escape all compiler and comment text, including examples" {
-    let nav = ""
-    let html = ""
+    let md = "# x\n\n"
     let item = Item {
         name: "x'bad", file: "a&b", sig: "Vec<str>",
         doc: "<script>\n@param a - \"x\"\n@example </code><script>alert(1)</script>",
         member_docs: [],
     }
     let links = Links { names: [], warnings: [] }
-    append_item(item, blooddoc.parser.parse(item.doc), mut nav, mut html, mut links)
-    assert nav.contains("x&#39;bad")
+    append_item(item, bloody_docs.parser.parse(item.doc), mut md, mut links)
+    let html = render_reference(md)
+    assert html.contains("x&#39;bad")
     assert html.contains("a&amp;b")
     assert html.contains("Vec&lt;str&gt;")
     assert html.contains("&quot;x&quot;")
     assert html.contains("&lt;/code&gt;&lt;script&gt;")
-    assert !html.contains("<script>")
+    assert !html.contains("<script>alert(1)")
 }
 
 test "effects remain visible without tag descriptions" {
     let links = Links { names: [], warnings: [] }
-    let html = ""
-    let doc = blooddoc.parser.parse("@needs Fs - Read data.")
-    details("pub fn f() needs { Fs, Env } fails { Missing }", doc, mut html, mut links)
+    let md = "# x\n\n## x.f\n\n"
+    let doc = bloody_docs.parser.parse("@needs Fs - Read data.")
+    effects("pub fn f() needs { Fs, Env } fails { Missing }", doc, "needs", "Needs", mut md, mut links)
+    effects("pub fn f() needs { Fs, Env } fails { Missing }", doc, "fails", "Fails", mut md, mut links)
+    let html = render_reference(md)
     assert html.contains("<code>Env</code>")
     assert html.contains("<code>Missing</code>")
     assert html.contains("Read data.")
