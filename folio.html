@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>folio · Bloody Docs</title>
+<style>
+:root{color-scheme:light dark;--paper:#fcfbf8;--ink:#252831;--dim:#636776;--accent:#a72c47;--rule:#deddd9;--soft:#f3efeb}
+@media(prefers-color-scheme:dark){:root{--paper:#191a20;--ink:#eeeef3;--dim:#adaebb;--accent:#ff97ab;--rule:#393942;--soft:#26262e}}
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:0 4%;display:grid;grid-template-columns:230px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px 0}
+b,h3{color:var(--accent);font-size:12px;letter-spacing:.12em}h3{text-transform:uppercase}
+nav a{display:block;padding:6px 0;font:14px/1.6 monospace;overflow-wrap:anywhere}
+a{color:inherit;text-decoration:none}a:hover,article:target h2{color:var(--accent)}
+article a:not(h2 a){color:var(--accent);text-decoration:underline}
+input{width:100%;margin:12px 0;padding:10px;border:1px solid var(--rule);border-radius:6px;color:inherit;background:var(--soft)}
+[hidden]{display:none!important}.row p{margin:0}
+main{padding:42px 0 15vh}h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.05em;line-height:1.15;margin:0 0 10px}
+small{color:var(--dim)}article{border-top:1px solid var(--rule);padding:36px 0;margin-top:30px}
+header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+h2{font:600 23px/1.4 monospace;margin:0;overflow-wrap:anywhere}h3{margin:24px 0 6px}
+p,.row div{white-space:pre-wrap;overflow-wrap:anywhere}p{margin:6px 0}
+.row{display:grid;grid-template-columns:minmax(135px,28%) 1fr;gap:14px;border-bottom:1px solid var(--rule);padding:9px 0}
+code{font:14px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+pre{background:#242635;color:#f5f2e9;border-radius:8px;padding:15px 18px;white-space:pre-wrap;margin:10px 0}
+.sig{background:var(--soft);color:var(--ink);border-left:3px solid var(--accent);margin:18px 0}
+@media(max-width:760px){body{display:block}nav{position:static;padding:24px 0}main{padding-top:0}.row{display:block}}
+</style>
+<nav aria-label="Public symbols"><b>Bloody Docs</b><input type="search" aria-label="Search API" placeholder="Search API…"><a href='#folio.Shelf'>folio.Shelf</a><a href='#folio.bullet'>folio.bullet</a><a href='#folio.find'>folio.find</a><a href='#folio.first'>folio.first</a><a href='#folio.print_list'>folio.print_list</a></nav>
+<main><h1>folio</h1><small>API reference · 5 public symbols</small>
+<article id='folio.Shelf'><header><h2><a href='#folio.Shelf'>folio.Shelf</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub struct Shelf
+</code></pre><p>A reading list in display order.</p><h3>Members</h3><div class='row'><code>titles: std.Vec&lt;str&gt;</code><div><p>Book titles, oldest addition first.</p></div></div></article>
+<article id='folio.bullet'><header><h2><a href='#folio.bullet'>folio.bullet</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn bullet(title: str) -&gt; str
+</code></pre><p>Format a title for a plain-text reading list.</p><h3>Deprecated</h3><p>Use <code>folio.print_list</code> for complete lists.</p><h3>Parameters</h3><div class='row'><code>title</code><div><p>Book title without a list marker.</p></div></div><h3>Returns</h3><p>A single bullet with no trailing newline.</p><h3>Examples</h3><pre class='blood'><code>assert folio.bullet(&quot;A &lt; B&quot;) == &quot;• A &lt; B&quot;
+</code></pre></article>
+<article id='folio.find'><header><h2><a href='#folio.find'>folio.find</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn find(shelf: Shelf, phrase: str) -&gt; str fails { NotFound }
+</code></pre><p>Find the first title containing a phrase.</p><h3>Remarks</h3><p>Matching is case-sensitive. An empty phrase selects the first book. See <a href='#folio.Shelf'><code>folio.Shelf</code></a> for the <strong>display order</strong>.</p><h3>Parameters</h3><div class='row'><code>shelf</code><div><p>The collection to search.</p></div></div><div class='row'><code>phrase</code><div><p>A literal substring, such as &quot;Sea&quot;.</p></div></div><h3>Returns</h3><p>The matching title, including its original punctuation.</p><h3>Fails</h3><div class='row'><code>NotFound</code><div><p>No title matches, or the shelf is empty.</p></div></div><h3>Examples</h3><pre class='blood'><code>let books = folio.Shelf { titles: [&quot;Land &amp; Sea&quot;, &quot;Clouds&quot;] }
+assert folio.find(books, &quot;Sea&quot;)? == &quot;Land &amp; Sea&quot;
+</code></pre><h3>See also</h3><p><a href='#folio.print_list'><code>folio.print_list</code></a> Print the entire shelf.</p><h3>Since</h3><p>0.1.0</p></article>
+<article id='folio.first'><header><h2><a href='#folio.first'>folio.first</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn first&lt;T: Copy&gt;(items: Vec&lt;T&gt;, fallback: T) -&gt; T
+</code></pre><p>Take the first item from a nonempty collection, or use a fallback.</p><h3>Type parameters</h3><div class='row'><code>T</code><div><p>A copyable item type.</p></div></div><h3>Parameters</h3><div class='row'><code>items</code><div><p>Items in display order.</p></div></div><div class='row'><code>fallback</code><div><p>Value to use for an empty collection.</p></div></div><h3>Returns</h3><p>The first item or <code>fallback</code>.</p><h3>Examples</h3><pre class='blood'><code>assert folio.first&lt;u64&gt;([1, 2], 0) == 1
+</code></pre></article>
+<article id='folio.print_list'><header><h2><a href='#folio.print_list'>folio.print_list</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn print_list(shelf: Shelf) needs { std.sys.Stdio } fails { std.sys.IoError }
+</code></pre><p>Print one book per line, in shelf order.</p><h3>Parameters</h3><div class='row'><code>shelf</code><div><p>Books to send to standard output.</p></div></div><h3>Needs</h3><div class='row'><code>std.sys.Stdio</code><div><p>Writes the formatted list.</p></div></div><h3>Fails</h3><div class='row'><code>std.sys.IoError</code><div><p>The output stream refused a write.</p></div></div><h3>Examples</h3><pre class='blood'><code>folio.print_list(folio.Shelf { titles: [&quot;Dune&quot;, &quot;Emma&quot;] })?
+</code></pre></article>
+</main>
+<style id="bloody-docs-syntax">
+pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:#aab3c3;--tag:#d7adff}
+@media(prefers-color-scheme:light){
+  pre.sig{--kw:#a01a43;--type:#00645e;--fn:#214da6;--str:#396023;--num:#8c4000;--note:#525969;--tag:#70389a}
+}
+.kw{color:var(--kw)}.type{color:var(--type)}.fn{color:var(--fn)}
+.str{color:var(--str)}.num{color:var(--num)}.note{color:var(--note)}
+.tag{color:var(--tag);font-weight:600}
+@media print{pre code span{color:inherit!important}}
+</style>
+<script id="bloody-docs-highlight">
+(()=>{
+  const keywords=new Set('namespace pub priv fn struct enum trait impl service layer type const let mut move view linear return if else match for in while loop break continue fail needs fails provide try catch assert test true false'.split(' '));
+  const types=/^(?:[A-Z]|(?:str|bool|buf|[uif]\d+)$)/;
+  const blood=/\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|@[a-zA-Z_]\w*|\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?)\b|[a-zA-Z_]\w*|->|=>|\?/g;
+  const shell=/"(?:\\.|[^"\\])*"|'[^']*'|#[^\n]*|--?[\w-]+|^[\w./-]+/gm;
+  const json=/"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?|\b(?:true|false|null)\b/g;
+  for(const code of document.querySelectorAll('pre > code')){
+    const lang=code.parentElement.className;
+    if(!['blood','sig','sh','json'].includes(lang))continue;
+    const source=code.textContent,fragment=document.createDocumentFragment();
+    function add(text,kind){
+      if(!kind){fragment.append(text);return}
+      const span=document.createElement('span');
+      span.className=kind;span.textContent=text;fragment.append(span);
+    }
+    let cursor=0;
+    for(const match of source.matchAll(lang==='sh'?shell:lang==='json'?json:blood)){
+      const word=match[0];
+      add(source.slice(cursor,match.index));
+      cursor=match.index+word.length;
+      if(word.startsWith('///')){
+        const doc=word.match(/^(\/\/\/\s*)(@\w+)(.*)$/);
+        if(!doc){add(word,'note');continue}
+        add(doc[1],'note');add(doc[2],'tag');
+        const named=/^@(param|typeParam|needs|fails|see)$/.test(doc[2]);
+        const subject=named && doc[3].match(/^(\s+\S+)(.*)$/);
+        if(subject){add(subject[1],'type');add(subject[2],'note')}
+        else add(doc[3],'note');
+      }else if(word.startsWith('//')||word.startsWith('#'))add(word,'note');
+      else if(/^["']/.test(word))add(word,lang==='json'&&/^\s*:/.test(source.slice(cursor))?'fn':'str');
+      else if(lang==='sh')add(word,word.startsWith('-')?'num':'fn');
+      else if(lang==='json'||/^\d/.test(word))add(word,'num');
+      else if(keywords.has(word)||['->','=>','?'].includes(word))add(word,'kw');
+      else if(word.startsWith('@'))add(word,'tag');
+      else if(types.test(word))add(word,'type');
+      else if(/^\s*(?:<[^>\n]*>)?\(/.test(source.slice(cursor)))add(word,'fn');
+      else add(word);
+    }
+    add(source.slice(cursor));
+    code.replaceChildren(fragment);
+  }
+})();
+</script>
+<script>
+const searchBox=document.querySelector('input');
+const entries=Array.from(document.querySelectorAll('article'));
+const anchors=document.querySelectorAll('nav a');
+function filterDocs(){
+  const query=searchBox.value.trim().toLowerCase();
+  entries.forEach((entry,i)=>{
+    const hide=!entry.textContent.toLowerCase().includes(query);
+    entry.hidden=hide; anchors[i].hidden=hide;
+  });
+}
+searchBox.addEventListener('input',filterDocs);
+document.addEventListener('click',event=>{
+  if(event.target.closest('a[href^="#"]')){searchBox.value='';filterDocs()}
+});
+</script></html>

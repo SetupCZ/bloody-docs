@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloody Docs API</title>
+<style>
+:root{color-scheme:light dark;--paper:#fcfbf8;--ink:#252831;--dim:#636776;--accent:#a72c47;--rule:#deddd9;--soft:#f3efeb}
+@media(prefers-color-scheme:dark){:root{--paper:#191a20;--ink:#eeeef3;--dim:#adaebb;--accent:#ff97ab;--rule:#393942;--soft:#26262e}}
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:0 4%;display:grid;grid-template-columns:230px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px 0}
+b,h3{color:var(--accent);font-size:12px;letter-spacing:.12em}h3{text-transform:uppercase}
+nav a{display:block;padding:6px 0;font:14px/1.6 monospace;overflow-wrap:anywhere}
+a{color:inherit;text-decoration:none}a:hover,article:target h2{color:var(--accent)}
+article a:not(h2 a){color:var(--accent);text-decoration:underline}
+input{width:100%;margin:12px 0;padding:10px;border:1px solid var(--rule);border-radius:6px;color:inherit;background:var(--soft)}
+[hidden]{display:none!important}.row p{margin:0}
+main{padding:42px 0 15vh}h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.05em;line-height:1.15;margin:0 0 10px}
+small{color:var(--dim)}article{border-top:1px solid var(--rule);padding:36px 0;margin-top:30px}
+header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+h2{font:600 23px/1.4 monospace;margin:0;overflow-wrap:anywhere}h3{margin:24px 0 6px}
+p,.row div{white-space:pre-wrap;overflow-wrap:anywhere}p{margin:6px 0}
+.row{display:grid;grid-template-columns:minmax(135px,28%) 1fr;gap:14px;border-bottom:1px solid var(--rule);padding:9px 0}
+code{font:14px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+pre{background:#242635;color:#f5f2e9;border-radius:8px;padding:15px 18px;white-space:pre-wrap;margin:10px 0}
+.sig{background:var(--soft);color:var(--ink);border-left:3px solid var(--accent);margin:18px 0}
+@media(max-width:760px){body{display:block}nav{position:static;padding:24px 0}main{padding-top:0}.row{display:block}}
+</style>
+<nav aria-label="Public symbols"><b>Bloody Docs</b><input type="search" aria-label="Search API" placeholder="Search API…"><a href='#bloody_docs.main'>bloody_docs.main</a><a href='#bloody_docs.parser.Doc'>bloody_docs.parser.Doc</a><a href='#bloody_docs.parser.Tag'>bloody_docs.parser.Tag</a><a href='#bloody_docs.parser.parse'>bloody_docs.parser.parse</a></nav>
+<main><h1>Bloody Docs</h1><small>API reference · 4 public symbols</small>
+<article id='bloody_docs.main'><header><h2><a href='#bloody_docs.main'>bloody_docs.main</a></h2><small>cli.blood</small></header><pre class='sig'><code>pub fn main() -&gt; u8
+</code></pre><p>Build, lint or preview a Blood package. Each command watches for edits by default.</p><h3>Remarks</h3><p>Use <code>--no-watch</code> for a single build or lint pass. The preview server keeps serving the last successful page when a rebuild fails.</p><h3>Returns</h3><p><code>0</code> on success, <code>1</code> for lint or processing errors, <code>2</code> for invalid arguments.</p><h3>Examples</h3><pre class='sh'><code>bloody-docs build --no-watch
+bloody-docs lint --no-watch
+bloody-docs serve --port 8080
+</code></pre><h3>See also</h3><p><a href='#bloody_docs.parser.parse'><code>bloody_docs.parser.parse</code></a> Parse one comment directly in Blood.</p></article>
+<article id='bloody_docs.parser.Doc'><header><h2><a href='#bloody_docs.parser.Doc'>bloody_docs.parser.Doc</a></h2><small>parser.blood</small></header><pre class='sig'><code>pub struct Doc
+</code></pre><p>A comment split into prose and an ordered list of documentation tags.</p><h3>Remarks</h3><p>An empty comment produces an empty summary and no tags.</p><h3>Members</h3><div class='row'><code>summary: str</code><div><p>All prose before the first recognized tag, with outer whitespace removed.</p></div></div><div class='row'><code>tags: std.Vec&lt;Tag&gt;</code><div><p>Tags in source order, including repeated examples and references.</p></div></div><h3>See also</h3><p><a href='#bloody_docs.parser.parse'><code>bloody_docs.parser.parse</code></a> Parse a comment from compiler metadata.</p><h3>Since</h3><p>0.1.0</p></article>
+<article id='bloody_docs.parser.Tag'><header><h2><a href='#bloody_docs.parser.Tag'>bloody_docs.parser.Tag</a></h2><small>parser.blood</small></header><pre class='sig'><code>pub struct Tag
+</code></pre><p>One documentation tag, including any continuation lines.</p><h3>Remarks</h3><p>A parameter tag such as <code>@param limit - Maximum rows.</code> has kind <code>param</code>, subject <code>limit</code>, and text <code>Maximum rows.</code>.</p><h3>Members</h3><div class='row'><code>kind: str</code><div><p>Tag name without the leading <code>@</code>. Both return spellings become <code>returns</code>.</p></div></div><div class='row'><code>subject: str</code><div><p>Name after <code>@param</code>, <code>@typeParam</code>, <code>@needs</code>, <code>@fails</code> or <code>@see</code>. Empty otherwise.</p></div></div><div class='row'><code>text: str</code><div><p>Remaining text, with the optional separator after the subject removed.</p></div></div><h3>See also</h3><p><a href='#bloody_docs.parser.Doc'><code>bloody_docs.parser.Doc</code></a> The enclosing comment.</p><h3>Since</h3><p>0.1.0</p></article>
+<article id='bloody_docs.parser.parse'><header><h2><a href='#bloody_docs.parser.parse'>bloody_docs.parser.parse</a></h2><small>parser.blood</small></header><pre class='sig'><code>pub fn parse(raw: str) -&gt; Doc
+</code></pre><p>Split one compiler comment into a summary and tags.</p><h3>Remarks</h3><p>A recognized tag starts a block at the beginning of a trimmed line. Unknown tags stay in the current block. Triple-backtick fences protect lines that would otherwise start a tag. Parsing requires no package or I/O.</p><h3>Parameters</h3><div class='row'><code>raw</code><div><p>The compiler&#39;s <code>doc</code> string, without <code>///</code> prefixes.</p></div></div><h3>Returns</h3><p>A <a href='#bloody_docs.parser.Doc'><code>bloody_docs.parser.Doc</code></a> with tags in source order.</p><h3>Examples</h3><pre class='blood'><code>let doc = bloody_docs.parser.parse(&quot;Read a page.\n@param index - Zero-based page number.&quot;)
+assert doc.summary == &quot;Read a page.&quot;
+assert doc.tags[0].subject == &quot;index&quot;
+</code></pre><h3>See also</h3><p><a href='#bloody_docs.parser.Tag'><code>bloody_docs.parser.Tag</code></a> How to interpret a tag&#39;s fields.</p><h3>Since</h3><p>0.1.0</p></article>
+</main>
+<style id="bloody-docs-syntax">
+pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:#aab3c3;--tag:#d7adff}
+@media(prefers-color-scheme:light){
+  pre.sig{--kw:#a01a43;--type:#00645e;--fn:#214da6;--str:#396023;--num:#8c4000;--note:#525969;--tag:#70389a}
+}
+.kw{color:var(--kw)}.type{color:var(--type)}.fn{color:var(--fn)}
+.str{color:var(--str)}.num{color:var(--num)}.note{color:var(--note)}
+.tag{color:var(--tag);font-weight:600}
+@media print{pre code span{color:inherit!important}}
+</style>
+<script id="bloody-docs-highlight">
+(()=>{
+  const keywords=new Set('namespace pub priv fn struct enum trait impl service layer type const let mut move view linear return if else match for in while loop break continue fail needs fails provide try catch assert test true false'.split(' '));
+  const types=/^(?:[A-Z]|(?:str|bool|buf|[uif]\d+)$)/;
+  const blood=/\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|@[a-zA-Z_]\w*|\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?)\b|[a-zA-Z_]\w*|->|=>|\?/g;
+  const shell=/"(?:\\.|[^"\\])*"|'[^']*'|#[^\n]*|--?[\w-]+|^[\w./-]+/gm;
+  const json=/"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?|\b(?:true|false|null)\b/g;
+  for(const code of document.querySelectorAll('pre > code')){
+    const lang=code.parentElement.className;
+    if(!['blood','sig','sh','json'].includes(lang))continue;
+    const source=code.textContent,fragment=document.createDocumentFragment();
+    function add(text,kind){
+      if(!kind){fragment.append(text);return}
+      const span=document.createElement('span');
+      span.className=kind;span.textContent=text;fragment.append(span);
+    }
+    let cursor=0;
+    for(const match of source.matchAll(lang==='sh'?shell:lang==='json'?json:blood)){
+      const word=match[0];
+      add(source.slice(cursor,match.index));
+      cursor=match.index+word.length;
+      if(word.startsWith('///')){
+        const doc=word.match(/^(\/\/\/\s*)(@\w+)(.*)$/);
+        if(!doc){add(word,'note');continue}
+        add(doc[1],'note');add(doc[2],'tag');
+        const named=/^@(param|typeParam|needs|fails|see)$/.test(doc[2]);
+        const subject=named && doc[3].match(/^(\s+\S+)(.*)$/);
+        if(subject){add(subject[1],'type');add(subject[2],'note')}
+        else add(doc[3],'note');
+      }else if(word.startsWith('//')||word.startsWith('#'))add(word,'note');
+      else if(/^["']/.test(word))add(word,lang==='json'&&/^\s*:/.test(source.slice(cursor))?'fn':'str');
+      else if(lang==='sh')add(word,word.startsWith('-')?'num':'fn');
+      else if(lang==='json'||/^\d/.test(word))add(word,'num');
+      else if(keywords.has(word)||['->','=>','?'].includes(word))add(word,'kw');
+      else if(word.startsWith('@'))add(word,'tag');
+      else if(types.test(word))add(word,'type');
+      else if(/^\s*(?:<[^>\n]*>)?\(/.test(source.slice(cursor)))add(word,'fn');
+      else add(word);
+    }
+    add(source.slice(cursor));
+    code.replaceChildren(fragment);
+  }
+})();
+</script>
+<script>
+const searchBox=document.querySelector('input');
+const entries=Array.from(document.querySelectorAll('article'));
+const anchors=document.querySelectorAll('nav a');
+function filterDocs(){
+  const query=searchBox.value.trim().toLowerCase();
+  entries.forEach((entry,i)=>{
+    const hide=!entry.textContent.toLowerCase().includes(query);
+    entry.hidden=hide; anchors[i].hidden=hide;
+  });
+}
+searchBox.addEventListener('input',filterDocs);
+document.addEventListener('click',event=>{
+  if(event.target.closest('a[href^="#"]')){searchBox.value='';filterDocs()}
+});
+</script></html>

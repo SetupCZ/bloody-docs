@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>meter · Bloody Docs</title>
+<style>
+:root{color-scheme:light dark;--paper:#fcfbf8;--ink:#252831;--dim:#636776;--accent:#a72c47;--rule:#deddd9;--soft:#f3efeb}
+@media(prefers-color-scheme:dark){:root{--paper:#191a20;--ink:#eeeef3;--dim:#adaebb;--accent:#ff97ab;--rule:#393942;--soft:#26262e}}
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:0 4%;display:grid;grid-template-columns:230px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px 0}
+b,h3{color:var(--accent);font-size:12px;letter-spacing:.12em}h3{text-transform:uppercase}
+nav a{display:block;padding:6px 0;font:14px/1.6 monospace;overflow-wrap:anywhere}
+a{color:inherit;text-decoration:none}a:hover,article:target h2{color:var(--accent)}
+article a:not(h2 a){color:var(--accent);text-decoration:underline}
+input{width:100%;margin:12px 0;padding:10px;border:1px solid var(--rule);border-radius:6px;color:inherit;background:var(--soft)}
+[hidden]{display:none!important}.row p{margin:0}
+main{padding:42px 0 15vh}h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.05em;line-height:1.15;margin:0 0 10px}
+small{color:var(--dim)}article{border-top:1px solid var(--rule);padding:36px 0;margin-top:30px}
+header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+h2{font:600 23px/1.4 monospace;margin:0;overflow-wrap:anywhere}h3{margin:24px 0 6px}
+p,.row div{white-space:pre-wrap;overflow-wrap:anywhere}p{margin:6px 0}
+.row{display:grid;grid-template-columns:minmax(135px,28%) 1fr;gap:14px;border-bottom:1px solid var(--rule);padding:9px 0}
+code{font:14px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+pre{background:#242635;color:#f5f2e9;border-radius:8px;padding:15px 18px;white-space:pre-wrap;margin:10px 0}
+.sig{background:var(--soft);color:var(--ink);border-left:3px solid var(--accent);margin:18px 0}
+@media(max-width:760px){body{display:block}nav{position:static;padding:24px 0}main{padding-top:0}.row{display:block}}
+</style>
+<nav aria-label="Public symbols"><b>Bloody Docs</b><input type="search" aria-label="Search API" placeholder="Search API…"><a href='#meter.Counted'>meter.Counted</a><a href='#meter.Fixed'>meter.Fixed</a><a href='#meter.Instruments'>meter.Instruments</a><a href='#meter.MAX'>meter.MAX</a><a href='#meter.Observation'>meter.Observation</a><a href='#meter.OutOfRange'>meter.OutOfRange</a><a href='#meter.OutOfRange.excess'>meter.OutOfRange.excess</a><a href='#meter.Percent'>meter.Percent</a><a href='#meter.Policy'>meter.Policy</a><a href='#meter.Reading'>meter.Reading</a><a href='#meter.Sensor'>meter.Sensor</a><a href='#meter.Ticket'>meter.Ticket</a><a href='#meter.acknowledge'>meter.acknowledge</a><a href='#meter.basis_points'>meter.basis_points</a><a href='#meter.label'>meter.label</a><a href='#meter.peak'>meter.peak</a><a href='#meter.ready'>meter.ready</a><a href='#meter.record'>meter.record</a><a href='#meter.sample'>meter.sample</a><a href='#meter.sample_or_zero'>meter.sample_or_zero</a><a href='#meter.take'>meter.take</a><a href='#meter.Counted.count'>meter.Counted.count</a><a href='#meter.Sensor.read'>meter.Sensor.read</a></nav>
+<main><h1>meter</h1><small>API reference · 23 public symbols</small>
+<article id='meter.Counted'><header><h2><a href='#meter.Counted'>meter.Counted</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub trait Counted
+</code></pre><p>A source of comparable, nonnegative counts.</p><h3>Remarks</h3><p>Repeated reads of the same snapshot must agree.</p><h3>Members</h3><div class='row'><code>count</code><div><p><a href='#meter.Counted.count'><code>meter.Counted.count</code></a></p></div></div></article>
+<article id='meter.Fixed'><header><h2><a href='#meter.Fixed'>meter.Fixed</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub layer Fixed: Sensor
+</code></pre><p>A deterministic sensor for examples and tests.</p><h3>Remarks</h3><p>Every read returns <code>50</code>. No external device is opened.</p></article>
+<article id='meter.Instruments'><header><h2><a href='#meter.Instruments'>meter.Instruments</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub bundle Instruments
+</code></pre><p>Services needed for a measurement session.</p><h3>Remarks</h3><p>Includes <a href='#meter.Sensor'><code>meter.Sensor</code></a>. Supply <code>Fixed</code> for offline tests.</p></article>
+<article id='meter.MAX'><header><h2><a href='#meter.MAX'>meter.MAX</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub const MAX: u64
+</code></pre><p>Largest percentage accepted by <a href='#meter.Percent'><code>meter.Percent</code></a>: <code>100</code>, inclusive.</p><h3>Since</h3><p>0.1.0</p></article>
+<article id='meter.Observation'><header><h2><a href='#meter.Observation'>meter.Observation</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub enum Observation
+</code></pre><p>Outcome of an optional measurement.</p><h3>Members</h3><div class='row'><code>Absent</code><div><p>The sensor did not produce a sample.</p></div></div><div class='row'><code>Present: { raw: u64 }</code><div><p><code>raw</code> is the unvalidated integer, even if it exceeds 100.</p></div></div></article>
+<article id='meter.OutOfRange'><header><h2><a href='#meter.OutOfRange'>meter.OutOfRange</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub struct OutOfRange
+</code></pre><p>A device returned a reading outside its calibrated range.</p><h3>Members</h3><div class='row'><code>raw: u64</code><div><p>The value reported by the device, before validation.</p></div></div></article>
+<article id='meter.OutOfRange.excess'><header><h2><a href='#meter.OutOfRange.excess'>meter.OutOfRange.excess</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn OutOfRange.excess(error: OutOfRange) -&gt; u64
+</code></pre><p>Return the excess above the valid range.</p><h3>Parameters</h3><div class='row'><code>error</code><div><p>An invalid reading, or a manually constructed error.</p></div></div><h3>Returns</h3><p>Zero for a value already in range.</p></article>
+<article id='meter.Percent'><header><h2><a href='#meter.Percent'>meter.Percent</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub type Percent = u64 where self &lt;= 100
+</code></pre><p>A whole percentage between zero and one hundred.</p><h3>Remarks</h3><p>Use <code>Percent.check</code> for untrusted input. Direct construction outside the range traps.</p><h3>Examples</h3><pre class='blood'><code>assert meter.Percent.check(101).is_none()
+</code></pre></article>
+<article id='meter.Policy'><header><h2><a href='#meter.Policy'>meter.Policy</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub enum Policy
+</code></pre><p>Which reading should replace a stored value?</p><h3>Members</h3><div class='row'><code>Latest</code><div><p>Always keep the latest sample.</p></div></div><div class='row'><code>Peak</code><div><p>Keep a sample only if it exceeds the previous maximum.</p></div></div></article>
+<article id='meter.Reading'><header><h2><a href='#meter.Reading'>meter.Reading</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub struct Reading&lt;T&gt;
+</code></pre><p>A reading paired with the label supplied by the device.</p><h3>Members</h3><div class='row'><code>label: str</code><div><p>Human-readable device name. An empty name means the device is anonymous.</p></div></div><div class='row'><code>value: T</code><div><p>The original measurement, before rounding.</p></div></div><h3>Type parameters</h3><div class='row'><code>T</code><div><p>The measured value, in the device&#39;s own units.</p></div></div></article>
+<article id='meter.Sensor'><header><h2><a href='#meter.Sensor'>meter.Sensor</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub service Sensor
+</code></pre><p>A device that can supply one raw reading at a time.</p><h3>Members</h3><div class='row'><code>read</code><div><p><a href='#meter.Sensor.read'><code>meter.Sensor.read</code></a></p></div></div></article>
+<article id='meter.Ticket'><header><h2><a href='#meter.Ticket'>meter.Ticket</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub linear struct Ticket
+</code></pre><p>An observation that must be acknowledged exactly once.</p><h3>Members</h3><div class='row'><code>id: u64</code><div><p>Sequence number used to correlate the acknowledgement.</p></div></div></article>
+<article id='meter.acknowledge'><header><h2><a href='#meter.acknowledge'>meter.acknowledge</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn acknowledge(move ticket: Ticket) -&gt; u64
+</code></pre><p>Acknowledge one observation.</p><h3>Parameters</h3><div class='row'><code>ticket</code><div><p>Consumed. Do not retry with the same ticket.</p></div></div><h3>Returns</h3><p>The sequence number of the acknowledged observation.</p></article>
+<article id='meter.basis_points'><header><h2><a href='#meter.basis_points'>meter.basis_points</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn basis_points(percent: u64) -&gt; u64 requires percent &lt;= 100 ensures
+</code></pre><p>Convert an already validated percentage to basis points.</p><h3>Remarks</h3><p>A violated precondition is not a recoverable sensor failure.</p><h3>Parameters</h3><div class='row'><code>percent</code><div><p>Must be at most <code>100</code>. Validate external input first.</p></div></div><h3>Returns</h3><p>An integer between 0 and 10,000, inclusive.</p></article>
+<article id='meter.label'><header><h2><a href='#meter.label'>meter.label</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn label(reading: Reading&lt;u64&gt;) -&gt; view str from { reading }
+</code></pre><p>Borrow the label of a count reading.</p><h3>Parameters</h3><div class='row'><code>reading</code><div><p>Keeps the returned text alive.</p></div></div><h3>Returns</h3><p>A view into <code>reading</code>. Copy it to retain it independently.</p></article>
+<article id='meter.peak'><header><h2><a href='#meter.peak'>meter.peak</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn peak(values: [u64], convert: u64 -&gt; u64) -&gt; u64
+</code></pre><p>Convert each measurement and return the largest converted value.</p><h3>Parameters</h3><div class='row'><code>values</code><div><p>Counts in acquisition order. Empty input is allowed.</p></div></div><div class='row'><code>convert</code><div><p>Called once per count, in order, even after a tie.</p></div></div><h3>Returns</h3><p>The largest result, or <code>0</code> for an empty slice.</p><h3>Examples</h3><pre class='blood'><code>assert meter.peak([2, 5]) { n =&gt; n * 2 } == 10
+</code></pre></article>
+<article id='meter.ready'><header><h2><a href='#meter.ready'>meter.ready</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn ready() -&gt; bool needs { Instruments }
+</code></pre><p>Check whether the next sample is in range, consuming that sample.</p><h3>Returns</h3><p><code>false</code> for an out-of-range sample.</p><h3>Needs</h3><div class='row'><code>Instruments</code><div><p>Reads the sensor once.</p></div></div></article>
+<article id='meter.record'><header><h2><a href='#meter.record'>meter.record</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn record(mut current: u64, sample: u64, policy: Policy)
+</code></pre><p>Retain a sample according to the requested policy.</p><h3>Parameters</h3><div class='row'><code>current</code><div><p>Stored value, updated in place.</p></div></div><div class='row'><code>sample</code><div><p>Incoming reading in the same units as <code>current</code>.</p></div></div><div class='row'><code>policy</code><div><p>Whether a lower sample may replace the stored value.</p></div></div><h3>Examples</h3><pre class='blood'><code>let value: u64 = 12
+meter.record(mut value, 9, .Peak)
+assert value == 12
+</code></pre></article>
+<article id='meter.sample'><header><h2><a href='#meter.sample'>meter.sample</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn sample() -&gt; u64 needs { Sensor } fails { OutOfRange }
+</code></pre><p>Read a sensor once and reject invalid percentages.</p><h3>Returns</h3><p>The unchanged reading, in the inclusive range <code>0..=100</code>.</p><h3>Needs</h3><div class='row'><code>Sensor</code><div><p>Supplies one raw reading. Provide <code>Fixed</code> for a repeatable result.</p></div></div><h3>Fails</h3><div class='row'><code>OutOfRange</code><div><p>The reading exceeds 100. The failed sample is not retried.</p></div></div><h3>Examples</h3><pre class='blood'><code>provide { meter.Fixed } {
+    assert meter.sample()? == 50
+}
+</code></pre><h3>See also</h3><p><a href='#meter.Sensor.read'><code>meter.Sensor.read</code></a> Read the raw value without validation.</p><h3>Since</h3><p>0.1.0</p></article>
+<article id='meter.sample_or_zero'><header><h2><a href='#meter.sample_or_zero'>meter.sample_or_zero</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn sample_or_zero() -&gt; u64 needs { Sensor }
+</code></pre><p>Read a percentage, substituting zero for invalid samples.</p><h3>Deprecated</h3><p>Use <a href='#meter.sample'><code>meter.sample</code></a> to distinguish a real zero from a bad reading.</p><h3>Returns</h3><p>A percentage or <code>0</code> on failure.</p><h3>Needs</h3><div class='row'><code>Sensor</code><div><p>Supplies the raw percentage.</p></div></div></article>
+<article id='meter.take'><header><h2><a href='#meter.take'>meter.take</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub fn take&lt;T&gt;(move reading: Reading&lt;T&gt;) -&gt; T
+</code></pre><p>Keep the measurement and discard its label.</p><h3>Type parameters</h3><div class='row'><code>T</code><div><p>The stored measurement type.</p></div></div><h3>Parameters</h3><div class='row'><code>reading</code><div><p>Consumed, including the label.</p></div></div><h3>Returns</h3><p>The original value, transferred without cloning.</p></article>
+<article id='meter.Counted.count'><header><h2><a href='#meter.Counted.count'>meter.Counted.count</a></h2><small>lib.blood</small></header><pre class='sig'><code>fn meter.Counted.count(snapshot: Self) -&gt; u64
+</code></pre><p>Read the number of samples in a snapshot.</p><h3>Parameters</h3><div class='row'><code>snapshot</code><div><p>Snapshot to inspect without consuming it.</p></div></div><h3>Returns</h3><p>The number of samples, including duplicates.</p></article>
+<article id='meter.Sensor.read'><header><h2><a href='#meter.Sensor.read'>meter.Sensor.read</a></h2><small>lib.blood</small></header><pre class='sig'><code>fn meter.Sensor.read() -&gt; u64
+</code></pre><p>Read the current percentage before range checking.</p><h3>Returns</h3><p>A raw value that may exceed <a href='#meter.MAX'><code>meter.MAX</code></a>.</p></article>
+</main>
+<style id="bloody-docs-syntax">
+pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:#aab3c3;--tag:#d7adff}
+@media(prefers-color-scheme:light){
+  pre.sig{--kw:#a01a43;--type:#00645e;--fn:#214da6;--str:#396023;--num:#8c4000;--note:#525969;--tag:#70389a}
+}
+.kw{color:var(--kw)}.type{color:var(--type)}.fn{color:var(--fn)}
+.str{color:var(--str)}.num{color:var(--num)}.note{color:var(--note)}
+.tag{color:var(--tag);font-weight:600}
+@media print{pre code span{color:inherit!important}}
+</style>
+<script id="bloody-docs-highlight">
+(()=>{
+  const keywords=new Set('namespace pub priv fn struct enum trait impl service layer type const let mut move view linear return if else match for in while loop break continue fail needs fails provide try catch assert test true false'.split(' '));
+  const types=/^(?:[A-Z]|(?:str|bool|buf|[uif]\d+)$)/;
+  const blood=/\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|@[a-zA-Z_]\w*|\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?)\b|[a-zA-Z_]\w*|->|=>|\?/g;
+  const shell=/"(?:\\.|[^"\\])*"|'[^']*'|#[^\n]*|--?[\w-]+|^[\w./-]+/gm;
+  const json=/"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?|\b(?:true|false|null)\b/g;
+  for(const code of document.querySelectorAll('pre > code')){
+    const lang=code.parentElement.className;
+    if(!['blood','sig','sh','json'].includes(lang))continue;
+    const source=code.textContent,fragment=document.createDocumentFragment();
+    function add(text,kind){
+      if(!kind){fragment.append(text);return}
+      const span=document.createElement('span');
+      span.className=kind;span.textContent=text;fragment.append(span);
+    }
+    let cursor=0;
+    for(const match of source.matchAll(lang==='sh'?shell:lang==='json'?json:blood)){
+      const word=match[0];
+      add(source.slice(cursor,match.index));
+      cursor=match.index+word.length;
+      if(word.startsWith('///')){
+        const doc=word.match(/^(\/\/\/\s*)(@\w+)(.*)$/);
+        if(!doc){add(word,'note');continue}
+        add(doc[1],'note');add(doc[2],'tag');
+        const named=/^@(param|typeParam|needs|fails|see)$/.test(doc[2]);
+        const subject=named && doc[3].match(/^(\s+\S+)(.*)$/);
+        if(subject){add(subject[1],'type');add(subject[2],'note')}
+        else add(doc[3],'note');
+      }else if(word.startsWith('//')||word.startsWith('#'))add(word,'note');
+      else if(/^["']/.test(word))add(word,lang==='json'&&/^\s*:/.test(source.slice(cursor))?'fn':'str');
+      else if(lang==='sh')add(word,word.startsWith('-')?'num':'fn');
+      else if(lang==='json'||/^\d/.test(word))add(word,'num');
+      else if(keywords.has(word)||['->','=>','?'].includes(word))add(word,'kw');
+      else if(word.startsWith('@'))add(word,'tag');
+      else if(types.test(word))add(word,'type');
+      else if(/^\s*(?:<[^>\n]*>)?\(/.test(source.slice(cursor)))add(word,'fn');
+      else add(word);
+    }
+    add(source.slice(cursor));
+    code.replaceChildren(fragment);
+  }
+})();
+</script>
+<script>
+const searchBox=document.querySelector('input');
+const entries=Array.from(document.querySelectorAll('article'));
+const anchors=document.querySelectorAll('nav a');
+function filterDocs(){
+  const query=searchBox.value.trim().toLowerCase();
+  entries.forEach((entry,i)=>{
+    const hide=!entry.textContent.toLowerCase().includes(query);
+    entry.hidden=hide; anchors[i].hidden=hide;
+  });
+}
+searchBox.addEventListener('input',filterDocs);
+document.addEventListener('click',event=>{
+  if(event.target.closest('a[href^="#"]')){searchBox.value='';filterDocs()}
+});
+</script></html>
