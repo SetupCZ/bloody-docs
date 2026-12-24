@@ -1,27 +1,70 @@
-# BloodDoc 0.1.0
+<p align="center">
+  <img src="docs/assets/blooddoc.png" width="144" height="144" alt="">
+</p>
 
-BloodDoc turns a Blood package's public API and `///` comments into a searchable,
-offline HTML reference. Package authors can check documentation in CI, and tools
-can consume the same parsed tags as JSON.
+<h1 align="center">BloodDoc</h1>
 
-## Build and try it
+<p align="center">
+  <strong>Searchable API docs for Blood, in one offline HTML file.</strong><br>
+  BloodDoc 0.1.0 · Tested with Blood 0.0.20
+</p>
 
-Install Blood 0.0.20 with its native build prerequisites. Keep `blood` on
-`PATH` when running the executable. From the repository root:
+<p align="center">
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#write-docs">Write docs</a> ·
+  <a href="#tag-reference">Tags</a> ·
+  <a href="#check-docs-in-ci">CI</a> ·
+  <a href="#json-for-tools">JSON</a>
+</p>
+
+What does this function need from its caller? When can it fail? Search for a
+service like `Stdio` and see the matching functions, their signatures, and
+examples together. BloodDoc reads the contract from the Blood compiler. Your
+`///` comments explain **why a service is needed** and **what can go wrong**.
+
+[![The generated folio reference filtered by Stdio. The print_list entry shows its signature, parameter, required service, possible I/O failure and a call example.](docs/assets/reference.png)](docs/assets/reference.png)
+
+## Quickstart
+
+Build the CLI from source with [Blood](https://github.com/anomalyco/blood)
+0.0.20 and its native build prerequisites. Keep `blood` on your `PATH` when
+running BloodDoc. From the root of this checkout:
 
 ```sh
-blood test
 blood build -o blooddoc
-./blooddoc check --strict examples/folio
 ./blooddoc generate examples/folio sample.html
-./blooddoc generate --json examples/folio api.json
 ```
 
-Open `sample.html` in a browser (`open sample.html` on macOS). Search for
-`case-sensitive` to isolate `folio.find`, then follow its `folio.Shelf` link.
-The [sample package](examples/folio/lib.blood) exercises every supported tag.
+Open `sample.html` in a browser (`open sample.html` on macOS). You should see
+**five public symbols**. Search for `Stdio` to reproduce the screenshot, or
+search for `case-sensitive` and follow the `folio.Shelf` link from `folio.find`.
+You can share the HTML file directly. It includes the styles and search script.
 
-## Write documentation
+### Document your own package
+
+Point the CLI at the directory containing your `package.blood`. For example,
+if `my-library` is next to this checkout:
+
+```sh
+./blooddoc check ../my-library
+./blooddoc generate ../my-library reference.html
+```
+
+You can start with the signatures alone. BloodDoc includes public declarations
+even without comments, and renders declared `needs` and `fails` entries even
+when you haven't described them yet.
+
+## Write docs
+
+> [!NOTE]
+> **Waiting on block comments.** Blood 0.0.20 rejects `/** ... */` before
+> BloodDoc can read it. Block documentation is waiting on the Blood compiler
+> to accept and expose those comments. For now, put `///` on each line,
+> including blank lines between paragraphs.
+
+Start with a short summary above the declaration. Use the spelling from the
+signature for parameter, service, and error names. Here's the function from
+the screenshot, taken from the [working `folio` package](examples/folio/lib.blood):
 
 ```blood
 /// Print one book per line, in shelf order.
@@ -37,65 +80,133 @@ pub fn print_list(shelf: Shelf) needs { std.sys.Stdio } fails { std.sys.IoError 
 }
 ```
 
-Start with prose. Start each tag on a new line; subsequent lines belong to it
-until the next recognized tag. Use the names in the compiler's signature.
+The signature already tells readers that `find` returns a `str`. Use
+`@returns` to tell them **which** string, and `@fails` to explain the empty
+case:
 
-| Tag | Meaning |
-|---|---|
-| `@param name - text` | Argument's role, constraints or units |
-| `@typeParam T - text` | Generic parameter's purpose |
-| `@returns text` | Result semantics (`@return` also works) |
-| `@needs Service - text` | Why the service is required |
-| `@fails Error - text` | When this failure occurs |
-| `@remarks text` | Additional behavior or limitations |
-| `@example code` | Literal usage example; can span lines |
-| `@see package.symbol - text` | Related public symbol in this package |
-| `@deprecated text` | Migration advice |
-| `@since version` | First available version |
-
-Use one entry per named subject. Examples and related links can repeat.
-Describe fields and variants directly with `///`. Blood 0.0.20 rejects
-`/** ... */`. Examples are displayed, not run.
-
-Prose supports paragraphs, `**bold**`, `*italic*`, inline backticks, triple-backtick
-fences, flat ordered and unordered lists, HTTP(S) Markdown links and
-`{@link folio.Shelf}`. Raw HTML is escaped. Use fully qualified names for
-symbol links. Unknown tags stay in the surrounding text.
-
-## CLI and integration
-
-```text
-blooddoc generate [--json] [DIR [OUTPUT]]
-blooddoc check [--strict] [DIR]
-blooddoc --parse DOC_TEXT
-blooddoc DIR OUTPUT
+```blood
+/// Find the first title containing a phrase.
+/// @remarks Matching is case-sensitive. See {@link folio.Shelf} for display order.
+/// @param shelf - The collection to search.
+/// @param phrase - A literal substring, such as "Sea".
+/// @returns The matching title, including its original punctuation.
+/// @fails NotFound - No title matches, or the shelf is empty.
+/// @example
+/// let books = folio.Shelf { titles: ["Land & Sea", "Clouds"] }
+/// assert folio.find(books, "Sea")? == "Land & Sea"
+pub fn find(shelf: Shelf, phrase: str) -> str fails { NotFound } {
+    for title in shelf.titles {
+        if title.contains(phrase) { return title.clone() }
+    }
+    fail NotFound {}
+}
 ```
 
-`DIR` defaults to the current package. Generation replaces `index.html` or
-`api.json` in the caller's working directory unless given another path.
-The last form is shorthand for HTML generation. Delete generated files to clean up.
+## Tag reference
 
-`check` reports undeclared named subjects, duplicate singleton tags or subjects,
-and unresolved symbol links. Missing descriptions are allowed. Warnings go to
-stderr; `--strict` makes them exit 1. Compiler, I/O and metadata errors also
-exit 1; invalid arguments exit 2. Try `./blooddoc check --strict fixtures/contracts`
-to see two deliberate warnings.
+Start each tag on its own line. The following lines belong to that tag until
+the next recognized tag. Write field and enum variant descriptions directly
+above the member using `///`.
 
-Package JSON is an array of `{symbol, documentation}` entries. `symbol` carries
-`name`, `file`, `sig`, `doc` and `member_docs`. `documentation` has the same
-shape as this standalone parser call (pass compiler text without `///`):
+| Tag | What to tell the caller | Repeat |
+| --- | --- | --- |
+| `@param name - text` | Purpose, units, or constraints of an argument | Once per parameter |
+| `@typeParam T - text` | What a generic type represents | Once per type parameter |
+| `@returns text` | Meaning of the result, including edge cases | Once |
+| `@needs Service - text` | What the function uses the service for | Once per service |
+| `@fails Error - text` | Conditions that trigger the failure | Once per error |
+| `@example` | A call or short usage example, inline or on following lines | Yes |
+| `@remarks text` | Behavior that needs more detail than the summary | Once |
+| `@see package.symbol - text` | A related API and when to use it | Yes |
+| `@deprecated text` | What callers should use instead | Once |
+| `@since version` | First version that included the symbol | Once |
+
+`@return` is an alias for `@returns`. Examples are displayed as code;
+BloodDoc doesn't run them. Unknown tags stay in the surrounding text.
+
+**Links and formatting.** Use `{@link folio.Shelf}` in prose or
+`@see folio.print_list - Print the entire shelf.` for a separate entry.
+Both resolve fully qualified public symbols in the same package. For external
+references, use `[label](https://example.org)`. Prose also supports paragraphs,
+bold, italics, inline code, fenced code blocks, and flat ordered and unordered
+lists. Raw HTML is escaped.
+
+## Check docs in CI
+
+Run this after building the CLI. Replace `examples/folio` with your package
+directory:
 
 ```sh
-./blooddoc --parse $'Read.\n@param key - Identifier.'
+./blooddoc check --strict examples/folio
+```
+
+```text
+Checked 5 symbols: 0 warnings
+```
+
+`check` catches references to renamed parameters, type parameters, services
+and failures, duplicate tags or subjects, and broken symbol links. It checks
+the documentation you've written. Missing descriptions are allowed.
+
+To see a failing check, run `./blooddoc check --strict fixtures/contracts`.
+The [fixture](fixtures/contracts/lib.blood) deliberately contains two stale references:
+
+```text
+lib.blood: contracts.Direction.flip: warning: @param 'missing' is not declared
+lib.blood: contracts.Direction.flip: warning: unresolved reference 'contracts.removed'
+Checked 11 symbols: 2 warnings
+```
+
+Warnings go to stderr. A regular `check` exits successfully with warnings;
+`--strict` turns them into a failed check. Neither writes an output file.
+
+## JSON for tools
+
+For a package index, export the same public symbols and parsed comments:
+
+```sh
+./blooddoc generate --json examples/folio api.json
+```
+
+`api.json` is an array. Each entry has a `symbol` object with `name`, `file`,
+`sig`, `doc`, and `member_docs`, plus a `documentation` object with a summary
+and ordered tags.
+
+For a single comment, pass the compiler's `doc` text **without** the `///`
+prefixes. This works outside a package:
+
+```sh
+./blooddoc --parse 'Find a book.
+@param phrase - Literal substring.'
 ```
 
 ```json
-{"summary":"Read.","tags":[{"kind":"param","subject":"key","text":"Identifier."}]}
+{
+  "summary": "Find a book.",
+  "tags": [
+    { "kind": "param", "subject": "phrase", "text": "Literal substring." }
+  ]
+}
 ```
 
-## Verification
+The same parser is available in Blood as
+[`blooddoc.parser.parse`](parser.blood).
 
-Local macOS checks on 2026-12-24 with Blood 0.0.20 covered the example,
-strict-mode errors, JSON export and Chrome search/navigation. Run `blood test`
-from this directory so the integration tests can open both fixture packages.
-See [Architecture](ARCHITECTURE.md) for compiler dependencies and limitations.
+## CLI and integration
+
+| Command | Result |
+| --- | --- |
+| `blooddoc generate [DIR [OUTPUT]]` | Standalone HTML, default `index.html` |
+| `blooddoc generate --json [DIR [OUTPUT]]` | Package JSON, default `api.json` |
+| `blooddoc check [--strict] [DIR]` | Documentation diagnostics |
+| `blooddoc --parse DOC_TEXT` | One parsed comment as JSON on stdout |
+| `blooddoc DIR OUTPUT` | Shorthand for HTML generation |
+
+`DIR` defaults to the current directory. Output paths are relative to the
+directory where you run BloodDoc. Generation **replaces** an existing output
+file. Exit codes: `0` success, `1` strict warnings or a compiler, metadata,
+or I/O failure, `2` invalid arguments.
+
+Run `blood test` from the repository root to exercise the parser, renderer,
+and live package checks. See [Architecture](ARCHITECTURE.md) for compiler
+compatibility details.
