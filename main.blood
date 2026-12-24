@@ -90,7 +90,7 @@ priv struct Entry {
     documentation: bloody_docs.parser.Doc,
 }
 
-priv fn generate(dir: str, path: str, mode: str, mut preview: str) -> u8
+priv fn generate(dir: str, package: str, path: str, mode: str, mut preview: str) -> u8
     needs { std.sys.Process, std.sys.Stdio, std.sys.Fs }
     fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
     let raw = compiler(dir, ["--json", "map", "--docs", "--limit", "100000"])?
@@ -102,11 +102,12 @@ priv fn generate(dir: str, path: str, mode: str, mut preview: str) -> u8
     let names: Vec<str> = []
     let interfaces: Vec<str> = []
     for sym in index.sigs {
+        if !package.is_empty() && !sym.name.starts_with("$package.") { continue }
         if sym.visibility == "pub" && sym.kind != "impl" { names.push(sym.name.clone()) }
         if sym.kind == "trait" || sym.kind == "service" { interfaces.push(sym.name.clone()) }
     }
     if names.is_empty() {
-        std.sys.Stdio.eprintln("No public symbols in $dir")
+        std.sys.Stdio.eprintln("No public symbols in ${if package.is_empty() { dir } else { package }}")
         return 1
     }
     let items: Vec<Item> = []
@@ -179,13 +180,13 @@ test "generate folio from live compiler metadata" {
     provide { std.sys.Host } {
         provide { std.sys.MemFs, std.sys.Stdio.Capture } {
             let preview = ""
-            assert generate("examples/folio", "api.md", "markdown", mut preview)? == 0
+            assert generate("examples/folio", "", "api.md", "markdown", mut preview)? == 0
             let md = std.sys.Fs.read_text("api.md")?
             assert md.contains("## folio.find")
             assert md.contains("[`folio.Shelf`](#folio.Shelf)")
             assert md.contains("### Fails")
             assert md.contains("```blood\npub fn find")
-            assert generate("examples/folio", "api.html", "html", mut preview)? == 0
+            assert generate("examples/folio", "", "api.html", "html", mut preview)? == 0
             let html = std.sys.Fs.read_text("api.html")?
             assert html == render_reference(md)
             assert html.contains("5 public symbols")
@@ -204,13 +205,25 @@ test "generate folio from live compiler metadata" {
     }
 }
 
+test "package option keeps only that package" {
+    provide { std.sys.Host } {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+            let preview = ""
+            assert generate("examples/folio", "folio", "api.md", "markdown", mut preview)? == 0
+            assert std.sys.Fs.read_text("api.md")?.contains("## folio.find")
+            assert generate("examples/folio", "fol", "other.md", "markdown", mut preview)? == 1
+            assert !std.sys.Fs.exists("other.md")?
+        }
+    }
+}
+
 test "lint diagnostics and public contract JSON" {
     provide { std.sys.Host } {
         provide { std.sys.MemFs, std.sys.Stdio.Capture } {
             let preview = ""
-            assert generate("fixtures/contracts", "", "lint", mut preview)? == 1
+            assert generate("fixtures/contracts", "", "", "lint", mut preview)? == 1
             assert std.sys.Stdio.Capture.stdout_text()?.contains("2 errors")
-            assert generate("fixtures/contracts", "api.json", "json", mut preview)? == 0
+            assert generate("fixtures/contracts", "", "api.json", "json", mut preview)? == 0
             let json = std.sys.Fs.read_text("api.json")?
             assert !json.contains("Implementation detail")
             assert json.contains("contracts.Label.size")

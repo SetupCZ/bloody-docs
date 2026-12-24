@@ -3,6 +3,7 @@ namespace bloody_docs
 priv struct Options {
     command: str,
     dir: str = ".",
+    package: str = "",
     path: str = "",
     format: str = "md",
     watch: bool = true,
@@ -43,7 +44,8 @@ priv fn options(args: Vec<str>) -> Option<Options> {
                 args[i - 1].clone()
             }
         if value.is_empty() || value.starts_with("-") { return .None }
-        if cmd == "build" && key == "--format" {
+        if key == "--package" { opt.package = value.clone() }
+        else if cmd == "build" && key == "--format" {
             if value != "md" && value != "html" && value != "json" { return .None }
             opt.format = value.clone()
         } else if cmd == "build" && key == "--output" { opt.path = value.clone() }
@@ -68,6 +70,7 @@ test "CLI defaults, one-shot formats and command-specific options" {
     assert options(["build"]).get()?.path == "index.md"
     assert options(["build", "--format", "html"]).get()?.path == "index.html"
     assert options(["build", "--format=json"]).get()?.path == "api.json"
+    assert options(["lint", "--package", "folio"]).get()?.package == "folio"
     assert options(["serve", "--port", "65536"]).is_none()
     assert options(["lint", "--format", "md"]).is_none()
     assert options(["build", "--watch", "--no-watch"]).is_none()
@@ -85,7 +88,7 @@ priv fn run_once(opt: Options, mut preview: str) -> u8
         std.sys.Stdio.eprintln("Wrote ${opt.path}")
         return 0
     }
-    try { generate(opt.dir, opt.path, mode, mut preview)? } catch {
+    try { generate(opt.dir, opt.package, opt.path, mode, mut preview)? } catch {
         std.sys.Nonzero { output } => {
             std.sys.Stdio.eprintln("blood failed: ${output.stderr}${output.stdout}")
             1
@@ -136,6 +139,7 @@ pub fn main() -> u8 {
           bloody-docs lint [DIR]
           bloody-docs serve [DIR] [--port 8080]
         All commands: --watch (default) or --no-watch. Stop with Ctrl+C.
+        Use --package NAME to leave out dependencies and other workspace members.
         Default outputs: index.md, index.html, api.json.
         For HTML builds and serve, DIR can also be a generated Markdown file.
         """
