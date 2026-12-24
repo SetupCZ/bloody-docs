@@ -176,6 +176,9 @@ This is the check to run before publishing a new reference.
 
 ## Write useful comments
 
+For ownership, traits, contracts, concurrency and FFI, see the
+[Blood feature guide](https://github.com/SetupCZ/bloody-docs/blob/main/docs/features.md).
+
 ### What belongs in the summary?
 
 Lead with what changes for the caller. For `title_at`, “Read a title by its

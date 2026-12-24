@@ -1,0 +1,196 @@
+namespace meter
+
+/// Largest percentage accepted by {@link meter.Percent}: `100`, inclusive.
+/// @since 0.1.0
+pub const MAX: u64 = 100
+
+/// A whole percentage between zero and one hundred.
+/// @remarks Use `Percent.check` for untrusted input. Direct construction
+/// outside the range traps.
+/// @example assert meter.Percent.check(101).is_none()
+pub type Percent = u64 where self <= 100
+
+/// A reading paired with the label supplied by the device.
+/// @typeParam T - The measured value, in the device's own units.
+pub struct Reading<T> {
+    /// Human-readable device name. An empty name means the device is anonymous.
+    pub label: str,
+    /// The original measurement, before rounding.
+    pub value: T,
+}
+
+/// Which reading should replace a stored value?
+@derive(Copy, Eq)
+pub enum Policy {
+    /// Always keep the latest sample.
+    Latest,
+    /// Keep a sample only if it exceeds the previous maximum.
+    Peak,
+}
+
+/// Retain a sample according to the requested policy.
+/// @param current - Stored value, updated in place.
+/// @param sample - Incoming reading in the same units as `current`.
+/// @param policy - Whether a lower sample may replace the stored value.
+/// @example
+/// let value: u64 = 12
+/// meter.record(mut value, 9, .Peak)
+/// assert value == 12
+pub fn record(mut current: u64, sample: u64, policy: Policy) {
+    match policy {
+        .Latest => { current = sample },
+        .Peak => { if sample > current { current = sample } },
+    }
+}
+
+/// Keep the measurement and discard its label.
+/// @typeParam T - The stored measurement type.
+/// @param reading - Consumed, including the label.
+/// @returns The original value, transferred without cloning.
+pub fn take<T>(move reading: Reading<T>) -> T {
+    let Reading { label, value } = move reading
+    value
+}
+
+/// Borrow the label of a count reading.
+/// @param reading - Keeps the returned text alive.
+/// @returns A view into `reading`. Copy it to retain it independently.
+pub fn label(reading: Reading<u64>) -> view str from { reading } {
+    reading.label
+}
+
+/// Convert each measurement and return the largest converted value.
+/// @param values - Counts in acquisition order. Empty input is allowed.
+/// @param convert - Called once per count, in order, even after a tie.
+/// @returns The largest result, or `0` for an empty slice.
+/// @example assert meter.peak([2, 5]) { n => n * 2 } == 10
+pub fn peak(values: [u64], convert: u64 -> u64) -> u64 {
+    let best: u64 = 0
+    for n in values {
+        let next = convert(n)
+        if next > best { best = next }
+    }
+    best
+}
+
+/// A source of comparable, nonnegative counts.
+/// @remarks Repeated reads of the same snapshot must agree.
+pub trait Counted {
+    /// Read the number of samples in a snapshot.
+    /// @param snapshot - Snapshot to inspect without consuming it.
+    /// @returns The number of samples, including duplicates.
+    fn count(snapshot: Self) -> u64;
+}
+
+/// A device returned a reading outside its calibrated range.
+@derive(Copy)
+pub struct OutOfRange {
+    /// The value reported by the device, before validation.
+    pub raw: u64,
+}
+
+/// Return the excess above the valid range.
+/// @param error - An invalid reading, or a manually constructed error.
+/// @returns Zero for a value already in range.
+pub fn OutOfRange.excess(error: OutOfRange) -> u64 {
+    if error.raw > MAX { error.raw - MAX } else { 0 }
+}
+
+/// An observation that must be acknowledged exactly once.
+pub linear struct Ticket {
+    /// Sequence number used to correlate the acknowledgement.
+    pub id: u64,
+}
+
+/// Acknowledge one observation.
+/// @param ticket - Consumed. Do not retry with the same ticket.
+/// @returns The sequence number of the acknowledged observation.
+pub fn acknowledge(move ticket: Ticket) -> u64 {
+    let Ticket { id } = move ticket
+    id
+}
+
+/// Convert an already validated percentage to basis points.
+/// @param percent - Must be at most `100`. Validate external input first.
+/// @returns An integer between 0 and 10,000, inclusive.
+/// @remarks A violated precondition is not a recoverable sensor failure.
+pub fn basis_points(percent: u64) -> u64
+    requires percent <= 100
+    ensures { result => result <= 10000 } {
+    percent * 100
+}
+
+/// Outcome of an optional measurement.
+@derive(Copy)
+pub enum Observation {
+    /// The sensor did not produce a sample.
+    Absent,
+    /// `raw` is the unvalidated integer, even if it exceeds 100.
+    Present { raw: u64 },
+}
+
+/// A device that can supply one raw reading at a time.
+pub service Sensor {
+    /// Read the current percentage before range checking.
+    /// @returns A raw value that may exceed {@link meter.MAX}.
+    fn read() -> u64;
+}
+
+/// Services needed for a measurement session.
+/// @remarks Includes {@link meter.Sensor}. Supply `Fixed` for offline tests.
+pub bundle Instruments = { Sensor }
+
+/// Check whether the next sample is in range, consuming that sample.
+/// @needs Instruments - Reads the sensor once.
+/// @returns `false` for an out-of-range sample.
+pub fn ready() -> bool needs { Instruments } {
+    Sensor.read() <= MAX
+}
+
+/// A deterministic sensor for examples and tests.
+/// @remarks Every read returns `50`. No external device is opened.
+pub layer Fixed: Sensor {
+    fn read() -> u64 { 50 }
+}
+
+/// Read a sensor once and reject invalid percentages.
+/// @needs Sensor - Supplies one raw reading. Provide `Fixed` for a repeatable result.
+/// @returns The unchanged reading, in the inclusive range `0..=100`.
+/// @fails OutOfRange - The reading exceeds 100. The failed sample is not retried.
+/// @example
+/// provide { meter.Fixed } {
+///     assert meter.sample()? == 50
+/// }
+/// @see meter.Sensor.read - Read the raw value without validation.
+/// @since 0.1.0
+pub fn sample() -> u64 needs { Sensor } fails { OutOfRange } {
+    let raw = Sensor.read()
+    if raw > MAX { fail OutOfRange { raw } }
+    raw
+}
+
+/// Read a percentage, substituting zero for invalid samples.
+/// @deprecated Use {@link meter.sample} to distinguish a real zero from a bad reading.
+/// @needs Sensor - Supplies the raw percentage.
+/// @returns A percentage or `0` on failure.
+pub fn sample_or_zero() -> u64 needs { Sensor } {
+    sample() ?? 0
+}
+
+test "examples and edge cases" {
+    assert acknowledge(move Ticket { id: 8 }) == 8
+    assert basis_points(100) == 10000
+    assert OutOfRange { raw: 103 }.excess() == 3
+    assert Percent.check(101).is_none()
+    let value: u64 = 12
+    record(mut value, 9, .Peak)
+    assert value == 12
+    let reading = Reading<u64> { label: "A", value }
+    assert label(reading) == "A"
+    assert take(move reading) == 12
+    assert peak([2, 5]) { n => n * 2 } == 10
+    provide { Fixed } {
+        assert ready()
+        assert sample()? == 50
+    }
+}

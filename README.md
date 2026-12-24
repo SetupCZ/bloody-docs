@@ -14,7 +14,8 @@
   <a href="#quickstart">Quickstart</a> ·
   <a href="docs/guide.md#document-a-function">Write docs in Blood</a> ·
   <a href="docs/guide.md#generate-markdown">Generate Markdown</a> ·
-  <a href="docs/guide.md#tag-reference">Tags</a>
+  <a href="docs/guide.md#tag-reference">Tags</a> ·
+  <a href="https://setupcz.github.io/bloody-docs/features.html">Blood feature guide</a>
 </p>
 
 Write `///` comments beside your Blood code. Bloody Docs reads signatures from
@@ -27,6 +28,12 @@ Use `@needs` to explain **why a service is needed** and `@fails` to describe
 **[From a Blood comment to Markdown →](docs/guide.md)** Follow a
 complete example, add service and failure descriptions, and catch a stale
 parameter name before you share your docs.
+
+**[How do I document this Blood feature?](docs/features.md)** See which
+tags the linter checks, how to explain ownership, contracts and effects,
+and what the compiler leaves out. The [meter example](examples/meter/lib.blood)
+uses all ten tags in one tested package. Compare the [source](examples/meter/lib.blood)
+with the [generated reference](https://setupcz.github.io/bloody-docs/meter.html).
 
 ## Install
 
@@ -150,9 +157,9 @@ the Bloody Docs checkout:
 sh docs/build.sh
 ```
 
-Open `docs/site/index.html` in a browser. The handbook links to the `folio`
-sample and the Bloody Docs API, both generated from source. Copy the whole
-`docs/site/` directory to share the guide and both references. Pandoc is
+Open `docs/site/index.html` in a browser. The handbook links to the feature
+guide, the `folio` and `meter` samples, and the Bloody Docs API. Copy the whole
+`docs/site/` directory to share the guides and references. Pandoc is
 only needed to build this handbook.
 
 Run `blood test` from the repository root to exercise the parser, renderer,
