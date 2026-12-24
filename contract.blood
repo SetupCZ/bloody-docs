@@ -1,0 +1,82 @@
+namespace blooddoc
+
+// Split only at the requested nesting level. A callback can have its own
+// parameter list, generic arguments and failure row.
+priv fn boundary(s: str, start: u64, token: str) -> u64 {
+    let depth: u64 = 0
+    for i in start..s.len() {
+        let c = s.byte(i)
+        if c == '>' && i > 0 && s.byte(i - 1) == '-' { continue }
+        if depth == 0 && c == token.byte(0) && s[i..s.len()].starts_with(token) { return i }
+        if c == '(' || c == '<' || c == '{' || c == '[' { depth += 1 }
+        if c == ')' || c == '}' || c == ']' || c == '>' {
+            if depth == 0 { return s.len() }
+            depth -= 1
+        }
+    }
+    s.len()
+}
+
+priv fn group(sig: str, open: str, close: str) -> str {
+    let i = boundary(sig, 0, open)
+    if i == sig.len() { return "" }
+    let start = i + open.len()
+    let end = boundary(sig, start, close)
+    if end == sig.len() { return "" }
+    sig[start..end].trim()
+}
+
+priv fn subjects(sig: str, kind: str) -> Vec<str> {
+    let body = match kind {
+        "param" => group(sig, "(", ")"),
+        "typeParam" => {
+            let end = sig.find("(") ?? sig.len()
+            group(sig[0..end].clone(), "<", ">")
+        },
+        "needs" => group(sig, " needs {", "}"),
+        "fails" => group(sig, " fails {", "}"),
+        _ => "",
+    }
+    let result: Vec<str> = []
+    let start: u64 = 0
+    while start < body.len() {
+        let end = boundary(body, start, ",")
+        let part = body[start..end].trim()
+        if kind == "param" || kind == "typeParam" {
+            let words = part.split(":")[0].trim().split(" ")
+            if !words.is_empty() { result.push(words[words.len() - 1].clone()) }
+        } else {
+            result.push(move part)
+        }
+        start = end + 1
+    }
+    result
+}
+
+priv fn validate(sig: str, doc: blooddoc.parser.Doc) -> Vec<str> {
+    let warnings: Vec<str> = []
+    let seen: Vec<str> = []
+    for tag in doc.tags {
+        let kind = tag.kind.clone()
+        let subject = tag.subject.clone()
+        if kind == "param" || kind == "typeParam" || kind == "needs" || kind == "fails" {
+            if subject.is_empty() || !subjects(sig, kind).contains(subject) {
+                warnings.push("@$kind '$subject' is not declared")
+            }
+        }
+        if kind != "example" && kind != "see" {
+            let key = "@$kind $subject".trim()
+            if seen.contains(key) { warnings.push("duplicate $key") }
+            seen.push(move key)
+        }
+    }
+    warnings
+}
+
+test "nested contract and validation" {
+    let sig = "pub fn f<T: Copy, U>(move xs: Map<T, U>, cb: (T, U) -> U fails { Inner }) needs { Fs, Env } fails { Outer }"
+    let doc = blooddoc.parser.parse("@param xs\n@param cb\n@typeParam U\n@needs Env\n@fails Outer")
+    assert validate(sig, doc).is_empty()
+    let bad = blooddoc.parser.parse("@param x\n@typeParam X\n@needs Foo\n@fails Inner\n@returns a\n@returns b")
+    assert validate(sig, bad).len() == 5
+}

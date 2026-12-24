@@ -1,0 +1,4 @@
+Package {
+    name: "folio"
+    version: "0.1.0"
+}

@@ -1,0 +1,266 @@
+namespace blooddoc
+
+@derive(std.Json)
+priv struct Symbol {
+    name: str,
+    visibility: str,
+    kind: str,
+}
+
+@derive(std.Json)
+priv struct Index {
+    sigs: Vec<Symbol>,
+    skipped: u64,
+}
+
+@derive(std.Json)
+priv struct Batch {
+    items: Vec<CompilerItem>,
+}
+
+@derive(std.Json)
+priv struct CompilerItem {
+    name: str,
+    file: str,
+    sig: str,
+    doc: str,
+    member_docs: Vec<Member>,
+    text: str,
+}
+
+@derive(std.Json)
+priv struct Declaration {
+    text: str,
+}
+
+@derive(std.Json)
+priv struct Item {
+    name: str,
+    file: str,
+    sig: str,
+    doc: str,
+    member_docs: Vec<Member>,
+}
+
+@derive(std.Json)
+priv struct Member {
+    name: str,
+    ty: Option<str>,
+    doc: str,
+}
+
+// 0.0.20 marks private fields in the formatted member listing, but omits
+// visibility from member_docs. Never export the formatted listing itself.
+priv fn public_item(raw: CompilerItem) -> Item {
+    let members: Vec<Member> = []
+    for member in raw.member_docs {
+        if !raw.text.contains("\n  priv ${member.name}:") {
+            members.push(member.clone())
+        }
+    }
+    Item {
+        name: raw.name.clone(), file: raw.file.clone(), sig: raw.sig.clone(),
+        doc: raw.doc.clone(), member_docs: move members,
+    }
+}
+
+// A trait's member_docs may omit operations without a doc comment.
+priv fn operations(text: str) -> Vec<str> {
+    let result: Vec<str> = []
+    for line in text.lines() {
+        let trimmed = line.trim()
+        if !trimmed.starts_with("fn ") { continue }
+        let end = std.num.min(trimmed.find("(") ?? trimmed.len(), trimmed.find("<") ?? trimmed.len())
+        if end > 3 && end < trimmed.len() { result.push(trimmed[3..end].trim()) }
+    }
+    result
+}
+
+priv fn compiler(dir: str, move args: Vec<str>) -> str
+    needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let cmd = std.sys.command("blood")
+    cmd.cwd = dir.clone()
+    cmd.args = move args
+    std.sys.Process.run(cmd)?.stdout
+}
+
+@derive(std.Json)
+priv struct Entry {
+    symbol: Item,
+    documentation: blooddoc.parser.Doc,
+}
+
+priv fn generate(dir: str, path: str, mode: str, strict: bool) -> u8
+    needs { std.sys.Process, std.sys.Stdio, std.sys.Fs }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
+    let raw = compiler(dir, ["--json", "map", "--docs", "--limit", "100000"])?
+    let index = std.json.decode<Index>(raw)?
+    if index.skipped > 0 {
+        std.sys.Stdio.eprintln("Incomplete compiler map: ${index.skipped} skipped")
+        return 1
+    }
+    let names: Vec<str> = []
+    let interfaces: Vec<str> = []
+    for sym in index.sigs {
+        if sym.visibility == "pub" && sym.kind != "impl" { names.push(sym.name.clone()) }
+        if sym.kind == "trait" || sym.kind == "service" { interfaces.push(sym.name.clone()) }
+    }
+    if names.is_empty() {
+        std.sys.Stdio.eprintln("No public symbols in $dir")
+        return 1
+    }
+    let items: Vec<Item> = []
+    let start: u64 = 0
+    while start < names.len() {
+        let end = std.num.min(start + 64, names.len())
+        let args: Vec<str> = ["--json", "show", "--docs"]
+        for i in start..end { args.push(names[i].clone()) }
+        let json = compiler(dir, move args)?
+        // `show` unwraps a single result.
+        let batch = if end == start + 1 {
+            Batch { items: [std.json.decode<CompilerItem>(json)?] }
+        } else {
+            std.json.decode<Batch>(json)?
+        }
+        if batch.items.len() != end - start {
+            std.sys.Stdio.eprintln("Incomplete response from blood show")
+            return 1
+        }
+        for raw_item in batch.items {
+            let item = public_item(raw_item)
+            if interfaces.contains(item.name) {
+                let source = compiler(dir, ["--json", "show", item.name.clone()])?
+                let decl = std.json.decode<Declaration>(source)?
+                for op in operations(decl.text) {
+                    let method = "${item.name}.$op"
+                    if !names.contains(method) { names.push(move method) }
+                }
+                for member in item.member_docs {
+                    let method = "${item.name}.${member.name}"
+                    if !names.contains(method) { names.push(move method) }
+                }
+            }
+            items.push(move item)
+        }
+        start = end
+    }
+    let links = Links { names: move names, warnings: [] }
+    let nav = ""
+    let content = ""
+    let entries: Vec<Entry> = []
+    let warnings: u64 = 0
+    for item in items {
+        let doc = blooddoc.parser.parse(item.doc)
+        links.warnings = validate(item.sig, doc)
+        append_item(item, doc, mut nav, mut content, mut links)
+        for warning in links.warnings {
+            std.sys.Stdio.eprintln("${item.file}: ${item.name}: warning: $warning")
+            warnings += 1
+        }
+        if mode == "json" { entries.push(Entry { symbol: item.clone(), documentation: move doc }) }
+    }
+    if mode == "check" {
+        std.sys.Stdio.write_out("Checked ${items.len()} symbols: $warnings warnings\n")?
+        if strict && warnings > 0 { return 1 }
+        return 0
+    }
+    let title = items[0].name.split(".")[0].clone()
+    let output = if mode == "json" { std.json.encode(entries) }
+        else { page(title, items.len(), nav, content) }
+    std.sys.write_text(path, output)?
+    std.sys.Stdio.write_out("Wrote $path (${items.len()} symbols)\n")?
+    0
+}
+
+/// Generate a standalone reference for the package in the first argument.
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let usage = "Usage: blooddoc generate [--json] [DIR [OUTPUT]] | check [--strict] [DIR] | --parse DOC_TEXT | DIR OUTPUT"
+        if args.is_empty() || args[0] == "--help" {
+            std.sys.Stdio.eprintln(usage)
+            return 0
+        }
+        if args[0] == "--parse" && args.len() == 2 {
+            let json = std.json.encode(blooddoc.parser.parse(args[1]))
+            std.sys.Stdio.write_out("$json\n") ?? { return 1 }
+            return 0
+        }
+        let checking = args[0] == "check"
+        let legacy = !checking && args[0] != "generate"
+        let operands: Vec<str> = []
+        let strict = false
+        let json = false
+        for i in 0..args.len() {
+            if i == 0 && !legacy { continue }
+            if checking && args[i] == "--strict" { strict = true }
+            else if !checking && !legacy && args[i] == "--json" { json = true }
+            else if args[i].starts_with("-") {
+                std.sys.Stdio.eprintln(usage)
+                return 2
+            } else { operands.push(args[i].clone()) }
+        }
+        if operands.len() > 2 || (checking && operands.len() > 1) || (legacy && operands.len() != 2) {
+            std.sys.Stdio.eprintln(usage)
+            return 2
+        }
+        let dir = operands.get_cloned(0) ?? "."
+        let default_path = if json { "api.json" } else { "index.html" }
+        let path = operands.get_cloned(1) ?? default_path
+        let mode = if checking { "check" } else if json { "json" } else { "html" }
+        try { generate(dir, path, mode, strict)? } catch {
+            std.sys.Nonzero { output } => {
+                std.sys.Stdio.eprintln("blood failed: ${output.stderr}${output.stdout}")
+                1
+            },
+            std.sys.IoError { path, .. } => {
+                std.sys.Stdio.eprintln("I/O error: $path")
+                1
+            },
+            std.json.Bad { .. } => {
+                std.sys.Stdio.eprintln("Unexpected JSON from blood map or show")
+                1
+            },
+        }
+    }
+}
+
+test "generate folio from live compiler metadata" {
+    provide { std.sys.Host } {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+            assert generate("examples/folio", "api.html", "html", false)? == 0
+            let html = std.sys.Fs.read_text("api.html")?
+            assert html.contains("5 public symbols")
+            assert html.contains("<h3>Type parameters</h3>")
+            assert html.contains("<h3>Deprecated</h3>")
+            assert html.contains("<strong>display order</strong>")
+            assert html.contains("href='#folio.Shelf'><code>")
+            assert html.contains("href='#folio.find'")
+            assert html.contains("id='folio.find'")
+            assert html.contains("titles: std.Vec&lt;str&gt;")
+            assert html.contains("Matching is case-sensitive.")
+            assert html.contains("Land &amp; Sea")
+            assert html.contains("Writes the formatted list.")
+            assert html.contains("The output stream refused a write.")
+        }
+    }
+}
+
+test "strict diagnostics and public contract JSON" {
+    provide { std.sys.Host } {
+        provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+            assert generate("fixtures/contracts", "", "check", true)? == 1
+            assert std.sys.Stdio.Capture.stdout_text()?.contains("2 warnings")
+            assert generate("fixtures/contracts", "api.json", "json", false)? == 0
+            let json = std.sys.Fs.read_text("api.json")?
+            assert !json.contains("Implementation detail")
+            assert json.contains("contracts.Label.size")
+            assert json.contains("contracts.Pages.next")
+            assert json.contains("Oldest first.")
+            assert json.contains("pub layer Fixed")
+            assert json.contains("pub type Index")
+            assert json.contains("pub const LIMIT")
+            assert json.contains("\"kind\":\"returns\"")
+        }
+    }
+}

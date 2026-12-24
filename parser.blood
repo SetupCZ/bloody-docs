@@ -1,0 +1,82 @@
+namespace blooddoc.parser
+
+/// Plain documentation, independent of compiler I/O and presentation.
+@derive(std.Json)
+pub struct Doc {
+    pub summary: str,
+    pub tags: Vec<Tag>,
+}
+
+/// One ordered block. Subject is the parameter, service or error name.
+@derive(std.Json)
+pub struct Tag {
+    pub kind: str,
+    pub subject: str,
+    pub text: str,
+}
+
+priv fn word(line: str) -> str {
+    let end = std.num.min(line.find(" ") ?? line.len(), line.find("\t") ?? line.len())
+    line[0..end].clone()
+}
+
+priv fn block(kind: str, body: str) -> Tag {
+    let subject = ""
+    let text = body.trim()
+    if kind == "param" || kind == "typeParam" || kind == "needs" || kind == "fails" || kind == "see" {
+        subject = word(text)
+        text = text[subject.len()..text.len()].trim()
+        if text.starts_with("- ") { text = text[2..text.len()].trim() }
+    }
+    Tag { kind: kind.clone(), subject, text }
+}
+
+/// Parse the compiler's `doc` string. Keep unknown lines and fenced code literal.
+pub fn parse(raw: str) -> Doc {
+    let summary = ""
+    let tags: Vec<Tag> = []
+    let kind = ""
+    let body = ""
+    let fenced = false
+    for line in raw.lines() {
+        let trimmed = line.trim()
+        let head = word(trimmed)
+        if trimmed.starts_with("```") { fenced = !fenced }
+        if !fenced && (head == "@param" || head == "@returns" || head == "@return" ||
+            head == "@example" || head == "@needs" || head == "@fails" ||
+            head == "@typeParam" || head == "@remarks" || head == "@see" ||
+            head == "@deprecated" || head == "@since") {
+            if kind.is_empty() { summary = body.trim() }
+            else { tags.push(block(kind, body)) }
+            kind = if head == "@return" { "returns" } else { head[1..head.len()].clone() }
+            body = trimmed[head.len()..trimmed.len()].trim()
+        } else {
+            if !body.is_empty() { body.push("\n") }
+            body.push(line)
+        }
+    }
+    if kind.is_empty() { summary = body.trim() }
+    else { tags.push(block(kind, body)) }
+    Doc { summary, tags }
+}
+
+test "ordered tags, continuation lines, CRLF and repeated examples" {
+    let doc = parse("Read α.\r\n@param\tkey - id\r\nmore\r\n@needs Fs read\r\n@fails Missing - absent\r\n@return value\r\n@example\nif ok {\n    run()\n}\n@example again")
+    assert doc.summary == "Read α."
+    assert doc.tags.len() == 6
+    assert doc.tags[0].subject == "key"
+    assert doc.tags[0].text == "id\nmore"
+    assert doc.tags[1].subject == "Fs"
+    assert doc.tags[2].text == "absent"
+    assert doc.tags[3].kind == "returns"
+    assert doc.tags[4].text == "if ok {\n    run()\n}"
+    assert doc.tags[5].text == "again"
+}
+
+test "empty, unknown and fenced lines" {
+    assert parse("").tags.is_empty()
+    let doc = parse("@parameter untouched\n@example\n```blood\n@param literal\n```\n@returns x")
+    assert doc.summary == "@parameter untouched"
+    assert doc.tags.len() == 2
+    assert doc.tags[0].text.contains("@param literal")
+}

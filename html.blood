@@ -1,0 +1,158 @@
+namespace blooddoc
+
+priv fn escape(s: str) -> str from {} {
+    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
+}
+
+priv fn row(label: str, text: str) -> str {
+    "<div class='row'><code>${escape(label)}</code><div>$text</div></div>"
+}
+
+priv fn section(doc: blooddoc.parser.Doc, kind: str, title: str, mut html: str, mut links: Links) {
+    let first = true
+    for tag in doc.tags {
+        if tag.kind != kind { continue }
+        if first {
+            html.push("<h3>$title</h3>")
+            first = false
+        }
+        if kind == "example" {
+            if tag.text.starts_with("```") { html.push(markdown(tag.text, mut links)) }
+            else { html.push("<pre><code>${escape(tag.text)}</code></pre>") }
+        } else if kind == "see" {
+            html.push(reference(tag.subject, mut links))
+            html.push(markdown(tag.text, mut links))
+        } else if tag.subject.is_empty() {
+            html.push(markdown(tag.text, mut links))
+        } else {
+            html.push(row(tag.subject, markdown(tag.text, mut links)))
+        }
+    }
+}
+
+priv fn effect_row(sig: str, doc: blooddoc.parser.Doc, kind: str, title: str, mut html: str, mut links: Links) {
+    let declared = subjects(sig, kind)
+    if declared.is_empty() { return }
+    html.push("<h3>$title</h3>")
+    for name in declared {
+        let body = ""
+        for tag in doc.tags {
+            if tag.kind == kind && tag.subject == name { body.push(markdown(tag.text, mut links)) }
+        }
+        html.push(row(name, body))
+    }
+}
+
+priv fn details(sig: str, doc: blooddoc.parser.Doc, mut html: str, mut links: Links) {
+    section(doc, "typeParam", "Type parameters", mut html, mut links)
+    section(doc, "param", "Parameters", mut html, mut links)
+    section(doc, "returns", "Returns", mut html, mut links)
+    effect_row(sig, doc, "needs", "Needs", mut html, mut links)
+    effect_row(sig, doc, "fails", "Fails", mut html, mut links)
+    section(doc, "example", "Examples", mut html, mut links)
+    section(doc, "see", "See also", mut html, mut links)
+    section(doc, "since", "Since", mut html, mut links)
+}
+
+priv fn append_item(item: Item, doc: blooddoc.parser.Doc, mut nav: str, mut html: str, mut links: Links) {
+    let name = escape(item.name)
+    nav.push("<a href='#$name'>$name</a>")
+    html.push("<article id='$name'><header><h2><a href='#$name'>$name</a></h2><small>${escape(item.file)}</small></header>")
+    html.push("<pre class='sig'><code>${escape(item.sig)}</code></pre>")
+    section(doc, "deprecated", "Deprecated", mut html, mut links)
+    html.push(markdown(doc.summary, mut links))
+    section(doc, "remarks", "Remarks", mut html, mut links)
+    if !item.member_docs.is_empty() {
+        html.push("<h3>Members</h3>")
+        for member in item.member_docs {
+            let label = member.name.clone()
+            if member.ty is .Some(ty) { label.push(": $ty") }
+            let target = "${item.name}.${member.name}"
+            if links.names.contains(target) {
+                html.push(row(label, reference(target, mut links)))
+            } else {
+                html.push(row(label, markdown(member.doc, mut links)))
+            }
+        }
+    }
+    details(item.sig, doc, mut html, mut links)
+    html.push("</article>\n")
+}
+
+priv fn page(package_name: str, count: u64, nav: str, content: str) -> str {
+    let title = escape(package_name)
+    """
+    <!doctype html>
+    <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>$title · BloodDoc</title>
+    <style>
+    :root{color-scheme:light dark;--paper:#fcfbf8;--ink:#252831;--dim:#636776;--accent:#a72c47;--rule:#deddd9;--soft:#f3efeb}
+    @media(prefers-color-scheme:dark){:root{--paper:#191a20;--ink:#eeeef3;--dim:#adaebb;--accent:#ff97ab;--rule:#393942;--soft:#26262e}}
+    *{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:0 4%;display:grid;grid-template-columns:230px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+    nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px 0}
+    b,h3{color:var(--accent);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+    nav a{display:block;padding:6px 0;font:14px/1.6 monospace;overflow-wrap:anywhere}
+    a{color:inherit;text-decoration:none}a:hover,article:target h2{color:var(--accent)}
+    article a:not(h2 a){color:var(--accent);text-decoration:underline}
+    input{width:100%;margin:12px 0;padding:10px;border:1px solid var(--rule);border-radius:6px;color:inherit;background:var(--soft)}
+    [hidden]{display:none!important}.row p{margin:0}
+    main{padding:42px 0 15vh}h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.05em;line-height:1.15;margin:0 0 10px}
+    small{color:var(--dim)}article{border-top:1px solid var(--rule);padding:36px 0;margin-top:30px}
+    header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+    h2{font:600 23px/1.4 monospace;margin:0;overflow-wrap:anywhere}h3{margin:24px 0 6px}
+    p,.row div{white-space:pre-wrap;overflow-wrap:anywhere}p{margin:6px 0}
+    .row{display:grid;grid-template-columns:minmax(135px,28%) 1fr;gap:14px;border-bottom:1px solid var(--rule);padding:9px 0}
+    code{font:14px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+    pre{background:#242635;color:#f5f2e9;border-radius:8px;padding:15px 18px;white-space:pre-wrap;margin:10px 0}
+    .sig{background:var(--soft);color:var(--ink);border-left:3px solid var(--accent);margin:18px 0}
+    @media(max-width:760px){body{display:block}nav{position:static;padding:24px 0}main{padding-top:0}.row{display:block}}
+    </style>
+    <nav aria-label="Public symbols"><b>BloodDoc</b><input type="search" aria-label="Search API" placeholder="Search API…">$nav</nav>
+    <main><h1>$title</h1><small>API reference · $count public symbols</small>
+    $content</main>
+    <script>
+    const searchBox=document.querySelector('input');
+    const entries=Array.from(document.querySelectorAll('article'));
+    const anchors=document.querySelectorAll('nav a');
+    function filterDocs(){
+      const query=searchBox.value.trim().toLowerCase();
+      entries.forEach((entry,i)=>{
+        const hide=!entry.textContent.toLowerCase().includes(query);
+        entry.hidden=hide; anchors[i].hidden=hide;
+      });
+    }
+    searchBox.addEventListener('input',filterDocs);
+    document.addEventListener('click',event=>{
+      if(event.target.closest('a[href^="#"]')){searchBox.value='';filterDocs()}
+    });
+    </script></html>
+    """
+}
+
+test "escape all compiler and comment text, including examples" {
+    let nav = ""
+    let html = ""
+    let item = Item {
+        name: "x'bad", file: "a&b", sig: "Vec<str>",
+        doc: "<script>\n@param a - \"x\"\n@example </code><script>alert(1)</script>",
+        member_docs: [],
+    }
+    let links = Links { names: [], warnings: [] }
+    append_item(item, blooddoc.parser.parse(item.doc), mut nav, mut html, mut links)
+    assert nav.contains("x&#39;bad")
+    assert html.contains("a&amp;b")
+    assert html.contains("Vec&lt;str&gt;")
+    assert html.contains("&quot;x&quot;")
+    assert html.contains("&lt;/code&gt;&lt;script&gt;")
+    assert !html.contains("<script>")
+}
+
+test "effects remain visible without tag descriptions" {
+    let links = Links { names: [], warnings: [] }
+    let html = ""
+    let doc = blooddoc.parser.parse("@needs Fs - Read data.")
+    details("pub fn f() needs { Fs, Env } fails { Missing }", doc, mut html, mut links)
+    assert html.contains("<code>Env</code>")
+    assert html.contains("<code>Missing</code>")
+    assert html.contains("Read data.")
+}

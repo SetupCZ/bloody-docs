@@ -1,0 +1,117 @@
+namespace blooddoc
+
+priv struct Links {
+    names: Vec<str>,
+    warnings: Vec<str>,
+}
+
+priv fn reference(target: str, mut links: Links) -> str {
+    let safe = escape(target)
+    if links.names.contains(target) {
+        return "<a href='#$safe'><code>$safe</code></a>"
+    }
+    links.warnings.push("unresolved reference '$target'")
+    "<code>$safe</code>"
+}
+
+// Only generated tags reach the output. Consume code and link labels as
+// literals so Markdown inside them cannot introduce another HTML context.
+priv fn inline_text(s: str, mut links: Links) -> str {
+    let out = ""
+    let start: u64 = 0
+    for i in 0..s.len() {
+        if i < start { continue }
+        let c = s.byte(i)
+        if c != '*' && c != '`' && c != '{' && c != '[' { continue }
+        let tail = s[i..s.len()]
+        let open = ""
+        let close = ""
+        let tag = ""
+        if c == '`' { open = "`"; tag = "code" }
+        else if tail.starts_with("**") { open = "**"; tag = "strong" }
+        else if c == '*' { open = "*"; tag = "em" }
+        else if tail.starts_with("{@link ") { open = "{@link "; close = "}" }
+        else if c == '[' { open = "["; close = "](" }
+        else { continue }
+        if close.is_empty() { close = open.clone() }
+        let from = i + open.len()
+        let end = s.find_from(close, from) ?? s.len()
+        if end == s.len() { continue }
+        let label = s[from..end].clone()
+        let next = end + close.len()
+        let rendered = ""
+        if c == '[' {
+            let last = s.find_from(")", next) ?? s.len()
+            if last == s.len() { continue }
+            let url = s[next..last].clone()
+            if !url.starts_with("https://") && !url.starts_with("http://") { continue }
+            rendered = "<a href='${escape(url)}'>${escape(label)}</a>"
+            next = last + 1
+        } else if c == '{' {
+            rendered = reference(label.trim(), mut links)
+        } else {
+            rendered = "<$tag>${escape(label)}</$tag>"
+        }
+        out.push(escape(s[start..i].clone()))
+        out.push(rendered)
+        start = next
+    }
+    out.push(escape(s[start..s.len()].clone()))
+    out
+}
+
+priv fn markdown(text: str, mut links: Links) -> str {
+    let html = ""
+    let active = ""
+    for raw in text.lines() {
+        let line = raw.trim()
+        if active == "pre" {
+            if line.starts_with("```") {
+                html.push("</code></pre>")
+                active = ""
+            } else { html.push("${escape(raw)}\n") }
+            continue
+        }
+        let block = "p"
+        let offset: u64 = 0
+        if line.is_empty() { block = "" }
+        else if line.starts_with("```") { block = "pre" }
+        else if line.starts_with("- ") || line.starts_with("* ") {
+            block = "ul"
+            offset = 2
+        } else {
+            let dot = line.find(". ") ?? 0
+            let number: Option<u64> = try std.num.parse_u64(line[0..dot])
+            if dot > 0 && number.is_some() {
+                block = "ol"
+                offset = dot + 2
+            }
+        }
+        if active != block {
+            if !active.is_empty() { html.push("</$active>") }
+            active = block.clone()
+            if !active.is_empty() { html.push("<$active>") }
+        } else if block == "p" { html.push(" ") }
+        if block == "pre" { html.push("<code>") }
+        else if !block.is_empty() {
+            let piece = inline_text(line[offset..line.len()].clone(), mut links)
+            if block == "p" { html.push(piece) }
+            else { html.push("<li>$piece</li>") }
+        }
+    }
+    if active == "pre" { html.push("</code>") }
+    if !active.is_empty() { html.push("</$active>") }
+    html
+}
+
+test "Markdown escapes code and restricts link destinations" {
+    let links = Links { names: ["a.b"], warnings: [] }
+    let html = markdown("**a** *b* `x<y` {@link a.b}\n\n- item\n1. one\n```blood\n<script>\n```\n[bad](javascript:alert()) {@link missing} [ok](https://example.org)", mut links)
+    assert html.contains("<strong>a</strong> <em>b</em> <code>x&lt;y</code>")
+    assert html.contains("href='#a.b'")
+    assert html.contains("<ul><li>item</li></ul><ol><li>one</li></ol>")
+    assert html.contains("&lt;script&gt;")
+    assert !html.contains("href='javascript:")
+    assert html.contains("href='https://example.org'")
+    assert links.warnings.len() == 1
+}

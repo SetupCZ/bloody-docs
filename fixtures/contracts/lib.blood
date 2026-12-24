@@ -1,0 +1,53 @@
+namespace contracts
+
+/// Default page size.
+pub const LIMIT: u64 = 20
+
+/// An index in the catalog.
+pub type Index = u64 where self > 0
+
+/// A choice of sorting direction.
+@derive(Copy)
+pub enum Direction {
+    /// Oldest first.
+    Ascending,
+    /// Newest first.
+    Descending,
+}
+
+/// A way to label a value.
+pub trait Label {
+    fn size(value: Self) -> u64;
+    /// Human-readable label.
+    /// @param value - Value to describe.
+    fn label(value: Self) -> str;
+}
+
+/// Public metadata with internal state.
+@derive(Copy)
+pub struct Page {
+    pub number: u64,
+    /// Implementation detail.
+    priv cache: u64,
+}
+
+/// Source of page numbers.
+pub service Pages {
+    /// @returns The next number.
+    fn next() -> u64;
+}
+
+/// Always return the first page.
+pub layer Fixed: Pages {
+    fn next() -> u64 { 1 }
+}
+
+/// Deliberately stale docs for the strict-mode test.
+/// @param missing - Renamed.
+/// @see contracts.removed
+pub fn Direction.flip(value: Direction) -> Direction {
+    match value {
+        .Ascending => .Descending,
+        .Descending => .Ascending,
+    }
+}

@@ -1,0 +1,70 @@
+namespace folio
+
+/// A reading list in display order.
+pub struct Shelf {
+    /// Book titles, oldest addition first.
+    pub titles: Vec<str>,
+}
+
+/// Find the first title containing a phrase.
+/// @remarks
+/// Matching is case-sensitive. An empty phrase selects the first book.
+/// See {@link folio.Shelf} for the **display order**.
+/// @see folio.print_list - Print the entire shelf.
+/// @since 0.1.0
+/// @param shelf - The collection to search.
+/// @param phrase - A literal substring, such as "Sea".
+/// @returns The matching title, including its original punctuation.
+/// @fails NotFound - No title matches, or the shelf is empty.
+/// @example
+/// let books = folio.Shelf { titles: ["Land & Sea", "Clouds"] }
+/// assert folio.find(books, "Sea")? == "Land & Sea"
+pub fn find(shelf: Shelf, phrase: str) -> str fails { NotFound } {
+    for title in shelf.titles {
+        if title.contains(phrase) { return title.clone() }
+    }
+    fail NotFound {}
+}
+
+/// Format a title for a plain-text reading list.
+/// @deprecated Use `folio.print_list` for complete lists.
+/// @param title - Book title without a list marker.
+/// @returns A single bullet with no trailing newline.
+/// @example assert folio.bullet("A < B") == "• A < B"
+pub fn bullet(title: str) -> str {
+    "• $title"
+}
+
+/// Take the first item from a nonempty collection, or use a fallback.
+/// @typeParam T - A copyable item type.
+/// @param items - Items in display order.
+/// @param fallback - Value to use for an empty collection.
+/// @returns The first item or `fallback`.
+/// @example assert folio.first<u64>([1, 2], 0) == 1
+pub fn first<T: Copy>(items: Vec<T>, fallback: T) -> T {
+    if items.is_empty() { return fallback }
+    items[0]
+}
+
+/// Print one book per line, in shelf order.
+/// @param shelf - Books to send to standard output.
+/// @needs std.sys.Stdio - Writes the formatted list.
+/// @fails std.sys.IoError - The output stream refused a write.
+/// @example
+/// folio.print_list(folio.Shelf { titles: ["Dune", "Emma"] })?
+pub fn print_list(shelf: Shelf) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for title in shelf.titles {
+        std.sys.Stdio.write_out("${bullet(title)}\n")?
+    }
+}
+
+test "search and print" {
+    assert first<u64>([1, 2], 0) == 1
+    let books = Shelf { titles: ["Land & Sea", "Clouds"] }
+    assert find(books, "Sea")? == "Land & Sea"
+    assert (try find(books, "sea")).is_err()
+    provide { std.sys.Stdio.Capture } {
+        print_list(books)?
+        assert std.sys.Stdio.Capture.stdout_text()? == "• Land & Sea\n• Clouds\n"
+    }
+}
