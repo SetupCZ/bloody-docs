@@ -1,94 +1,82 @@
 # Bloody Docs public API
 
-Use the [CLI](#build) to publish a reference, [JSON](#read-the-json) to feed
-another tool, or the [Blood parser](#parse-one-comment-in-blood) to inspect
-one comment as a user types.
+Read [published docs](#query-published-docs) or [build a reference](#build) from a Blood package.
 
 ## Query published docs
 
-Download [Meter](https://setupcz.github.io/bloody-docs/meter.docs.json) as `meter.docs.json`. Run the following in the download directory with just the Bloody Docs executable:
-
-```sh
-bloody-docs guide meter
-bloody-docs guide meter list --json
-bloody-docs guide meter sensors
-bloody-docs map meter meter.sample
-bloody-docs show meter.sample --json
-bloody-docs search meter "invalid reading"
-```
+Save [Meter](https://setupcz.github.io/bloody-docs/meter.docs.json) as `meter.docs.json`. Run beside the file:
 
 | Command | Result |
 | --- | --- |
-| `guide PACKAGE` | Version, overview, public symbol count and topic index |
-| `guide PACKAGE list` | Topic index without the introductory text |
-| `guide PACKAGE TOPIC` | One Markdown topic, using the exact ID from the index |
-| `map PACKAGE [PREFIX]` | Public signatures matching a fully qualified name prefix |
-| `show [PACKAGE] SYMBOL` | One exact definition, including member documentation and examples |
-| `search PACKAGE TEXT` | Case-insensitive substring matches across topics, names, signatures, comments and members |
+| `bloody-docs guide meter` | Version, overview, symbol count and topics |
+| `bloody-docs guide meter list` | Topic index |
+| `bloody-docs guide meter sensors` | One topic by ID |
+| `bloody-docs map meter meter.sample` | Signatures matching the prefix. Omit the prefix for all symbols. |
+| `bloody-docs show meter.sample` | Signature, comments, members and examples |
+| `bloody-docs search meter "invalid reading"` | Case-insensitive matches in guides and symbols |
 
-`PACKAGE` accepts a JSON path or a name. A name looks for `NAME.docs.json`, then a matching `docs.json` in the current directory. `show meter.sample` infers `meter` from the first name segment. Use `show ./release.json meter.sample` for a specific file. No network requests or compiler invocations are needed.
+`meter` resolves to `meter.docs.json`, then a matching `docs.json`. To select a file explicitly, use `bloody-docs show ./release.json meter.sample`.
 
 ### Query from an agent
 
-Append `--json` to any reader command. Start with `guide PACKAGE list` or `map PACKAGE` and fetch one result by ID. Listings contain `package`, `symbols` (the count), `overview` and `results`. Each hit has `kind`, `id` and `title`. A topic returns `id`, `file`, `title` and `text`.
+Append `--json` to any reader command. Use a result’s `id` to fetch its details.
 
-`show --json` returns `package`, `symbol`, `documentation`, `parameters`, `services` and `failures`. The last three arrays contain names extracted from the signature. For example, `bloody-docs show meter.ready --json` reports `services` as `["Instruments"]` even with no tags. Use `symbol.sig` for types and ownership. `documentation.tags` contains only author-supplied descriptions.
+| Query | Fields |
+| --- | --- |
+| List, map or search | `package`, `symbols` (count), `overview`, `results` with `kind`, `id`, `title` |
+| Topic | `id`, `file`, `title`, `text` |
+| Symbol | `package`, `symbol`, `documentation`, `parameters`, `services`, `failures` |
 
-An empty search returns an empty result list. Missing topics, symbols and invalid bundles exit with code 1. Invalid command syntax exits with code 2.
+`show` extracts names from the signature. Match them to `documentation.tags` by `subject` for the author’s explanation. An empty search returns `[]` in `results`.
 
 ## Publish a bundle
 
-Run `bloody-docs build --format bundle --no-watch` from one package root. The default output is `docs.json`. For a named download use `-o meter.docs.json`. The versioned JSON object contains `schema` (currently `1`), `package` with `name` and `version`, `topics` and `entries`. Each entry has the same shape as the package JSON below.
+```sh
+bloody-docs build --format bundle --no-watch
+bloody-docs guide docs.json list
+```
 
-The README introduction becomes `overview`. A file like `docs/sensors.md` becomes `sensors` and its `## Calibration` section becomes `sensors/calibration`. Empty sections are skipped. The builder reads `README.md` and Markdown files directly inside `docs/`, skipping names that start with `.` or `_`. Nested directories are excluded. Review `guide docs.json list` before sharing.
+Share `docs.json`. It contains `schema` (1), `package` (name and version), `topics` and [entries](#read-the-json).
+
+| Source | Topic ID |
+| --- | --- |
+| README introduction | `overview` |
+| `docs/sensors.md` | `sensors` |
+| `## Calibration` in that file | `sensors/calibration` |
+
+The builder skips empty sections, nested directories and files in `docs/` starting with `.` or `_`.
 
 ## Try it on a package
 
-With [Blood](https://github.com/anomalyco/blood#get-started) and
-[Bloody Docs](https://github.com/SetupCZ/bloody-docs#install) on your `PATH`,
-start in an empty directory:
+With [Blood](https://github.com/anomalyco/blood#get-started) installed:
 
 ```sh
 blood new catalog --lib
 cd catalog
-bloody-docs build --no-watch
 ```
 
-Open `index.md` and find `catalog.greet`. Put this line immediately above
-`pub fn greet()` in `lib.blood`:
-
-```blood
-/// Greet the reader.
-```
-
-Run the examples below from `catalog`. In your own project, run them beside
-`package.blood` or pass the package directory after the command.
+Add `/// Greet the reader.` above `pub fn greet()` in `lib.blood`.
 
 ## build
 
-Generate a file for each consumer. These commands run once and replace
-their output files.
-
 ```sh
 bloody-docs build --no-watch -o reference.md
-bloody-docs build reference.md --format html --no-watch -o reference.html
+bloody-docs build reference.md --format html --no-watch
 bloody-docs build --format json --no-watch
 ```
 
-Open `reference.html` and search for `Greet the reader`. The HTML includes
-any edits you made to `reference.md`. JSON comes from the package.
+`bloody-docs build [DIR]` defaults to the current package. `-o FILE` or `--output FILE` replaces the destination. Create parent directories first.
 
-| Option | What it controls |
-| --- | --- |
-| `--format md` | Markdown reference, the default. Writes `index.md`. |
-| `--format html` | Searchable HTML from a package or saved reference. Writes `index.html`. |
-| `--format json` | Public symbols and parsed comments. Writes `api.json`. |
-| `-o FILE` or `--output FILE` | Choose the output path relative to the current directory. Create parent directories first. |
-| `--template FILE` | Render a Markdown guide with an HTML layout. Also works with `serve`. |
+| Format | Default output | Contents |
+| --- | --- | --- |
+| `md` (default) | `index.md` | API reference |
+| `html` | `index.html` | Searchable reference from source or saved Markdown |
+| `json` | `api.json` | Public symbols and parsed comments |
+| `bundle` | `docs.json` | Versioned API and guides for offline queries |
 
 ### Render a guide
 
-For prose such as a tutorial, save this layout as `layout.html`:
+Save this as `layout.html`. Only `{{body}}` is required.
 
 ```html
 <!doctype html>
@@ -104,83 +92,50 @@ printf '# Catalog\n\n## Greeting\n\nCall `catalog.greet()`.\n' > guide.md
 bloody-docs build guide.md --format html --template layout.html --no-watch
 ```
 
-Open `index.html`. `{{body}}` is required. The other placeholders insert the
-`#` title, navigation for `##` and `###` headings, and syntax highlighting.
-Rendering saved Markdown works without Blood installed.
+`#` sets the title. `##` and `###` populate the contents. `{{syntax}}` adds code highlighting.
 
 ## lint
 
-```sh
-bloody-docs lint --no-watch
-```
-
-Expect `Checked 1 symbols: 0 errors` for the starter library. To try a
-failure, add `/// @param name - Reader name.` below the greeting comment.
-Run lint again. It points to `name` because `greet()` takes no arguments.
-Remove that line before continuing.
-
-Use lint as your CI gate. A build can still produce output with documentation
-warnings. Lint checks supplied tags and links; undocumented symbols are allowed.
+`bloody-docs lint [DIR] --no-watch` checks names, duplicate tags and links. Missing comments are allowed. Use lint in CI: builds can succeed with warnings.
 
 ## serve
 
-```sh
-bloody-docs serve --port 8080
-```
-
-Open [127.0.0.1:8080](http://127.0.0.1:8080/). Edit the greeting and save.
-The browser reloads after a successful rebuild. If an edit fails, the last
-working page stays available. Press Ctrl+C to stop.
-
-To preview a saved reference, run `bloody-docs serve reference.md`. For the
-guide above, run `bloody-docs serve guide.md --template layout.html`.
+`bloody-docs serve [DIR] --port 8080` previews at [127.0.0.1:8080](http://127.0.0.1:8080/). For a guide, run `bloody-docs serve guide.md --template layout.html`.
 
 ## Automate the CLI
 
-`build`, `lint` and `serve` watch by default. `--no-watch` makes `build` and `lint` exit
-after one pass. With `serve` it keeps the server running with a fixed page.
+Readers run once. `build`, `lint` and `serve` watch until Ctrl+C. `--no-watch` runs `build` or `lint` once and keeps `serve` on a fixed page.
 
-| Exit code | Meaning |
+| Exit | Meaning |
 | --- | --- |
-| `0` | Successful build or clean lint pass |
-| `1` | Lint findings, compiler failure, invalid metadata or file error |
+| `0` | Success, including empty search results |
+| `1` | Missing topic or symbol, invalid bundle, lint findings, compiler or file error |
 | `2` | Invalid arguments or unsafe output path |
 
-Read diagnostics from stderr and the lint summary from stdout. For structured
-data, read the JSON file instead of parsing console messages.
+Diagnostics go to stderr. The lint summary goes to stdout.
 
 ## Read the JSON
 
-Run this with [jq](https://jqlang.org/) on the `api.json` from `build`:
+`api.json` and bundle `entries` use the same array format. Look up symbols by name:
 
 ```sh
 jq -r '.[] | select(.symbol.name == "catalog.greet") | .documentation.summary' api.json
 ```
 
-Expected output: `Greet the reader.`
-
-The root is an array. Look up entries by `symbol.name`, not by position.
+Expected: `Greet the reader.`
 
 | Field | Value |
 | --- | --- |
-| `symbol.name` | Fully qualified name, such as `catalog.greet` |
-| `symbol.file` | Compiler-reported source path |
-| `symbol.sig` | Signature with declared services and failures |
-| `symbol.doc` | Comment text without `///` prefixes |
-| `symbol.member_docs` | Array of `{name, ty, doc}` records. `ty` can be `null`. |
+| `symbol.name`, `symbol.file` | Qualified name and source path |
+| `symbol.sig` | Signature, including declared services and failures |
+| `symbol.doc` | Comment without `///` prefixes |
+| `symbol.member_docs` | `{name, ty, doc}` records. `ty` can be `null`. |
 | `documentation.summary` | Prose before the first recognized tag |
-| `documentation.tags` | Ordered array of `{kind, subject, text}` records |
-
-Use `symbol.sig` to see which failures a function declares. Use tags with
-`kind` equal to `fails` to explain when they occur. An absent tag doesn't
-mean a call can't fail.
+| `documentation.tags` | Ordered `{kind, subject, text}` records |
 
 ## Parse one comment in Blood
 
-For an editor preview, pass the comment text directly to
-`bloody_docs.parser.parse(raw: str) -> Doc`. The parser needs no filesystem,
-network or compiler services. The CLI installer supplies the executable.
-To use the parser in Blood, copy the standalone module into the starter library:
+Download the standalone module into `catalog`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.2.0/parser.blood -o parser.blood
@@ -198,16 +153,10 @@ test "read a parameter" {
 }
 ```
 
-Pass `symbol.doc` as `raw`, without `///` prefixes. `Doc.summary` is a string
-and `Doc.tags` is a `Vec<Tag>` in source order. Keep repeated examples and
-references in that order.
+`parse(raw: str) -> Doc` accepts `symbol.doc`. It returns `summary: str` and `tags: Vec<Tag>` in source order.
 
-| Tag field | How to read it |
-| --- | --- |
-| `kind` | Name without `@`. Both `@return` and `@returns` become `returns`. |
-| `subject` | Name after `@param`, `@typeParam`, `@needs`, `@fails` or `@see`. Otherwise an empty string. |
-| `text` | Description including continuation lines, with the optional separator after the subject removed. |
+- `kind`: tag without `@`. Both return spellings become `returns`.
+- `subject`: name for `param`, `typeParam`, `needs`, `fails` or `see`; otherwise empty.
+- `text`: description and continuation lines, without the optional separator.
 
-Empty input produces an empty summary and no tags. Unknown tags stay in the
-current text. Triple-backtick fences protect lines that look like tags.
-Use `lint` when you need to check names against a package.
+Empty input gives an empty summary and no tags. Unknown tags and fenced lines remain text.
