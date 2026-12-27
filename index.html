@@ -40,21 +40,16 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 <nav aria-label="Contents">
 <a href="index.html" class="brand"><img src="bloody-docs.png" alt="" width="42" height="42">Bloody Docs</a>
 <ul>
-<li><a href="#document-a-function" id="toc-document-a-function">Document
-a function</a></li>
+<li><a href="#install-the-cli" id="toc-install-the-cli">Install the
+CLI</a></li>
 <li><a href="#generate-markdown" id="toc-generate-markdown">Generate
 Markdown</a>
 <ul>
-<li><a href="#from-an-existing-package"
-id="toc-from-an-existing-package">From an existing package</a></li>
 <li><a href="#generate-html" id="toc-generate-html">Generate
 HTML</a></li>
-<li><a href="#install-the-cli" id="toc-install-the-cli">Install the
-CLI</a></li>
-<li><a href="#try-the-example-from-scratch"
-id="toc-try-the-example-from-scratch">Try the example from
-scratch</a></li>
 </ul></li>
+<li><a href="#document-a-function" id="toc-document-a-function">Document
+a function</a></li>
 <li><a href="#document-services-and-failures"
 id="toc-document-services-and-failures">Document services and
 failures</a>
@@ -108,15 +103,43 @@ comment</a></li>
 </header>
 <p>Turn <code>///</code> comments into Markdown you can review alongside your code. Render the same file as searchable HTML when you’re ready to share it.</p>
 <div class="refs"><a href="features.html">Blood feature guide</a><a href="#generate-markdown">Generate Markdown</a><a href="folio.md" download>Sample .md ↓</a><a href="folio.html">HTML preview ↗</a><a href="api.html">Bloody Docs API ↗</a></div>
+<h2 id="install-the-cli">Install the CLI</h2>
+<p>On macOS or Linux, start with <a
+href="https://github.com/anomalyco/blood#get-started">Blood and its
+native build tools</a>. Keep <code>blood</code> on your
+<code>PATH</code> so Bloody Docs can read your package.</p>
+<pre class="sh"><code>export PATH=&quot;$HOME/.local/bin:$PATH&quot;
+curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh | sh</code></pre>
+<p>Add the <code>export</code> line to your shell profile if needed. If
+you already have a Bloody Docs checkout, run
+<code>sh install.sh --local</code> from its root instead.</p>
+<h2 id="generate-markdown">Generate Markdown</h2>
+<p>From the directory containing <code>package.blood</code>, run:</p>
+<pre class="sh"><code>bloody-docs build --no-watch</code></pre>
+<p>Open <strong><code>index.md</code></strong> in your editor. Each
+public symbol has a heading, its signature and any <code>///</code>
+documentation. You can start with signatures alone. Use
+<code>-o reference.md</code> to choose another file. A build replaces
+its output. Omit <code>--no-watch</code> to rebuild on save.</p>
+<h3 id="generate-html">Generate HTML</h3>
+<p>Render the Markdown you reviewed, including any edits:</p>
+<pre class="sh"><code>bloody-docs build index.md --format html --no-watch</code></pre>
+<p>Open <strong><code>index.html</code></strong> in a browser. It
+includes search, styles and syntax highlighting. Keep the
+<code>##</code> symbol headings and <code>###</code> section headings
+when editing Markdown. To generate HTML directly from source, run
+<code>bloody-docs build --format html --no-watch</code>.</p>
+<p>For a <a href="#live-preview">live preview</a>, run
+<code>bloody-docs serve</code> and open
+<code>http://127.0.0.1:8080/</code>.</p>
 <h2 id="document-a-function">Document a function</h2>
-<p>Put <code>///</code> immediately above a public declaration in a
-<code>.blood</code> file. Write a one-sentence summary, then use tags to
-explain details the signature doesn't tell the reader. Here,
-<code>index: u64</code> gives the type. The <code>@param</code>
-description tells the reader to start counting at zero.</p>
-<p>The following is a complete <code>lib.blood</code> for a library
-named <code>bookmarks</code>. If you're documenting an existing package,
-use the same comment pattern above your own functions.</p>
+<p>Start in a scratch directory:</p>
+<pre class="sh"><code>blood new bookmarks --lib
+cd bookmarks</code></pre>
+<p>Replace <code>lib.blood</code> with the complete file below. Put
+<code>///</code> above a public declaration. Use a line containing just
+<code>///</code> between paragraphs. Here, <code>index: u64</code> gives
+the type; <code>@param</code> explains that counting starts at zero.</p>
 <pre class="blood"><code>namespace bookmarks
 
 /// Read a title by its position on the shelf.
@@ -135,62 +158,12 @@ test &quot;read the second title and handle an empty shelf&quot; {
     assert title_at([&quot;Dune&quot;, &quot;Emma&quot;], 1)? == &quot;Emma&quot;
     assert (try title_at([], 0)).is_err()
 }</code></pre>
-<p>Start each documentation line with <code>///</code>. To separate
-paragraphs, use a line containing just <code>///</code>.</p>
-<h2 id="generate-markdown">Generate Markdown</h2>
-<h3 id="from-an-existing-package">From an existing package</h3>
-<p>With <code>blood</code> and <code>bloody-docs</code> on your
-<code>PATH</code>, run these commands from the directory containing
-<code>package.blood</code>:</p>
-<pre class="sh"><code>bloody-docs lint --no-watch
-bloody-docs build --no-watch</code></pre>
-<p>Open <strong><code>index.md</code></strong> in a Markdown preview.
-Each public symbol has a heading, a fenced Blood signature and sections
-for its documented behavior. You can commit the file with your source
-and review API changes in the same diff.</p>
-<p>To keep the output separate from your source, choose a path
-explicitly:</p>
-<pre class="sh"><code>mkdir -p build/docs
-bloody-docs build --no-watch -o build/docs/index.md</code></pre>
-<p><code>-o</code> selects the output filename. Omit
-<code>--no-watch</code> to rebuild on save. Generation replaces that
-file. Keep permanent changes in the <code>///</code> comments.</p>
-<h3 id="generate-html">Generate HTML</h3>
-<p>To publish the Markdown you just reviewed, render the saved file:</p>
-<pre class="sh"><code>bloody-docs build index.md --format html --no-watch</code></pre>
-<p>An HTML build from a file reads the Bloody Docs Markdown layout,
-including <code>##</code> symbol headings and <code>###</code> sections.
-It preserves edits to descriptions and examples without calling the
-Blood compiler. Open <code>index.html</code> in a browser to search the
-API. Styles, highlighting and search are embedded in the file.</p>
-<p>If you only want HTML, run
-<code>bloody-docs build --format html --no-watch</code>. It builds the
-Markdown in memory and renders it directly, leaving any saved Markdown
-alone.</p>
-<h3 id="install-the-cli">Install the CLI</h3>
-<p>If you don't have <code>bloody-docs</code> yet, install <a
-href="https://github.com/anomalyco/blood">Blood</a> 0.0.20 and its
-native build tools. From a <a
-href="https://github.com/SetupCZ/bloody-docs">Bloody Docs checkout</a>,
-run:</p>
-<pre class="sh"><code>sh install.sh --local
-export PATH=&quot;$HOME/.local/bin:$PATH&quot;
-bloody-docs --help</code></pre>
-<p>Add the <code>export</code> line to your shell profile if needed.
-Bloody Docs also needs <code>blood</code> on <code>PATH</code> to read
-package metadata.</p>
-<h3 id="try-the-example-from-scratch">Try the example from scratch</h3>
-<p>From a scratch directory, create a library:</p>
-<pre class="sh"><code>blood new bookmarks --lib
-cd bookmarks</code></pre>
-<p>Replace <code>lib.blood</code> with the <a
-href="#document-a-function">complete example</a> above. Run the test,
-check the comments, then generate both formats:</p>
+<p>Run the test, lint the comment and generate both formats:</p>
 <pre class="sh"><code>blood test
 bloody-docs lint --no-watch
 bloody-docs build --no-watch
 bloody-docs build index.md --format html --no-watch</code></pre>
-<p>Expect one public symbol and zero warnings. Open
+<p>Expect one public symbol and zero errors. Open
 <code>index.html</code> and search for <code>zero-based</code>. Compare
 <code>bookmarks.title_at</code> with the source:</p>
 <table>
@@ -231,7 +204,7 @@ bloody-docs build index.md --format html --no-watch</code></pre>
 </table>
 <h2 id="document-services-and-failures">Document services and
 failures</h2>
-<p>Append this function to <code>lib.blood</code>:</p>
+<p>Append this function to <code>bookmarks/lib.blood</code>:</p>
 <pre class="blood"><code>/// Print one title followed by a newline.
 /// @remarks The title is selected with {@link bookmarks.title_at}.
 /// @param titles - Books in display order.
@@ -246,13 +219,11 @@ pub fn print_at(titles: Vec&lt;str&gt;, index: u64)
     let title = title_at(titles, index)?
     std.sys.Stdio.write_out(&quot;$title\n&quot;)?
 }</code></pre>
-<pre class="sh"><code>blood check
-bloody-docs lint --no-watch
-bloody-docs build --no-watch
-bloody-docs build index.md --format html --no-watch</code></pre>
-<p>Refresh the page. Search for <code>Stdio</code> and follow the
-<code>bookmarks.title_at</code> link under <strong>Remarks</strong>. The
-search clears so the linked entry becomes visible.</p>
+<p>From <code>bookmarks</code>, run the same four commands again and
+refresh <code>index.html</code>. Search for <code>Stdio</code> and
+follow the <code>bookmarks.title_at</code> link under
+<strong>Remarks</strong>. The search clears so the linked entry becomes
+visible.</p>
 <p>The compiler supplies the types and the effect lists. The comments
 tell callers something the signature can't: a missing book fails
 <strong>before</strong> anything is written. Without <code>@fails</code>
@@ -267,8 +238,7 @@ descriptions, both declared errors still appear in the reference.</p>
   error in bookmarks.title_at
 Checked 2 symbols: 1 error</code></pre>
 <p>Restore <code>@param index</code> and run the check again. It should
-exit successfully. This is the check to run before publishing a new
-reference.</p>
+exit successfully.</p>
 <h2 id="write-useful-comments">Write useful comments</h2>
 <p>For ownership, traits, contracts, concurrency and FFI, see the <a
 href="https://github.com/SetupCZ/bloody-docs/blob/main/docs/features.md">Blood
@@ -284,7 +254,9 @@ every tag on a new line. A blank line separates paragraphs but does
 explanation.</p>
 <h3 id="type-parameters-and-arguments">Type parameters and
 arguments</h3>
-<p>Use <code>@typeParam</code> for a generic placeholder and
+<p>This and the next example come from <a
+href="https://github.com/SetupCZ/bloody-docs/blob/main/examples/folio/lib.blood">folio</a>.
+Use <code>@typeParam</code> for a generic placeholder and
 <code>@param</code> for the value a caller passes. Keep type constraints
 and ownership modes in the signature.</p>
 <pre class="blood"><code>/// Take the first item from a nonempty collection, or use a fallback.
@@ -378,14 +350,14 @@ arguments and results on the operation.</p>
 </tbody>
 </table>
 <p><code>@return</code> is an alias for <code>@returns</code>. Using
-both on one declaration produces a duplicate warning. Unknown tags stay
-in the surrounding text. A misspelling such as <code>@params</code>
+both on one declaration produces a duplicate lint error. Unknown tags
+stay in the surrounding text. A misspelling such as <code>@params</code>
 therefore won't trigger a parameter check.</p>
 <h3 id="links-examples-and-markdown">Links, examples and Markdown</h3>
 <p>Link to a fully qualified public symbol in the same package. Use an
 inline link to explain a relationship, or <code>@see</code> for a
-separate recommendation. For example, add these lines above a function
-in <code>bookmarks</code>:</p>
+separate recommendation. For example, a third function in
+<code>bookmarks</code> could refer to both earlier functions:</p>
 <pre class="blood"><code>/// @remarks Positions follow the same rules as {@link bookmarks.title_at}.
 /// @see bookmarks.print_at - Use this when the caller wants terminal output.
 /// @since 0.1.0</code></pre>
