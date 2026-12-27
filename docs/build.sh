@@ -7,9 +7,9 @@ blood build -o bloody-docs
 ./bloody-docs lint --no-watch examples/folio
 ./bloody-docs lint --no-watch examples/meter
 mkdir -p docs/site
-./bloody-docs build . --no-watch -o docs/site/api.md
+cp docs/api.md docs/site/api.md
 ./bloody-docs build examples/folio --no-watch -o docs/site/folio.md
-./bloody-docs build --format html --no-watch docs/site/api.md -o docs/site/api.html
+./bloody-docs build docs/site/api.md --format html --template docs/handbook.html --no-watch -o docs/site/api.html
 ./bloody-docs build --format html --no-watch docs/site/folio.md -o docs/site/folio.html
 ./bloody-docs build examples/meter --no-watch -o docs/site/meter.md
 ./bloody-docs build examples/meter --format json --no-watch -o docs/site/meter.json

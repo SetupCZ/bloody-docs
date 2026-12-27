@@ -45,6 +45,8 @@ Search the preview for `zero-based`. To check the comment against the signature,
 
 ## CLI and integration
 
+[Public API: commands, JSON and the Blood parser](https://setupcz.github.io/bloody-docs/api.html)
+
 | Command | Result |
 | --- | --- |
 | `bloody-docs build` | Markdown in `index.md` |
