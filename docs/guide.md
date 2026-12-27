@@ -1,13 +1,56 @@
+## Install the CLI
+
+On macOS or Linux, start with [Blood and its native build tools](https://github.com/anomalyco/blood#get-started). Keep `blood` on your `PATH` so Bloody Docs can read your package.
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh | sh
+```
+
+Add the `export` line to your shell profile if needed. If you already have a
+Bloody Docs checkout, run `sh install.sh --local` from its root instead.
+
+## Generate Markdown
+
+From the directory containing `package.blood`, run:
+
+```sh
+bloody-docs build --no-watch
+```
+
+Open **`index.md`** in your editor. Each public symbol has a heading, its
+signature and any `///` documentation. You can start with signatures alone.
+Use `-o reference.md` to choose another file. A build replaces its output.
+Omit `--no-watch` to rebuild on save.
+
+### Generate HTML
+
+Render the Markdown you reviewed, including any edits:
+
+```sh
+bloody-docs build index.md --format html --no-watch
+```
+
+Open **`index.html`** in a browser. It includes search, styles and syntax
+highlighting. Keep the `##` symbol headings and `###` section headings when
+editing Markdown. To generate HTML directly from source, run
+`bloody-docs build --format html --no-watch`.
+
+For a [live preview](#live-preview), run `bloody-docs serve` and open
+`http://127.0.0.1:8080/`.
+
 ## Document a function
 
-Put `///` immediately above a public declaration in a `.blood` file.
-Write a one-sentence summary, then use tags to explain details the signature
-doesn't tell the reader. Here, `index: u64` gives the type. The `@param`
-description tells the reader to start counting at zero.
+Start in a scratch directory:
 
-The following is a complete `lib.blood` for a library named `bookmarks`.
-If you're documenting an existing package, use the same comment pattern
-above your own functions.
+```sh
+blood new bookmarks --lib
+cd bookmarks
+```
+
+Replace `lib.blood` with the complete file below. Put `///` above a public
+declaration. Use a line containing just `///` between paragraphs. Here,
+`index: u64` gives the type; `@param` explains that counting starts at zero.
 
 ```blood
 namespace bookmarks
@@ -30,77 +73,7 @@ test "read the second title and handle an empty shelf" {
 }
 ```
 
-Start each documentation line with `///`. To separate paragraphs, use a
-line containing just `///`.
-
-## Generate Markdown
-
-### From an existing package
-
-With `blood` and `bloody-docs` on your `PATH`, run these commands from the
-directory containing `package.blood`:
-
-```sh
-bloody-docs lint --no-watch
-bloody-docs build --no-watch
-```
-
-Open **`index.md`** in a Markdown preview. Each public symbol has a heading,
-a fenced Blood signature and sections for its documented behavior. You can
-commit the file with your source and review API changes in the same diff.
-
-To keep the output separate from your source, choose a path explicitly:
-
-```sh
-mkdir -p build/docs
-bloody-docs build --no-watch -o build/docs/index.md
-```
-
-`-o` selects the output filename. Omit `--no-watch` to rebuild on save.
-Generation replaces that file. Keep permanent changes in the `///` comments.
-
-### Generate HTML
-
-To publish the Markdown you just reviewed, render the saved file:
-
-```sh
-bloody-docs build index.md --format html --no-watch
-```
-
-An HTML build from a file reads the Bloody Docs Markdown layout, including `##` symbol headings
-and `###` sections. It preserves edits to descriptions and examples without
-calling the Blood compiler. Open `index.html` in a browser to search the API.
-Styles, highlighting and search are embedded in the file.
-
-If you only want HTML, run `bloody-docs build --format html --no-watch`. It builds
-the Markdown in memory and renders it directly, leaving any saved Markdown alone.
-
-### Install the CLI
-
-If you don't have `bloody-docs` yet, install [Blood](https://github.com/anomalyco/blood)
-0.0.20 and its native build tools. From a
-[Bloody Docs checkout](https://github.com/SetupCZ/bloody-docs), run:
-
-```sh
-sh install.sh --local
-export PATH="$HOME/.local/bin:$PATH"
-bloody-docs --help
-```
-
-Add the `export` line to your shell profile if needed. Bloody Docs also needs
-`blood` on `PATH` to read package metadata.
-
-### Try the example from scratch
-
-From a scratch directory, create a library:
-
-```sh
-blood new bookmarks --lib
-cd bookmarks
-```
-
-Replace `lib.blood` with the [complete example](#document-a-function) above.
-Run the test, check the comments, then generate both formats:
+Run the test, lint the comment and generate both formats:
 
 ```sh
 blood test
@@ -109,7 +82,7 @@ bloody-docs build --no-watch
 bloody-docs build index.md --format html --no-watch
 ```
 
-Expect one public symbol and zero warnings. Open `index.html` and search
+Expect one public symbol and zero errors. Open `index.html` and search
 for `zero-based`. Compare `bookmarks.title_at` with the source:
 
 | What you wrote | What readers see |
@@ -123,7 +96,7 @@ for `zero-based`. Compare `bookmarks.title_at` with the source:
 
 ## Document services and failures
 
-Append this function to `lib.blood`:
+Append this function to `bookmarks/lib.blood`:
 
 ```blood
 /// Print one title followed by a newline.
@@ -142,14 +115,7 @@ pub fn print_at(titles: Vec<str>, index: u64)
 }
 ```
 
-```sh
-blood check
-bloody-docs lint --no-watch
-bloody-docs build --no-watch
-bloody-docs build index.md --format html --no-watch
-```
-
-Refresh the page. Search for `Stdio` and follow the `bookmarks.title_at`
+From `bookmarks`, run the same four commands again and refresh `index.html`. Search for `Stdio` and follow the `bookmarks.title_at`
 link under **Remarks**. The search clears so the linked entry becomes visible.
 
 The compiler supplies the types and the effect lists. The comments tell
@@ -171,7 +137,6 @@ Checked 2 symbols: 1 error
 ```
 
 Restore `@param index` and run the check again. It should exit successfully.
-This is the check to run before publishing a new reference.
 
 ## Write useful comments
 
@@ -190,7 +155,7 @@ tag. Use `@remarks` for a longer explanation.
 
 ### Type parameters and arguments
 
-Use `@typeParam` for a generic placeholder and `@param` for the value a caller
+This and the next example come from [folio](https://github.com/SetupCZ/bloody-docs/blob/main/examples/folio/lib.blood). Use `@typeParam` for a generic placeholder and `@param` for the value a caller
 passes. Keep type constraints and ownership modes in the signature.
 
 ```blood
@@ -243,14 +208,14 @@ entries, so document their arguments and results on the operation.
 | `@deprecated text` | Replacement and migration advice | Once |
 
 `@return` is an alias for `@returns`. Using both on one declaration produces
-a duplicate warning. Unknown tags stay in the surrounding text. A misspelling
+a duplicate lint error. Unknown tags stay in the surrounding text. A misspelling
 such as `@params` therefore won't trigger a parameter check.
 
 ### Links, examples and Markdown
 
 Link to a fully qualified public symbol in the same package. Use an inline
 link to explain a relationship, or `@see` for a separate recommendation.
-For example, add these lines above a function in `bookmarks`:
+For example, a third function in `bookmarks` could refer to both earlier functions:
 
 ```blood
 /// @remarks Positions follow the same rules as {@link bookmarks.title_at}.
