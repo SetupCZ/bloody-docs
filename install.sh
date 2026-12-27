@@ -12,7 +12,7 @@ install_bloody_docs() {
         -h|--help)
             printf '%s\n' 'Usage: sh install.sh [--local]' \
                 '  --local  Build the Bloody Docs checkout in the current directory.' \
-                '  Default: download and build SetupCZ/bloody-docs main.' \
+                '  Default: download the prebuilt Bloody Docs release.' \
                 '  BLOODY_DOCS_BIN_DIR sets the install directory (default: ~/.local/bin).'
             return
             ;;
@@ -20,8 +20,6 @@ install_bloody_docs() {
         *) die 'Usage: sh install.sh [--local]' ;;
     esac
     [ "$#" -le 1 ] || die 'Usage: sh install.sh [--local]'
-    command -v blood >/dev/null 2>&1 ||
-        die 'Install Blood and its native build tools first. Tested with Blood 0.0.20: https://github.com/anomalyco/blood'
 
     bin_dir=${BLOODY_DOCS_BIN_DIR:-"$HOME/.local/bin"}
     case "$bin_dir" in
@@ -38,18 +36,29 @@ install_bloody_docs() {
     if [ "${1-}" = --local ]; then
         [ -f package.blood ] && [ -f main.blood ] && [ -f parser.blood ] ||
             die 'Run --local from the root of the Bloody Docs checkout.'
-        src=$PWD
+        blood build -o "$work/bloody-docs"
     else
-        printf '%s\n' 'Downloading Bloody Docs from GitHub…'
-        src=$work/src
-        mkdir "$src"
-        curl -fsSL https://github.com/SetupCZ/bloody-docs/archive/refs/heads/main.tar.gz \
-            -o "$work/source.tar.gz" || die 'Download failed. From a checkout, run sh install.sh --local.'
-        tar -xzf "$work/source.tar.gz" -C "$src" --strip-components=1
+        host=$(uname -s)-$(uname -m)
+        case "$host" in
+            Darwin-arm64) platform=macos-arm64 ;;
+            Linux-x86_64) platform=linux-x86_64 ;;
+            Linux-aarch64|Linux-arm64) platform=linux-arm64 ;;
+            *) die "No binary for $host. From a checkout, run sh install.sh --local." ;;
+        esac
+        asset=bloody-docs-$platform
+        url=https://github.com/SetupCZ/bloody-docs/releases/latest/download
+        printf 'Downloading Bloody Docs for %s…\n' "$platform"
+        curl -fsSL "$url/$asset" -o "$work/bloody-docs"
+        curl -fsSL "$url/SHA256SUMS" -o "$work/SHA256SUMS"
+        expected=$(awk -v file="$asset" '$2 == file { print $1 }' "$work/SHA256SUMS")
+        if command -v sha256sum >/dev/null 2>&1; then
+            actual=$(sha256sum < "$work/bloody-docs")
+        else
+            actual=$(shasum -a 256 < "$work/bloody-docs")
+        fi
+        [ "${actual%% *}" = "$expected" ] || die "Checksum mismatch for $asset"
     fi
 
-    printf '%s\n' 'Building Bloody Docs…'
-    (cd "$src" && blood build -o "$work/bloody-docs")
     mkdir -p "$bin_dir"
     staged=$(mktemp "$bin_dir/.bloody-docs.XXXXXXXX")
     cp "$work/bloody-docs" "$staged"
@@ -57,6 +66,8 @@ install_bloody_docs() {
     mv -f "$staged" "$dest"
     staged=
     printf 'Installed %s\n' "$dest"
+    command -v blood >/dev/null 2>&1 ||
+        printf '%s\n' 'To document a Blood package, install Blood: https://github.com/anomalyco/blood#get-started'
     case ":${PATH-}:" in
         *":$bin_dir:"*) ;;
         *) printf 'Add %s to PATH to run bloody-docs by name.\n' "$bin_dir" ;;

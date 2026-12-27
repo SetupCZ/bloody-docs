@@ -4,21 +4,26 @@ Turn a Blood package into **Markdown API docs**. Start with public signatures, t
 
 ## Install
 
-On macOS or Linux, install [Blood and its native build tools](https://github.com/anomalyco/blood#get-started) first. With `blood` on your `PATH`, run this **in the directory containing `package.blood`**:
+Download the [prebuilt binary](https://github.com/SetupCZ/bloody-docs/releases/latest) for macOS (Apple silicon) or Linux (x86-64 or ARM64):
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
 curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh | sh
-bloody-docs build --no-watch
 ```
-
-Open **`index.md`** in your editor. The last command builds once and replaces that file. For a different filename, use `bloody-docs build --no-watch -o reference.md`.
-
-No package handy? [Explore the sample API](https://setupcz.github.io/bloody-docs/folio.html) or [start a new library](https://setupcz.github.io/bloody-docs/#document-a-function).
 
 ## Quickstart
 
-Run `bloody-docs serve` and open [127.0.0.1:8080](http://127.0.0.1:8080/). Save a `.blood` file to refresh the preview. Press **Ctrl+C** to stop.
+Bloody Docs uses [Blood](https://github.com/anomalyco/blood#get-started) on your `PATH` to read package signatures. From the directory containing `package.blood`, run:
+
+```sh
+bloody-docs serve
+```
+
+Open [127.0.0.1:8080](http://127.0.0.1:8080/). Save a `.blood` file to refresh the preview. Press **Ctrl+C** to stop.
+
+To save the reference as Markdown, run `bloody-docs build --no-watch`. This writes or replaces `index.md`.
+
+No package handy? [Explore the sample API](https://setupcz.github.io/bloody-docs/folio.html) or [start a new library](https://setupcz.github.io/bloody-docs/#document-a-function).
 
 ### Write docs
 
@@ -57,7 +62,7 @@ All commands **watch by default**. Add `--no-watch` to make `build` or `lint` ex
 <details>
 <summary>Install from source, update, or uninstall</summary>
 
-The [installer](install.sh) uses `curl` and `tar` to download `main`, builds with `blood`, and installs to `~/.local/bin`. Add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile if needed. Tested with Blood 0.0.20.
+The [installer](install.sh) downloads the latest release, verifies its SHA-256 checksum and installs to `~/.local/bin`. Add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile if needed. Tested with Blood 0.0.20.
 
 From a checkout, run `sh install.sh --local` to build the local source.
 

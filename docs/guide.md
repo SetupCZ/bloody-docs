@@ -1,14 +1,15 @@
 ## Install the CLI
 
-On macOS or Linux, start with [Blood and its native build tools](https://github.com/anomalyco/blood#get-started). Keep `blood` on your `PATH` so Bloody Docs can read your package.
+Install the [prebuilt binary](https://github.com/SetupCZ/bloody-docs/releases/latest) for macOS (Apple silicon) or Linux (x86-64 or ARM64):
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
 curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh | sh
 ```
 
-Add the `export` line to your shell profile if needed. If you already have a
-Bloody Docs checkout, run `sh install.sh --local` from its root instead.
+Add the `export` line to your shell profile if needed. To document a package,
+keep [Blood](https://github.com/anomalyco/blood#get-started) on your `PATH`.
+You can render an existing Markdown reference as HTML with Bloody Docs alone.
 
 ## Generate Markdown
 
