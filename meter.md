@@ -30,11 +30,20 @@ Source: `lib.blood`
 pub layer Fixed: Sensor
 ```
 
-A deterministic sensor for examples and tests.
+A **deterministic sensor** for examples and tests.
 
 ### Remarks
 
 Every read returns `50`. No external device is opened.
+
+### Examples
+
+```blood
+provide { meter.Fixed } {
+    let reading = meter.Reading<u64> { label: "Test & calibration", value: meter.sample()? }
+    assert reading.value == 50
+}
+```
 
 <a id="meter.Instruments"></a>
 

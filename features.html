@@ -47,8 +47,8 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 <h1>Blood feature guide</h1></div>
 <img src="bloody-docs.png" alt="">
 </header>
-<div class="refs"><a href="index.html">Handbook</a><a href="api.html">Public API</a><a href="features.html">Blood feature guide</a><a href="folio.md" download>Sample .md ↓</a><a href="folio.html">HTML preview ↗</a></div>
-<div class="refs"><a href="meter.md" download>Meter Markdown ↓</a><a href="meter.html">Meter API ↗</a><a href="meter.json">Meter JSON ↗</a></div>
+<div class="refs"><a href="index.html">Handbook</a><a href="api.html">Public API</a><a href="features.html">Blood feature guide</a></div>
+<div class="refs">Meter example: <a href="meter.md" download>Markdown ↓</a><a href="meter.html">HTML ↗</a><a href="meter.json">JSON ↗</a></div>
 <h2 id='documenting-blood-features'>Documenting Blood features</h2>
 <p><strong>All ten tags have a use. They do not describe every language feature on their own.</strong> A parameter name can be checked against a signature. A promise that a callback runs exactly once, or that a borrowed value stays valid until the next write, needs words and usually a test.</p><p>This guide covers the public API features and caller-visible behavior in the Blood 0.0.20 compiler guides. It distinguishes what Bloody Docs 0.1.1 extracts from what you have to explain. The examples follow one package, <a href='https://github.com/SetupCZ/bloody-docs/blob/main/examples/meter/lib.blood'>meter</a>, from a raw sensor reading to a validated percentage.</p><h3 id='start-with-one-decision'>Start with one decision</h3>
 <p>What must the caller decide before using this API? Put the answer next to the declaration. For <code>sample</code>, the caller needs to supply a sensor and decide what to do with an out-of-range value:</p><pre class='blood'><code>/// Read a sensor once and reject invalid percentages.

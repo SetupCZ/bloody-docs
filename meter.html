@@ -28,7 +28,11 @@ pre{background:#242635;color:#f5f2e9;border-radius:8px;padding:15px 18px;white-s
 <article id='meter.Counted'><header><h2><a href='#meter.Counted'>meter.Counted</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub trait Counted
 </code></pre><p>A source of comparable, nonnegative counts.</p><h3>Remarks</h3><p>Repeated reads of the same snapshot must agree.</p><h3>Members</h3><div class='row'><code>count</code><div><p><a href='#meter.Counted.count'><code>meter.Counted.count</code></a></p></div></div></article>
 <article id='meter.Fixed'><header><h2><a href='#meter.Fixed'>meter.Fixed</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub layer Fixed: Sensor
-</code></pre><p>A deterministic sensor for examples and tests.</p><h3>Remarks</h3><p>Every read returns <code>50</code>. No external device is opened.</p></article>
+</code></pre><p>A <strong>deterministic sensor</strong> for examples and tests.</p><h3>Remarks</h3><p>Every read returns <code>50</code>. No external device is opened.</p><h3>Examples</h3><pre class='blood'><code>provide { meter.Fixed } {
+    let reading = meter.Reading&lt;u64&gt; { label: &quot;Test &amp; calibration&quot;, value: meter.sample()? }
+    assert reading.value == 50
+}
+</code></pre></article>
 <article id='meter.Instruments'><header><h2><a href='#meter.Instruments'>meter.Instruments</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub bundle Instruments
 </code></pre><p>Services needed for a measurement session.</p><h3>Remarks</h3><p>Includes <a href='#meter.Sensor'><code>meter.Sensor</code></a>. Supply <code>Fixed</code> for offline tests.</p></article>
 <article id='meter.MAX'><header><h2><a href='#meter.MAX'>meter.MAX</a></h2><small>lib.blood</small></header><pre class='sig'><code>pub const MAX: u64
