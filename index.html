@@ -135,10 +135,8 @@ test &quot;read the second title and handle an empty shelf&quot; {
     assert title_at([&quot;Dune&quot;, &quot;Emma&quot;], 1)? == &quot;Emma&quot;
     assert (try title_at([], 0)).is_err()
 }</code></pre>
-<p><strong>Waiting on block comments:</strong> Blood 0.0.20 rejects
-<code>/** ... */</code> before Bloody Docs sees the source. Until the
-compiler supports documentation blocks, use <code>///</code> on every
-line, including blank lines between paragraphs.</p>
+<p>Start each documentation line with <code>///</code>. To separate
+paragraphs, use a line containing just <code>///</code>.</p>
 <h2 id="generate-markdown">Generate Markdown</h2>
 <h3 id="from-an-existing-package">From an existing package</h3>
 <p>With <code>blood</code> and <code>bloody-docs</code> on your
