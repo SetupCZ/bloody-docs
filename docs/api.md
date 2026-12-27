@@ -4,17 +4,12 @@ Read [published docs](#query-published-docs) or [build a reference](#build) from
 
 ## Query published docs
 
-To try offline queries, download [meter.docs.json](https://setupcz.github.io/bloody-docs/meter.docs.json), the documentation bundle for Meter, a sample Blood library that reads sensor data.
-
-Run these commands in the download directory to see how Meter handles readings above 100:
+Download the [Bloody Docs handbook](https://setupcz.github.io/bloody-docs/bloody-docs.docs.json) as `bloody-docs.docs.json`. In the download directory, list the topics and open this page’s `build` section offline:
 
 ```sh
-bloody-docs guide meter list
-bloody-docs guide meter validation
-bloody-docs show meter.sample
+bloody-docs guide bloody-docs list
+bloody-docs guide bloody-docs api/build
 ```
-
-`meter.sample` raises `OutOfRange` without retrying.
 
 | Command | Result |
 | --- | --- |
@@ -29,11 +24,11 @@ bloody-docs show meter.sample
 
 ### Query from an agent
 
-Add `--json` to any reader command. Find a symbol with `map`, then pass its `id` to `show`:
+Add `--json` to any reader command. In the Bloody Docs bundle, find the parser’s public symbols and inspect `parse`:
 
 ```sh
-bloody-docs map meter --json
-bloody-docs show meter.sample --json
+bloody-docs map bloody-docs bloody_docs.parser --json
+bloody-docs show bloody-docs bloody_docs.parser.parse --json
 ```
 
 | Query | Fields |
