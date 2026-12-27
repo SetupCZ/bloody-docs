@@ -147,8 +147,13 @@ pub fn ready() -> bool needs { Instruments } {
     Sensor.read() <= MAX
 }
 
-/// A deterministic sensor for examples and tests.
+/// A **deterministic sensor** for examples and tests.
 /// @remarks Every read returns `50`. No external device is opened.
+/// @example
+/// provide { meter.Fixed } {
+///     let reading = meter.Reading<u64> { label: "Test & calibration", value: meter.sample()? }
+///     assert reading.value == 50
+/// }
 pub layer Fixed: Sensor {
     fn read() -> u64 { 50 }
 }

@@ -158,36 +158,37 @@ tag. Use `@remarks` for a longer explanation.
 
 ### Type parameters and arguments
 
-This and the next example come from [folio](https://github.com/SetupCZ/bloody-docs/blob/main/examples/folio/lib.blood). Use `@typeParam` for a generic placeholder and `@param` for the value a caller
-passes. Keep type constraints and ownership modes in the signature.
+Both examples come from [Meter](https://github.com/SetupCZ/bloody-docs/blob/main/examples/meter/lib.blood).
+Use `@typeParam` for the stored type and `@param` for the reading a caller passes.
 
 ```blood
-/// Take the first item from a nonempty collection, or use a fallback.
-/// @typeParam T - A copyable item type.
-/// @param items - Items in display order.
-/// @param fallback - Value to use for an empty collection.
-/// @returns The first item or `fallback`.
-/// @example assert folio.first<u64>([1, 2], 0) == 1
-pub fn first<T: Copy>(items: Vec<T>, fallback: T) -> T {
-    if items.is_empty() { return fallback }
-    items[0]
+/// Keep the measurement and discard its label.
+/// @typeParam T - The stored measurement type.
+/// @param reading - Consumed, including the label.
+/// @returns The original value, transferred without cloning.
+pub fn take<T>(move reading: Reading<T>) -> T {
+    let Reading { label, value } = move reading
+    value
 }
 ```
 
-In `move items: Vec<T>`, the subject is still `items`. For a qualified
+In `move reading: Reading<T>`, the subject is still `reading`. For a qualified
 service such as `std.sys.Stdio`, use the entire name as printed in the
 signature. Bloody Docs compares names by spelling.
 
 ### Fields, variants and operations
 
-Place a short description on the member itself. For example, the order of
-`titles` matters to every function taking a `Shelf`:
+Describe each field where it is declared. For example, callers need to know
+what an empty label means and whether the measurement has been rounded:
 
 ```blood
-/// A reading list in display order.
-pub struct Shelf {
-    /// Book titles, oldest addition first.
-    pub titles: Vec<str>,
+/// A reading paired with the label supplied by the device.
+/// @typeParam T - The measured value, in the device's own units.
+pub struct Reading<T> {
+    /// Human-readable device name. An empty name means the device is anonymous.
+    pub label: str,
+    /// The original measurement, before rounding.
+    pub value: T,
 }
 ```
 
@@ -339,24 +340,24 @@ the package.
 ### Build a symbol index
 
 From the Bloody Docs checkout, generate the sample and use `jq` to find every
-documented failure of `folio.find`:
+documented failure of `meter.sample`:
 
 ```sh
-bloody-docs build examples/folio --format json --no-watch
-jq -r '.[] | select(.symbol.name == "folio.find")
+bloody-docs build examples/meter --format json --no-watch
+jq -r '.[] | select(.symbol.name == "meter.sample")
   | .documentation.tags[] | select(.kind == "fails")
   | "\(.subject): \(.text)"' api.json
 ```
 
 ```text
-NotFound: No title matches, or the shelf is empty.
+OutOfRange: The reading exceeds 100. The failed sample is not retried.
 ```
 
 The file is an array of entries. Use `symbol.name` as the lookup key.
 
 | Field | Contents |
 | --- | --- |
-| `symbol.name` | Fully qualified name such as `folio.find` |
+| `symbol.name` | Fully qualified name such as `meter.sample` |
 | `symbol.file` | Compiler-reported source path |
 | `symbol.sig` | Signature, including ownership, services and failures |
 | `symbol.doc` | Original compiler comment without `///` prefixes |

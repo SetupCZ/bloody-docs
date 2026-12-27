@@ -23,7 +23,7 @@ Open [127.0.0.1:8080](http://127.0.0.1:8080/). Save a `.blood` file to refresh t
 
 To save the reference as Markdown, run `bloody-docs build --no-watch`. This writes or replaces `index.md`.
 
-No package handy? [Explore the sample API](https://setupcz.github.io/bloody-docs/folio.html) or [start a new library](https://setupcz.github.io/bloody-docs/#document-a-function).
+No package handy? [Explore the Meter example](https://setupcz.github.io/bloody-docs/meter.html) or [start a new library](https://setupcz.github.io/bloody-docs/#document-a-function).
 
 ### Write docs
 
@@ -59,7 +59,7 @@ All commands **watch by default**. Add `--no-watch` to make `build` or `lint` ex
 
 [Handbook](https://setupcz.github.io/bloody-docs/) · [All ten tags](docs/guide.md#tag-reference) · [Blood features](docs/features.md) · [CI](docs/guide.md#check-a-package-in-ci) · [Troubleshooting](docs/guide.md#troubleshooting)
 
-[![Search for Stdio in the folio sample to see the service and failure descriptions for print_list.](docs/assets/reference.png)](https://setupcz.github.io/bloody-docs/folio.html)
+[![Meter sample showing the required sensor and the OutOfRange failure.](docs/assets/reference.png)](https://setupcz.github.io/bloody-docs/meter.html)
 
 <details>
 <summary>Install from source, update, or uninstall</summary>
@@ -81,15 +81,15 @@ executable in place. To uninstall, remove the installed `bloody-docs` executable
 </details>
 
 <details>
-<summary>Try the examples or build the handbook from a checkout</summary>
+<summary>Try Meter or build the handbook from a checkout</summary>
 
 ```sh
 blood build -o bloody-docs
-./bloody-docs build examples/folio --no-watch -o sample.md
+./bloody-docs build examples/meter --no-watch -o sample.md
 ./bloody-docs build sample.md --format html --no-watch -o sample.html
 ```
 
-Open `sample.html` and search for `Stdio` to reproduce the screenshot. Compare [the source](examples/folio/lib.blood) with `sample.md`.
+Open `sample.html` and search for `reject invalid percentages` to reproduce the screenshot. Compare [the source](examples/meter/lib.blood) with `sample.md`.
 
 Run `blood test` for the test suite. Run `sh docs/build.sh` to generate the guides, API references and offline ZIP with the checkout’s Bloody Docs CLI. Open `docs/site/index.html`. See [Architecture](ARCHITECTURE.md) for compiler compatibility.
 

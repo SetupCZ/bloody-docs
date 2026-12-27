@@ -36,8 +36,8 @@ jobs:
           blood check
           blood test
           blood build -o "bloody-docs-$PLATFORM"
-          "./bloody-docs-$PLATFORM" build examples/folio --no-watch
-          grep -q folio.find index.md
+          "./bloody-docs-$PLATFORM" build examples/meter --no-watch
+          grep -Fxq '## meter.sample' index.md
       - uses: actions/upload-artifact@v6
         with:
           name: bloody-docs-${{ matrix.platform }}

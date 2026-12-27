@@ -175,31 +175,32 @@ priv fn generate(dir: str, path: str, mode: str, mut preview: str) -> u8
     0
 }
 
-test "generate folio from live compiler metadata" {
+test "generate meter from live compiler metadata" {
     provide { std.sys.Host } {
         provide { std.sys.MemFs, std.sys.Stdio.Capture } {
             let preview = ""
-            assert generate("examples/folio", "api.md", "markdown", mut preview)? == 0
+            assert generate("examples/meter", "api.md", "markdown", mut preview)? == 0
             let md = std.sys.Fs.read_text("api.md")?
-            assert md.contains("## folio.find")
-            assert md.contains("[`folio.Shelf`](#folio.Shelf)")
+            assert md.contains("## meter.sample")
+            assert md.contains("[`meter.Percent`](#meter.Percent)")
             assert md.contains("### Fails")
-            assert md.contains("```blood\npub fn find")
-            assert generate("examples/folio", "api.html", "html", mut preview)? == 0
+            assert md.contains("```blood\npub fn sample")
+            assert generate("examples/meter", "api.html", "html", mut preview)? == 0
             let html = std.sys.Fs.read_text("api.html")?
             assert html == render_reference(md)
-            assert html.contains("5 public symbols")
+            assert html.contains("23 public symbols")
             assert html.contains("<h3>Type parameters</h3>")
             assert html.contains("<h3>Deprecated</h3>")
-            assert html.contains("<strong>display order</strong>")
-            assert html.contains("href='#folio.Shelf'><code>")
-            assert html.contains("href='#folio.find'")
-            assert html.contains("id='folio.find'")
-            assert html.contains("titles: std.Vec&lt;str&gt;")
-            assert html.contains("Matching is case-sensitive.")
-            assert html.contains("Land &amp; Sea")
-            assert html.contains("Writes the formatted list.")
-            assert html.contains("The output stream refused a write.")
+            assert html.contains("<strong>deterministic sensor</strong>")
+            assert html.contains("href='#meter.Percent'><code>")
+            assert html.contains("href='#meter.sample'")
+            assert html.contains("id='meter.sample'")
+            assert html.contains("Reading&lt;T&gt;")
+            assert html.contains("label: str")
+            assert html.contains("No external device is opened.")
+            assert html.contains("Test &amp; calibration")
+            assert html.contains("Supplies one raw reading.")
+            assert html.contains("The failed sample is not retried.")
         }
     }
 }
