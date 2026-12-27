@@ -1,0 +1,45 @@
+name: Release binaries
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            platform: macos-arm64
+            sha: 37dc883a2d77a5331526331da3afc10ed796ebaae739c5d676e05614f3cd4d92
+          - runner: ubuntu-22.04
+            platform: linux-x86_64
+            sha: 84c56ebaf9043debfb346ecb1e1463bfe58f95ad533884f2b26b890d7d7d91c7
+          - runner: ubuntu-22.04-arm
+            platform: linux-arm64
+            sha: 0a743a752bc9577bb88f3b4a73ca159025f5397d893754c868adaec1799b280c
+    runs-on: ${{ matrix.runner }}
+    env:
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Blood 0.0.20
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v0.0.20/blood-0.0.20-$PLATFORM.tar.gz" -o blood.tar.gz
+          echo '${{ matrix.sha }}  blood.tar.gz' | shasum -a 256 -c -
+          mkdir toolchain
+          tar -xzf blood.tar.gz -C toolchain
+          echo "$PWD/toolchain" >> "$GITHUB_PATH"
+      - name: Test and build
+        run: |
+          blood check
+          blood test
+          blood build -o "bloody-docs-$PLATFORM"
+          "./bloody-docs-$PLATFORM" build examples/folio --no-watch
+          grep -q folio.find index.md
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bloody-docs-${{ matrix.platform }}
+          path: bloody-docs-${{ matrix.platform }}
+          if-no-files-found: error
