@@ -7,16 +7,15 @@
 - [Handbook](https://setupcz.github.io/bloody-docs/)
 - [Public CLI and JSON contracts](https://setupcz.github.io/bloody-docs/api.md)
 - [Bloody Docs bundle](https://setupcz.github.io/bloody-docs/bloody-docs.docs.json)
-- [Meter example bundle](https://setupcz.github.io/bloody-docs/meter.docs.json)
 
 ## Query one topic or symbol
 
-Run these commands beside the downloaded bundles. Check the package version before relying on a signature.
+Run these commands beside the downloaded bundle. Check the package version before relying on a signature.
 
     bloody-docs guide bloody-docs list --json
     bloody-docs guide bloody-docs api/query-published-docs --json
-    bloody-docs search meter "invalid reading" --json
-    bloody-docs map meter meter.sample --json
-    bloody-docs show meter.sample --json
+    bloody-docs search bloody-docs "tags" --json
+    bloody-docs map bloody-docs bloody_docs.parser --json
+    bloody-docs show bloody-docs bloody_docs.parser.parse --json
 
 Use symbol.sig for the contract. Match services and failures to the subject of needs and fails tags for author explanations. Missing tags do not imply missing requirements.
