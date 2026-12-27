@@ -104,15 +104,16 @@ comment</a></li>
 <p>Turn <code>///</code> comments into Markdown you can review alongside your code. Render the same file as searchable HTML when you’re ready to share it.</p>
 <div class="refs"><a href="features.html">Blood feature guide</a><a href="#generate-markdown">Generate Markdown</a><a href="folio.md" download>Sample .md ↓</a><a href="folio.html">HTML preview ↗</a><a href="api.html">Bloody Docs API ↗</a></div>
 <h2 id="install-the-cli">Install the CLI</h2>
-<p>On macOS or Linux, start with <a
-href="https://github.com/anomalyco/blood#get-started">Blood and its
-native build tools</a>. Keep <code>blood</code> on your
-<code>PATH</code> so Bloody Docs can read your package.</p>
+<p>Install the <a
+href="https://github.com/SetupCZ/bloody-docs/releases/latest">prebuilt
+binary</a> for macOS (Apple silicon) or Linux (x86-64 or ARM64):</p>
 <pre class="sh"><code>export PATH=&quot;$HOME/.local/bin:$PATH&quot;
 curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh | sh</code></pre>
-<p>Add the <code>export</code> line to your shell profile if needed. If
-you already have a Bloody Docs checkout, run
-<code>sh install.sh --local</code> from its root instead.</p>
+<p>Add the <code>export</code> line to your shell profile if needed. To
+document a package, keep <a
+href="https://github.com/anomalyco/blood#get-started">Blood</a> on your
+<code>PATH</code>. You can render an existing Markdown reference as HTML
+with Bloody Docs alone.</p>
 <h2 id="generate-markdown">Generate Markdown</h2>
 <p>From the directory containing <code>package.blood</code>, run:</p>
 <pre class="sh"><code>bloody-docs build --no-watch</code></pre>
