@@ -1,5 +1,5 @@
 Package {
     name: "bloody_docs"
-    version: "0.2.0"
+    version: "0.3.0"
     entry: "bloody_docs.main"
 }

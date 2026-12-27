@@ -12,10 +12,11 @@ Keep `~/.local/bin` on your `PATH`. Install [Blood](https://github.com/anomalyco
 ## Read the docs offline
 
 ```sh
-curl -fsSLO https://setupcz.github.io/bloody-docs/bloody-docs.docs.json
-bloody-docs guide bloody-docs list
-bloody-docs guide bloody-docs api/query-published-docs
+bloody-docs guide list
+bloody-docs guide api/query-published-docs
 ```
+
+Give your library the same commands with [a native docs reader](https://setupcz.github.io/bloody-docs/api.html#publish-a-docs-command).
 
 ## Generate Markdown
 

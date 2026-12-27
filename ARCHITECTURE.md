@@ -46,6 +46,12 @@ the package and version, then serializes topics and public entries together.
 renderer and signature parser as the author commands. Keep the existing JSON
 array export independent of the versioned bundle format.
 
+`--format cli` copies the native executable and writes a sibling `NAME.docs.json`
+using the package name. A named reader resolves the bundle beside its executable,
+independently of the working directory. The standard installer uses the same
+layout for `bloody-docs` and its own handbook. Explicit bundle queries on the
+standard CLI still read files from the caller’s working directory.
+
 ## Compatibility boundaries
 
 The compiler's JSON lacks per-field visibility. `public_item` checks the

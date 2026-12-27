@@ -7,6 +7,17 @@ die() {
     exit 1
 }
 
+download() {
+    curl -fsSL "$url/$1" -o "$work/$2"
+    expected=$(awk -v file="$1" '$2 == file { print $1 }' "$work/SHA256SUMS")
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual=$(sha256sum < "$work/$2")
+    else
+        actual=$(shasum -a 256 < "$work/$2")
+    fi
+    [ "${actual%% *}" = "$expected" ] || die "Checksum mismatch for $1"
+}
+
 install_bloody_docs() {
     case "${1-}" in
         -h|--help)
@@ -28,6 +39,7 @@ install_bloody_docs() {
     esac
     dest=$bin_dir/bloody-docs
     [ ! -d "$dest" ] || die "$dest is a directory"
+    [ ! -d "$dest.docs.json" ] || die "$dest.docs.json is a directory"
     work=$(mktemp -d "${TMPDIR:-/tmp}/bloody-docs.XXXXXXXX")
     staged=
     trap 'rm -rf "$work"; if [ -n "$staged" ]; then rm -f "$staged"; fi' EXIT
@@ -37,6 +49,7 @@ install_bloody_docs() {
         [ -f package.blood ] && [ -f main.blood ] && [ -f parser.blood ] ||
             die 'Run --local from the root of the Bloody Docs checkout.'
         blood build -o "$work/bloody-docs"
+        "$work/bloody-docs" build --format bundle --no-watch -o "$work/bloody-docs.docs.json"
     else
         host=$(uname -s)-$(uname -m)
         case "$host" in
@@ -48,18 +61,16 @@ install_bloody_docs() {
         asset=bloody-docs-$platform
         url=https://github.com/SetupCZ/bloody-docs/releases/latest/download
         printf 'Downloading Bloody Docs for %s…\n' "$platform"
-        curl -fsSL "$url/$asset" -o "$work/bloody-docs"
         curl -fsSL "$url/SHA256SUMS" -o "$work/SHA256SUMS"
-        expected=$(awk -v file="$asset" '$2 == file { print $1 }' "$work/SHA256SUMS")
-        if command -v sha256sum >/dev/null 2>&1; then
-            actual=$(sha256sum < "$work/bloody-docs")
-        else
-            actual=$(shasum -a 256 < "$work/bloody-docs")
-        fi
-        [ "${actual%% *}" = "$expected" ] || die "Checksum mismatch for $asset"
+        download "$asset" bloody-docs
+        download bloody-docs.docs.json bloody-docs.docs.json
     fi
 
     mkdir -p "$bin_dir"
+    staged=$(mktemp "$bin_dir/.bloody-docs.XXXXXXXX")
+    cp "$work/bloody-docs.docs.json" "$staged"
+    chmod 644 "$staged"
+    mv -f "$staged" "$dest.docs.json"
     staged=$(mktemp "$bin_dir/.bloody-docs.XXXXXXXX")
     cp "$work/bloody-docs" "$staged"
     chmod 755 "$staged"

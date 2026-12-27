@@ -4,12 +4,14 @@ Read [published docs](#query-published-docs) or [build a reference](#build) from
 
 ## Query published docs
 
-Download the [Bloody Docs handbook](https://setupcz.github.io/bloody-docs/bloody-docs.docs.json) as `bloody-docs.docs.json`. In the download directory, list the topics and open this page’s `build` section offline:
+The installer includes the Bloody Docs handbook. List its topics and open this page’s `build` section offline:
 
 ```sh
-bloody-docs guide bloody-docs list
-bloody-docs guide bloody-docs api/build
+bloody-docs guide list
+bloody-docs guide api/build
 ```
+
+For another library, pass its bundle name or JSON path.
 
 | Command | Result |
 | --- | --- |
@@ -27,8 +29,8 @@ bloody-docs guide bloody-docs api/build
 Add `--json` to any reader command. In the Bloody Docs bundle, find the parser’s public symbols and inspect `parse`:
 
 ```sh
-bloody-docs map bloody-docs bloody_docs.parser --json
-bloody-docs show bloody-docs bloody_docs.parser.parse --json
+bloody-docs map --json
+bloody-docs show bloody_docs.parser.parse --json
 ```
 
 | Query | Fields |
@@ -38,6 +40,20 @@ bloody-docs show bloody-docs bloody_docs.parser.parse --json
 | Symbol | `package`, `symbol`, `documentation`, `parameters`, `services`, `failures` |
 
 `show` extracts names from the signature. Match them to `documentation.tags` by `subject` for the author’s explanation. An empty search returns `[]` in `results`.
+
+## Publish a docs command
+
+From a library root, run:
+
+```sh
+bloody-docs build --format cli --no-watch
+```
+
+Ship `dist/NAME` and `dist/NAME.docs.json` together. `NAME` comes from `package.blood`. Use `-o DIR` to choose another directory. Build once per target platform.
+
+Readers put the directory on `PATH` and run `NAME guide`, `NAME guide list`, `NAME guide TOPIC`, `NAME map [PREFIX]`, `NAME show SYMBOL` or `NAME search TEXT`. Each accepts `--json`. Neither Blood nor a separate Bloody Docs installation is required.
+
+This creates a separate executable. If your application already uses that command name, publish a bundle instead.
 
 ## Publish a bundle
 
@@ -83,6 +99,7 @@ bloody-docs build --format json --no-watch
 | `html` | `index.html` | Searchable reference from source or saved Markdown |
 | `json` | `api.json` | Public symbols and parsed comments |
 | `bundle` | `docs.json` | Versioned API and guides for offline queries |
+| `cli` | `dist/` | Native reader and matching bundle |
 
 ### Render a guide
 
@@ -148,7 +165,7 @@ Expected: `Greet the reader.`
 Download the standalone module into `catalog`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.2.0/parser.blood -o parser.blood
+curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.3.0/parser.blood -o parser.blood
 ```
 
 Append this test to `lib.blood` and run `blood test`:

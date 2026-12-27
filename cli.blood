@@ -45,7 +45,7 @@ priv fn options(args: Vec<str>) -> Option<Options> {
             }
         if value.is_empty() || value.starts_with("-") { return .None }
         if cmd == "build" && key == "--format" {
-            if value != "md" && value != "html" && value != "json" && value != "bundle" { return .None }
+            if value != "md" && value != "html" && value != "json" && value != "bundle" && value != "cli" { return .None }
             opt.format = value.clone()
         } else if cmd == "build" && key == "--output" { opt.path = value.clone() }
         else if key == "--template" { opt.template = value.clone() }
@@ -56,7 +56,7 @@ priv fn options(args: Vec<str>) -> Option<Options> {
         } else { return .None }
     }
     if opt.path.is_empty() {
-        opt.path = if opt.format == "json" { "api.json" } else if opt.format == "bundle" { "docs.json" } else { "index.${opt.format}" }
+        opt.path = if opt.format == "cli" { "dist" } else if opt.format == "json" { "api.json" } else if opt.format == "bundle" { "docs.json" } else { "index.${opt.format}" }
     }
     if opt.dir.ends_with(".md") && cmd != "serve" && !(cmd == "build" && opt.format == "html") { return .None }
     if !opt.template.is_empty() && !opt.dir.ends_with(".md") { return .None }
@@ -77,7 +77,7 @@ test "CLI defaults, one-shot formats and command-specific options" {
 }
 
 priv fn run_once(opt: Options, mut preview: str) -> u8
-    needs { std.sys.Process, std.sys.Stdio, std.sys.Fs } {
+    needs { std.sys.Env, std.sys.Process, std.sys.Stdio, std.sys.Fs } {
     let mode = if opt.command == "build" { opt.format.clone() } else { opt.command.clone() }
     if opt.dir.ends_with(".md") {
         let md = std.sys.Fs.read_text(opt.dir) ?? { std.sys.Stdio.eprintln("Cannot read ${opt.dir}"); return 1 }
@@ -127,7 +127,7 @@ priv fn snapshot(opt: Options) -> str needs { std.sys.Fs } {
     }
     let stamp = ""
     scan(dir, mut stamp) ?? { return "" }
-    if opt.format == "bundle" {
+    if opt.format == "bundle" || opt.format == "cli" {
         let files = guide_files(dir) ?? { return "" }
         for file in files {
             let path = std.path.join(dir, file)
@@ -152,31 +152,45 @@ priv fn snapshot(opt: Options) -> str needs { std.sys.Fs } {
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         let args = std.os.args()
-        let usage = """
+        if args.len() > 1 && args[0] == "--json" {
+            let command = args[1].clone()
+            if command == "guide" || command == "map" || command == "show" || command == "search" {
+                args[0] = command
+                args[1] = "--json"
+            }
+        }
+        let exe = executable()
+        let name = std.path.file_name(exe) ?? "bloody-docs"
+        let sidecar = "$exe.docs.json"
+        let dedicated = name != "bloody-docs" && (std.sys.Fs.exists(sidecar) ?? false)
+        let usage = if dedicated {
+            "$name guide [TOPIC|list]\n$name map [PREFIX]\n$name show SYMBOL\n$name search TEXT\nAdd --json for structured output."
+        } else { """
         Bloody Docs
-          bloody-docs guide PACKAGE [TOPIC|list] [--json]
-          bloody-docs map PACKAGE [PREFIX] [--json]
+          bloody-docs guide [PACKAGE] [TOPIC|list] [--json]
+          bloody-docs map [PACKAGE] [PREFIX] [--json]
           bloody-docs show [PACKAGE] SYMBOL [--json]
-          bloody-docs search PACKAGE TEXT [--json]
-        PACKAGE is a bundle file or a name (NAME.docs.json or matching docs.json).
+          bloody-docs search [PACKAGE] TEXT [--json]
+        Omit PACKAGE for the installed handbook. Pass a name or a JSON bundle path to read another package.
 
-          bloody-docs build [DIR] [--format md|html|json|bundle] [-o FILE]
+          bloody-docs build [DIR] [--format md|html|json|bundle|cli] [-o FILE]
           bloody-docs lint [DIR]
           bloody-docs serve [DIR] [--port 8080]
         Build, lint and serve: --watch (default) or --no-watch. Stop with Ctrl+C.
-        Default outputs: index.md, index.html, api.json, docs.json.
+        Default outputs: index.md, index.html, api.json, docs.json, dist/.
         For HTML builds and serve, pass a Markdown file instead of DIR.
         Add --template FILE to render a Markdown guide in an HTML layout.
-        """
+        """ }
         if args.is_empty() || args.contains("--help") || args.contains("-h") {
             std.sys.Stdio.eprintln(usage)
             return 0
         }
         if args[0] == "guide" || args[0] == "map" || args[0] == "show" || args[0] == "search" {
-            let status = read_docs(args) ?? { std.sys.Stdio.eprintln("Cannot write output"); return 1 }
+            let status = read_docs(args, sidecar, dedicated) ?? { std.sys.Stdio.eprintln("Cannot write output"); return 1 }
             if status == 2 { std.sys.Stdio.eprintln(usage) }
             return status
         }
+        if dedicated { std.sys.Stdio.eprintln(usage); return 2 }
         let .Some(opt) = options(args) else { std.sys.Stdio.eprintln(usage); return 2 }
         if opt.command == "build" {
             let path = std.sys.Fs.resolve(opt.path) ?? opt.path.clone()

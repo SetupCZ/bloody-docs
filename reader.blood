@@ -89,7 +89,7 @@ priv fn lookup(book: Bundle, cmd: str, query: str, json: bool) -> Option<str> {
     .Some(move text)
 }
 
-priv fn read_docs(args: Vec<str>) -> u8
+priv fn read_docs(args: Vec<str>, sidecar: str, dedicated: bool) -> u8
     needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
     let cmd = args[0].clone()
     let json = false
@@ -100,14 +100,31 @@ priv fn read_docs(args: Vec<str>) -> u8
         else if arg.is_empty() || arg.starts_with("-") { return 2 }
         else { parts.push(move arg) }
     }
-    if parts.is_empty() || parts.len() > 2 || (cmd == "search" && parts.len() != 2) { return 2 }
+    let required = cmd == "search" || cmd == "show"
+    if parts.len() > 2 || (required && parts.is_empty()) || (dedicated && parts.len() > 1) { return 2 }
+    let first = parts.get_cloned(0) ?? ""
     let implicit = cmd == "show" && parts.len() == 1
-    let query = if implicit { parts[0].clone() } else { parts.get_cloned(1) ?? "" }
-    let source = if implicit { query.split(".")[0].clone() } else { parts[0].clone() }
+    let source = if implicit { first.split(".")[0].clone() } else { first.clone() }
     let explicit = !implicit && source.ends_with(".json")
-    let path = if explicit { source.clone() } else { "$source.docs.json" }
-    if !explicit && !(std.sys.Fs.exists(path) ?? false) { path = "docs.json" }
+    let named = "$source.docs.json"
+    let self_name = source == "bloody-docs" || source == "bloody_docs"
+    let local = dedicated || parts.is_empty() || (cmd == "search" && parts.len() == 1)
+    if !local && parts.len() == 1 && !explicit {
+        local = match cmd {
+            "show" => self_name && (std.sys.Fs.exists(sidecar) ?? false),
+            "map" => source.starts_with("bloody_docs."),
+            _ => source == "list" || source.contains("/") || (!self_name &&
+                !(std.sys.Fs.exists(named) ?? false) && !matches_default_bundle(source)),
+        }
+    }
+    let query = if local || implicit { first } else { parts.get_cloned(1) ?? "" }
+    let path = if local { sidecar.clone() }
+        else if explicit { source.clone() }
+        else if std.sys.Fs.exists(named) ?? false { named }
+        else if self_name && (std.sys.Fs.exists(sidecar) ?? false) { sidecar.clone() }
+        else { "docs.json" }
     let raw = std.sys.Fs.read_text(path) ?? {
+        if local { std.sys.Stdio.eprintln("Missing documentation: $path. Keep the bundle beside the executable."); return 1 }
         std.sys.Stdio.eprintln("Cannot read $path for '$source'. Pass a bundle file or run bloody-docs build --format bundle --no-watch.")
         return 1
     }
@@ -119,16 +136,28 @@ priv fn read_docs(args: Vec<str>) -> u8
         std.sys.Stdio.eprintln("Unsupported bundle schema ${book.schema}")
         return 1
     }
-    if !explicit && !implicit && source.replace("-", "_") != book.package.name {
+    if dedicated && (std.path.file_name(sidecar) ?? "") != "${book.package.name}.docs.json" {
+        std.sys.Stdio.eprintln("Wrong bundle: $path describes ${book.package.name}.")
+        return 1
+    }
+    if !local && !explicit && !implicit && source.replace("-", "_") != book.package.name {
         std.sys.Stdio.eprintln("$path describes ${book.package.name}, not $source")
         return 1
     }
     let .Some(text) = lookup(book, cmd, query, json) else {
-        std.sys.Stdio.eprintln("No '$query' in $path. Try bloody-docs guide $path list or bloody-docs map $path.")
+        let hint = if cmd == "guide" { "guide list" } else { "map" }
+        if dedicated { std.sys.Stdio.eprintln("No '$query' in $path. Try ${book.package.name} $hint.") }
+        else { std.sys.Stdio.eprintln("No '$query' in $path. Try bloody-docs guide $path list or bloody-docs map $path.") }
         return 1
     }
     std.sys.Stdio.write_out("$text\n")?
     0
+}
+
+priv fn matches_default_bundle(name: str) -> bool needs { std.sys.Fs } {
+    let raw = std.sys.Fs.read_text("docs.json") ?? { return false }
+    let book = std.json.decode<Bundle>(raw) ?? { return false }
+    book.package.name == name.replace("-", "_")
 }
 
 test "reader finds untagged descriptions and extracts the declared contract" {

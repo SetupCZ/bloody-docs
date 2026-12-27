@@ -13,12 +13,12 @@ curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh
 
 ## Read a library offline
 
-Try it on this handbook. No Blood compiler required.
+The installer includes this handbook. Try it without the Blood compiler:
 
 ```sh
-curl -fsSLO https://setupcz.github.io/bloody-docs/bloody-docs.docs.json
-bloody-docs guide bloody-docs list
-bloody-docs guide bloody-docs api/build
+bloody-docs guide
+bloody-docs guide api/build
+bloody-docs show bloody_docs.parser.parse --json
 ```
 
 Add `--json` to any reader command for structured output.
@@ -45,6 +45,19 @@ pub fn seconds(minutes: u64) -> u64 {
 }
 ```
 
+### Give your library its own docs command
+
+Run `bloody-docs build --format cli --no-watch` in a library. For a package named `meter`, ship `dist/meter` and `dist/meter.docs.json` together. With that directory on `PATH`, readers can run:
+
+```sh
+meter guide
+meter map
+meter show meter.sample --json
+meter search "invalid reading"
+```
+
+The executable targets the build machine’s OS and architecture. For a portable file, publish a bundle instead.
+
 ### Publish a bundle
 
 ```sh
@@ -65,7 +78,7 @@ Example output for [Meter](examples/meter/lib.blood), a sample Blood library tha
 <details>
 <summary>Install options and development</summary>
 
-- Rerun the installer to update. Remove `~/.local/bin/bloody-docs` to uninstall.
+- Rerun the installer to update. Remove `bloody-docs` and `bloody-docs.docs.json` from `~/.local/bin` to uninstall.
 - Set `BLOODY_DOCS_BIN_DIR` to change the destination. Add it to your shell’s `PATH`.
 - From a checkout: `sh install.sh --local` builds from source. Run `blood test` to test.
 - `sh docs/build.sh` builds the handbook at `docs/site/index.html`. See [Architecture](ARCHITECTURE.md).

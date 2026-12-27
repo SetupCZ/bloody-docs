@@ -7,6 +7,7 @@ blood build -o bloody-docs
 ./bloody-docs lint --no-watch examples/meter
 mkdir -p docs/site
 ./bloody-docs build --format bundle --no-watch -o docs/site/bloody-docs.docs.json
+cp docs/site/bloody-docs.docs.json ./bloody-docs.docs.json
 ./bloody-docs build examples/meter --format bundle --no-watch -o docs/site/meter.docs.json
 cp docs/llms.txt docs/site/
 cp docs/api.md docs/site/api.md
