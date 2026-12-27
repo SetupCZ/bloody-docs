@@ -46,7 +46,7 @@ install_bloody_docs() {
     trap 'exit 1' HUP INT TERM
 
     if [ "${1-}" = --local ]; then
-        [ -f package.blood ] && [ -f main.blood ] && [ -f parser.blood ] ||
+        [ -f package.blood ] && [ -f src/main.blood ] && [ -f src/parser.blood ] ||
             die 'Run --local from the root of the Bloody Docs checkout.'
         blood build -o "$work/bloody-docs"
         "$work/bloody-docs" build --format bundle --no-watch -o "$work/bloody-docs.docs.json"

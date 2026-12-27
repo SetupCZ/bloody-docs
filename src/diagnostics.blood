@@ -55,10 +55,13 @@ test "diagnostics select the right symbol, skip fenced tags and point at duplica
     assert locate("/// ```\n/// @param bad\n/// ```\n/// @param bad\npub fn f() {}", item, bad[0]).starts_with(":4:12:")
 }
 
-priv fn report(dir: str, item: Item, issue: Issue, lint: bool) needs { std.sys.Fs, std.sys.Stdio } {
+priv fn report(dir: str, item: Item, issues: Vec<Issue>, lint: bool) needs { std.sys.Fs, std.sys.Stdio } {
+    if issues.is_empty() { return }
     let path = if dir == "." { item.file.clone() } else { std.path.join(dir, item.file) }
     let source = std.sys.Fs.read_text(path) ?? ""
     let level = if lint { "error" } else { "warning" }
-    let detail = locate(source, item, issue)
-    std.sys.Stdio.eprintln("$path$detail\n  $level in ${item.name}")
+    for issue in issues {
+        let detail = locate(source, item, issue)
+        std.sys.Stdio.eprintln("$path$detail\n  $level in ${item.name}")
+    }
 }

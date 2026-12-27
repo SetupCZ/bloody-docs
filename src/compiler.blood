@@ -1,0 +1,140 @@
+namespace bloody_docs
+
+@derive(std.Json)
+priv struct CheckedPackages { packages: Vec<str> }
+
+@derive(std.Json)
+priv struct Symbol {
+    name: str,
+    visibility: str,
+    kind: str,
+}
+
+@derive(std.Json)
+priv struct Index {
+    sigs: Vec<Symbol>,
+    skipped: u64,
+}
+
+@derive(std.Json)
+priv struct Batch {
+    items: Vec<CompilerItem>,
+}
+
+@derive(std.Json)
+priv struct CompilerItem {
+    name: str,
+    file: str,
+    sig: str,
+    doc: str,
+    member_docs: Vec<Member>,
+    text: str,
+}
+
+@derive(std.Json)
+priv struct Declaration {
+    text: str,
+}
+
+// 0.0.20 marks private fields in the formatted member listing, but omits
+// visibility from member_docs. Never export the formatted listing itself.
+priv fn public_item(raw: CompilerItem) -> Item {
+    let members: Vec<Member> = []
+    for member in raw.member_docs {
+        if !raw.text.contains("\n  priv ${member.name}:") {
+            members.push(member.clone())
+        }
+    }
+    Item {
+        name: raw.name.clone(), file: raw.file.clone(), sig: raw.sig.clone(),
+        doc: raw.doc.clone(), member_docs: move members,
+    }
+}
+
+// A trait's member_docs may omit operations without a doc comment.
+priv fn operations(text: str) -> Vec<str> {
+    let result: Vec<str> = []
+    for line in text.lines() {
+        let trimmed = line.trim()
+        if !trimmed.starts_with("fn ") { continue }
+        let end = std.num.min(trimmed.find("(") ?? trimmed.len(), trimmed.find("<") ?? trimmed.len())
+        if end > 3 && end < trimmed.len() { result.push(trimmed[3..end].trim()) }
+    }
+    result
+}
+
+priv fn compiler(dir: str, move args: Vec<str>) -> str
+    needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let cmd = std.sys.command("blood")
+    cmd.cwd = dir.clone()
+    cmd.args = move args
+    std.sys.Process.run(cmd)?.stdout
+}
+
+priv fn collect_entries(dir: str) -> Option<Vec<Entry>>
+    needs { std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
+    let raw = compiler(dir, ["--json", "map", "--docs", "--limit", "100000"])?
+    let index = std.json.decode<Index>(raw)?
+    if index.skipped > 0 {
+        std.sys.Stdio.eprintln("Incomplete compiler map: ${index.skipped} skipped")
+        return .None
+    }
+    let names: Vec<str> = []
+    let interfaces: Set<str> = Set.new()
+    for sym in index.sigs {
+        if sym.visibility == "pub" && sym.kind != "impl" { names.push(sym.name.clone()) }
+        if sym.kind == "trait" || sym.kind == "service" { let _ = interfaces.insert(sym.name.clone()) }
+    }
+    if names.is_empty() {
+        std.sys.Stdio.eprintln("No public symbols in $dir")
+        return .None
+    }
+    let entries: Vec<Entry> = []
+    let start: u64 = 0
+    while start < names.len() {
+        let end = std.num.min(start + 64, names.len())
+        let args: Vec<str> = ["--json", "show", "--docs"]
+        for i in start..end { args.push(names[i].clone()) }
+        let json = compiler(dir, move args)?
+        // `show` unwraps a single result.
+        let batch = if end == start + 1 {
+            Batch { items: [std.json.decode<CompilerItem>(json)?] }
+        } else {
+            std.json.decode<Batch>(json)?
+        }
+        if batch.items.len() != end - start {
+            std.sys.Stdio.eprintln("Incomplete response from blood show")
+            return .None
+        }
+        for raw_item in batch.items {
+            let item = public_item(raw_item)
+            if interfaces.contains(item.name) {
+                let source = compiler(dir, ["--json", "show", item.name.clone()])?
+                let decl = std.json.decode<Declaration>(source)?
+                let names_in_type = operations(decl.text)
+                for member in item.member_docs { names_in_type.push(member.name.clone()) }
+                for op in names_in_type {
+                    let method = "${item.name}.$op"
+                    if !names.contains(method) { names.push(move method) }
+                }
+            }
+            let documentation = bloody_docs.parser.parse(item.doc)
+            entries.push(Entry { symbol: move item, documentation: move documentation })
+        }
+        start = end
+    }
+    .Some(move entries)
+}
+
+priv fn package_info(dir: str) -> Option<PackageInfo>
+    needs { std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
+    let packages = std.json.decode<CheckedPackages>(compiler(dir, ["--json", "check"])?)?
+    if packages.packages.len() != 1 {
+        std.sys.Stdio.eprintln("Choose one package directory for the bundle.")
+        return .None
+    }
+    let info = std.json.decode<PackageInfo>(compiler(dir, ["--json", "pkg", "info", packages.packages[0].clone()])?)?
+    .Some(move info)
+}

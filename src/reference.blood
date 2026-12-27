@@ -1,5 +1,51 @@
 namespace bloody_docs
 
+priv fn reference_title(name: str) -> str {
+    let title = name.split(".")[0].clone()
+    if title == "bloody_docs" { return "# Bloody Docs\n\n" }
+    "# $title\n\n"
+}
+
+priv fn append_reference(entry: Entry, mut md: str, mut links: Links) {
+    md.push("<a id=\"${entry.symbol.name}\"></a>\n\n")
+    append_item(entry.symbol, entry.documentation, mut md, mut links)
+}
+
+// Only prose links and @see can issue link diagnostics. Reuse the renderer
+// for those entries so fences, tag order and member links behave identically.
+priv fn check_links(entry: Entry, mut links: Links) {
+    let item = entry.symbol
+    if !item.doc.contains("{@link ") && !item.doc.contains("@see") {
+        let linked = for member in item.member_docs {
+            if member.doc.contains("{@link ") { break true }
+        } else { false }
+        if !linked { return }
+    }
+    let scratch = ""
+    append_item(item, entry.documentation, mut scratch, mut links)
+}
+
+priv fn entry_links(entries: Vec<Entry>) -> Links {
+    let links = Links { names: [], warnings: [] }
+    for entry in entries { links.names.push(entry.symbol.name.clone()) }
+    links
+}
+
+test "non-Markdown builds check member links and skip literal code" {
+    let item = Item { name: "meter.Sample", file: "lib.blood", sig: "pub struct Sample",
+        doc: "A sample.", member_docs: [Member { name: "value", ty: .None, doc: "{@link meter.missing}" }] }
+    let links = Links { names: [], warnings: [] }
+    let entry = Entry { symbol: item.clone(), documentation: bloody_docs.parser.parse(item.doc) }
+    check_links(entry, mut links)
+    assert links.warnings.len() == 1 && links.warnings[0].token == "meter.missing"
+    item.doc = "`{@link literal}`\n@example {@link literal}\n@see meter.old - Use {@link meter.new}."
+    let tagged = Entry { symbol: item.clone(), documentation: bloody_docs.parser.parse(item.doc) }
+    links.warnings = []
+    check_links(tagged, mut links)
+    assert links.warnings.len() == 3
+    assert links.warnings[1].token == "meter.new" && links.warnings[2].token == "meter.old"
+}
+
 priv fn symbol_link(name: str, mut links: Links) -> str {
     if links.names.contains(name) { return "[`$name`](#$name)" }
     links.warnings.push(Issue { message: "unresolved reference '$name'; use a fully qualified public symbol", token: name.clone() })
@@ -74,7 +120,7 @@ priv fn effects(sig: str, doc: bloody_docs.parser.Doc, kind: str, title: str, mu
 }
 
 priv fn append_item(item: Item, doc: bloody_docs.parser.Doc, mut md: str, mut links: Links) {
-    md.push("<a id=\"${item.name}\"></a>\n\n## ${item.name}\n\nSource: `${item.file}`\n\n```blood\n${item.sig}\n```\n\n")
+    md.push("## ${item.name}\n\nSource: `${item.file}`\n\n```blood\n${item.sig}\n```\n\n")
     if !doc.summary.is_empty() { md.push("${prose(doc.summary, mut links)}\n\n") }
     section(doc, "deprecated", "Deprecated", mut md, mut links)
     section(doc, "remarks", "Remarks", mut md, mut links)

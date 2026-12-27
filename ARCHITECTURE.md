@@ -8,28 +8,33 @@ neither a store nor a process, so other tools can use it independently.
 
 ## Components and runtime
 
+Source files live in `src/`. The package manifest is `package.blood` at the repository root.
+
 ```text
-package → blood map/show → main.blood → parser.blood → contract.blood
-                                    ↘ Markdown (reference.blood) → HTML (html.blood + markdown.blood)
-                                    ↘ JSON (compiler symbol + parsed doc)
+cli.blood → watch.blood → main.blood → compiler.blood → blood map/show
+                                    ↘ reference.blood → Markdown → HTML
+                                    ↘ JSON entries → bundle → native reader
+cli.blood → resolve.blood → reader.blood → text or JSON
 ```
 
-1. `main.blood` reads public symbols from `map --docs`, excluding `impl`
+1. `compiler.blood` reads public symbols from `map --docs`, excluding `impl`
    records. The map contains abbreviated summaries. `show --docs` returns
    complete comments and members in batches of 64, unwrapping singletons.
    Trait and service declarations supply extra operation names.
 2. `parser.blood` preserves tag order and protects fenced code. `contract.blood`
    scans signature groups, tracking nesting so callback arguments and their
    failure rows stay separate from the enclosing function.
-3. `reference.blood` writes Markdown with symbol anchors, signatures and
-   documented effects. All package modes resolve links against the complete
-   name list for consistent diagnostics. Lint mode skips the output write.
+3. `main.blood` selects the output from one typed target. `reference.blood`
+   writes Markdown with symbol anchors, signatures and documented effects.
+   Lint and structured exports check links with the same renderer, retaining
+   at most one symbol’s Markdown at a time.
    `html.blood` reads this Markdown from memory or a saved `.md` file,
    using level-two headings for symbols and level-three headings for sections.
    With `--template`, `guide.blood` renders section navigation and fills the
    supplied HTML layout. Both paths use `markdown.blood` for escaped prose,
    tables and code. `docs/build.sh` builds this handbook and its examples.
-4. `cli.blood` watches source metadata and runs `build`, `lint` or `serve`.
+4. `cli.blood` parses arguments and checks output paths. `watch.blood` runs
+   author commands and detects source, template and guide changes.
    `diagnostics.blood` matches compiler comments to source lines for caret
    diagnostics. `server.blood` serves the last successful HTML in memory over
    loopback using Blood’s `std.sys.Net` and a revision endpoint for reloads.
@@ -40,13 +45,14 @@ package → blood map/show → main.blood → parser.blood → contract.blood
 ## Offline readers
 
 `bundle.blood` splits the README and public Markdown files into topics outside
-code fences. `main.blood` uses `blood --json check` and `pkg info` to identify
-the package and version, then serializes topics and public entries together.
-`reader.blood` reads one local bundle per query. `show` uses the same Markdown
+code fences. `compiler.blood` uses `blood --json check` and `pkg info` to identify
+the package and version. `main.blood` serializes topics and public entries together.
+`resolve.blood` selects and validates the bundle. `reader.blood` queries it
+without filesystem or process access. `show` uses the same Markdown
 renderer and signature parser as the author commands. Keep the existing JSON
 array export independent of the versioned bundle format.
 
-`--format cli` copies the native executable and writes a sibling `NAME.docs.json`
+For `--format cli`, `distribution.blood` copies the executable and writes `NAME.docs.json`
 using the package name. A named reader resolves the bundle beside its executable,
 independently of the working directory. The standard installer uses the same
 layout for `bloody-docs` and its own handbook. Explicit bundle queries on the

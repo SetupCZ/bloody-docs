@@ -1,0 +1,27 @@
+namespace bloody_docs
+
+priv fn executable() -> str needs { std.sys.Env, std.sys.Fs } {
+    let .Some(bytes) = std.os.argv0_bytes() else { return "bloody-docs" }
+    let path = bytes.to_str() ?? "bloody-docs"
+    if path.contains("/") { return path }
+    std.sys.which(path, .BinaryOnly) ?? path
+}
+
+priv fn publish_reader(dir: str, book: Bundle) -> u8
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let name = book.package.name.clone()
+    let path = std.path.join(dir, name)
+    let source = std.sys.Fs.resolve(executable())?
+    std.sys.Fs.make_dir_all(dir)?
+    if std.sys.Fs.exists(path)? {
+        if !std.bytes.eq(std.sys.Fs.read(source)?, std.sys.Fs.read(path)?) {
+            std.sys.Stdio.eprintln("Refusing to replace $path. Choose another output directory with -o DIR.")
+            return 1
+        }
+    } else {
+        let _ = std.sys.Fs.copy_file_with(source, path, std.sys.CopyOptions { overwrite: .FailIfExists })?
+    }
+    std.sys.Fs.write_atomic("$path.docs.json", std.bytes.of_str(std.json.encode(book)))?
+    std.sys.Stdio.write_out("Wrote $path and $path.docs.json\n")?
+    0
+}

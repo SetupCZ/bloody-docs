@@ -1,11 +1,15 @@
 namespace bloody_docs
 
+@derive(std.Eq, Copy)
+priv enum Target { Markdown, Html, Json, Bundle, Cli, Lint, Serve }
+
+priv fn bundled(target: Target) -> bool { target == .Bundle || target == .Cli }
+
 priv struct Options {
-    command: str,
+    target: Target,
     dir: str = ".",
     path: str = "",
     template: str = "",
-    format: str = "md",
     watch: bool = true,
     port: u16 = 8080,
 }
@@ -13,8 +17,13 @@ priv struct Options {
 priv fn options(args: Vec<str>) -> Option<Options> {
     if args.is_empty() { return .None }
     let cmd = args[0].clone()
-    if cmd != "build" && cmd != "lint" && cmd != "serve" { return .None }
-    let opt = Options { command: cmd.clone() }
+    let target = match cmd {
+        "build" => Target.Markdown,
+        "lint" => Target.Lint,
+        "serve" => Target.Serve,
+        _ => { return .None },
+    }
+    let opt = Options { target }
     let positional = false
     let seen: Vec<str> = []
     let i: u64 = 1
@@ -45,8 +54,11 @@ priv fn options(args: Vec<str>) -> Option<Options> {
             }
         if value.is_empty() || value.starts_with("-") { return .None }
         if cmd == "build" && key == "--format" {
-            if value != "md" && value != "html" && value != "json" && value != "bundle" && value != "cli" { return .None }
-            opt.format = value.clone()
+            opt.target = match value {
+                "md" => .Markdown, "html" => .Html, "json" => .Json,
+                "bundle" => .Bundle, "cli" => .Cli,
+                _ => { return .None },
+            }
         } else if cmd == "build" && key == "--output" { opt.path = value.clone() }
         else if key == "--template" { opt.template = value.clone() }
         else if cmd == "serve" && key == "--port" {
@@ -56,9 +68,12 @@ priv fn options(args: Vec<str>) -> Option<Options> {
         } else { return .None }
     }
     if opt.path.is_empty() {
-        opt.path = if opt.format == "cli" { "dist" } else if opt.format == "json" { "api.json" } else if opt.format == "bundle" { "docs.json" } else { "index.${opt.format}" }
+        opt.path = match opt.target {
+            .Markdown => "index.md", .Html => "index.html", .Json => "api.json",
+            .Bundle => "docs.json", .Cli => "dist", .Lint => "", .Serve => "",
+        }
     }
-    if opt.dir.ends_with(".md") && cmd != "serve" && !(cmd == "build" && opt.format == "html") { return .None }
+    if opt.dir.ends_with(".md") && opt.target != .Serve && opt.target != .Html { return .None }
     if !opt.template.is_empty() && !opt.dir.ends_with(".md") { return .None }
     .Some(move opt)
 }
@@ -76,68 +91,6 @@ test "CLI defaults, one-shot formats and command-specific options" {
     assert options(["build", "--watch", "--no-watch"]).is_none()
 }
 
-priv fn run_once(opt: Options, mut preview: str) -> u8
-    needs { std.sys.Env, std.sys.Process, std.sys.Stdio, std.sys.Fs } {
-    let mode = if opt.command == "build" { opt.format.clone() } else { opt.command.clone() }
-    if opt.dir.ends_with(".md") {
-        let md = std.sys.Fs.read_text(opt.dir) ?? { std.sys.Stdio.eprintln("Cannot read ${opt.dir}"); return 1 }
-        let html = if opt.template.is_empty() { render_reference(md) } else {
-            let layout = std.sys.Fs.read_text(opt.template) ?? { std.sys.Stdio.eprintln("Cannot read ${opt.template}"); return 1 }
-            if !layout.contains("{{body}}") { std.sys.Stdio.eprintln("Template needs {{body}}"); return 1 }
-            render_guide(md, layout)
-        }
-        if html.is_empty() { std.sys.Stdio.eprintln("Expected ## symbol headings in ${opt.dir}"); return 1 }
-        if mode == "serve" { preview = move html; return 0 }
-        std.sys.write_text(opt.path, html) ?? { std.sys.Stdio.eprintln("Cannot write ${opt.path}"); return 1 }
-        std.sys.Stdio.eprintln("Wrote ${opt.path}")
-        return 0
-    }
-    try { generate(opt.dir, opt.path, mode, mut preview)? } catch {
-        std.sys.Nonzero { output } => {
-            std.sys.Stdio.eprintln("blood failed: ${output.stderr}${output.stdout}")
-            1
-        },
-        std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("I/O error: $path"); 1 },
-        std.Malformed { .. } => { std.sys.Stdio.eprintln("Guide files must be UTF-8"); 1 },
-        std.json.Bad { .. } => { std.sys.Stdio.eprintln("Unexpected JSON from blood map or show"); 1 },
-    }
-}
-
-// Include paths as well as file metadata so renames and deletions trigger a run.
-priv fn scan(dir: str, mut stamp: str) needs { std.sys.Fs } fails { std.sys.IoError } {
-    for file in std.sys.Fs.list(dir)? {
-        if file.name.starts_with(".") { continue }
-        let path = std.path.join(dir, file.name)
-        if file.kind == .Dir {
-            if std.sys.Fs.exists(std.path.join(path, "package.blood"))? { continue }
-            scan(path, mut stamp)?
-        } else if file.kind == .File && (file.name.ends_with(".blood") || file.name == "package.lock") {
-            stamp.push("$path:${std.sys.Fs.stat(path)?}\n")
-        }
-    }
-}
-
-priv fn snapshot(opt: Options) -> str needs { std.sys.Fs } {
-    let dir = opt.dir.clone()
-    if dir.ends_with(".md") {
-        let source = std.sys.Fs.read_text(dir) ?? ""
-        if opt.template.is_empty() { return source }
-        let layout = std.sys.Fs.read_text(opt.template) ?? ""
-        return "${source.len()}:$source$layout"
-    }
-    let stamp = ""
-    scan(dir, mut stamp) ?? { return "" }
-    if opt.format == "bundle" || opt.format == "cli" {
-        let files = guide_files(dir) ?? { return "" }
-        for file in files {
-            let path = std.path.join(dir, file)
-            let text = std.sys.Fs.read_text(path) ?? ""
-            stamp.push("$file:${text.len()}:$text")
-        }
-    }
-    stamp
-}
-
 /// Read published docs or build, lint and preview a Blood package.
 /// @returns `0` on success, `1` for lint or processing errors, `2` for invalid arguments.
 /// @remarks Use `--no-watch` for a single build or lint pass. The preview
@@ -152,13 +105,6 @@ priv fn snapshot(opt: Options) -> str needs { std.sys.Fs } {
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         let args = std.os.args()
-        if args.len() > 1 && args[0] == "--json" {
-            let command = args[1].clone()
-            if command == "guide" || command == "map" || command == "show" || command == "search" {
-                args[0] = command
-                args[1] = "--json"
-            }
-        }
         let exe = executable()
         let name = std.path.file_name(exe) ?? "bloody-docs"
         let sidecar = "$exe.docs.json"
@@ -185,17 +131,19 @@ pub fn main() -> u8 {
             std.sys.Stdio.eprintln(usage)
             return 0
         }
-        if args[0] == "guide" || args[0] == "map" || args[0] == "show" || args[0] == "search" {
-            let status = read_docs(args, sidecar, dedicated) ?? { std.sys.Stdio.eprintln("Cannot write output"); return 1 }
+        let index: u64 = if args[0] == "--json" && args.len() > 1 { 1 } else { 0 }
+        let cmd = args[index].clone()
+        if cmd == "guide" || cmd == "map" || cmd == "show" || cmd == "search" {
+            let status = read_docs(args, index, sidecar, dedicated) ?? { std.sys.Stdio.eprintln("Cannot write output"); return 1 }
             if status == 2 { std.sys.Stdio.eprintln(usage) }
             return status
         }
         if dedicated { std.sys.Stdio.eprintln(usage); return 2 }
         let .Some(opt) = options(args) else { std.sys.Stdio.eprintln(usage); return 2 }
-        if opt.command == "build" {
+        if !opt.path.is_empty() {
             let path = std.sys.Fs.resolve(opt.path) ?? opt.path.clone()
             let input = std.sys.Fs.resolve(opt.dir) ?? opt.dir.clone()
-            if opt.format == "bundle" && path.ends_with(".md") {
+            if opt.target == .Bundle && path.ends_with(".md") {
                 std.sys.Stdio.eprintln("Choose a JSON file for the bundle.")
                 return 2
             }
@@ -205,26 +153,6 @@ pub fn main() -> u8 {
                 return 2
             }
         }
-        let preview = ""
-        let stamp = if opt.watch { snapshot(opt) } else { "" }
-        let status = run_once(opt, mut preview)
-        if opt.command == "serve" {
-            if status != 0 && !opt.watch { return status }
-            return serve(opt, mut preview, mut stamp) ?? {
-                std.sys.Stdio.eprintln("Cannot serve on 127.0.0.1:${opt.port}. Try another --port.")
-                return 1
-            }
-        }
-        if !opt.watch { return status }
-        std.sys.Stdio.eprintln("Watching ${opt.dir} (Ctrl+C to stop)")
-        while opt.watch {
-            std.time.sleep(std.time.millis(400))
-            let current = snapshot(opt)
-            if current != stamp {
-                stamp = move current
-                let _ = run_once(opt, mut preview)
-            }
-        }
-        status
+        run_author(opt)
     }
 }

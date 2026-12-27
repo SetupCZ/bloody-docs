@@ -58,14 +58,10 @@ priv fn serve(opt: Options, mut preview: str, mut stamp: str) -> u8
     let timer = std.time.Timer.start()
     while true {
         if opt.watch && timer.elapsed_ms() >= 400 {
-            let current = snapshot(opt)
-            if stamp != current {
-                stamp = move current
-                if run_once(opt, mut preview) == 0 {
-                    version += 1
-                    preview = live_page(preview, version)
-                    std.sys.Stdio.eprintln("Rebuilt ${opt.dir}")
-                }
+            if changed(opt, mut stamp) && run_once(opt, mut preview) == 0 {
+                version += 1
+                preview = live_page(preview, version)
+                std.sys.Stdio.eprintln("Rebuilt ${opt.dir}")
             }
             timer = std.time.Timer.start()
         }

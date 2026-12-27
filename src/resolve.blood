@@ -1,0 +1,121 @@
+namespace bloody_docs
+
+priv struct Resolved { book: Bundle, path: str, query: str }
+
+// A bare guide argument can name a package or a handbook topic. Probe
+// docs.json only after named files, and reuse it when the package matches.
+priv fn default_bundle(name: str) -> Option<Bundle> needs { std.sys.Fs } {
+    let raw = std.sys.Fs.read_text("docs.json") ?? { return .None }
+    let book = std.json.decode<Bundle>(raw) ?? { return .None }
+    if book.package.name != name.replace("-", "_") { return .None }
+    .Some(move book)
+}
+
+priv fn load_bundle(path: str, source: str, local: bool) -> Option<Bundle>
+    needs { std.sys.Fs, std.sys.Stdio } {
+    let raw = std.sys.Fs.read_text(path) ?? {
+        if local { std.sys.Stdio.eprintln("Missing documentation: $path. Keep the bundle beside the executable."); return .None }
+        std.sys.Stdio.eprintln("Cannot read $path for '$source'. Pass a bundle file or run bloody-docs build --format bundle --no-watch.")
+        return .None
+    }
+    let book = std.json.decode<Bundle>(raw) ?? {
+        std.sys.Stdio.eprintln("Invalid bundle: $path. Use --format bundle, not --format json.")
+        return .None
+    }
+    .Some(move book)
+}
+
+priv fn resolve_reader(cmd: str, parts: Vec<str>, sidecar: str, dedicated: bool) -> Option<Resolved>
+    needs { std.sys.Fs, std.sys.Stdio } {
+    let first = parts.get_cloned(0) ?? ""
+    let implicit = cmd == "show" && parts.len() == 1
+    let source = if implicit { first.split(".")[0].clone() } else { first.clone() }
+    let explicit = !implicit && source.ends_with(".json")
+    let named = "$source.docs.json"
+    let self_name = source == "bloody-docs" || source == "bloody_docs"
+    let local = dedicated || parts.is_empty() || (parts.len() == 1 && cmd == "search")
+    let fallback: Option<Bundle> = .None
+    let named_exists = !local && !explicit && (std.sys.Fs.exists(named) ?? false)
+    if !local && !explicit && parts.len() == 1 {
+        if implicit { local = self_name && (std.sys.Fs.exists(sidecar) ?? false) }
+        else if cmd == "map" { local = source.starts_with("bloody_docs.") }
+        else {
+            local = source == "list" || source.contains("/")
+            if !local && !self_name && !named_exists {
+                fallback = default_bundle(source)
+                local = fallback.is_none()
+            }
+        }
+    }
+    let query = if local || implicit { first } else { parts.get_cloned(1) ?? "" }
+    let path = if local { sidecar.clone() }
+        else if explicit { source.clone() }
+        else if named_exists { named }
+        else if self_name && (std.sys.Fs.exists(sidecar) ?? false) { sidecar.clone() }
+        else { "docs.json" }
+    let book = fallback ?? (load_bundle(path, source, local) ?? { return .None })
+    if book.schema != 1 {
+        std.sys.Stdio.eprintln("Unsupported bundle schema ${book.schema}")
+        return .None
+    }
+    if dedicated && (std.path.file_name(sidecar) ?? "") != "${book.package.name}.docs.json" {
+        std.sys.Stdio.eprintln("Wrong bundle: $path describes ${book.package.name}.")
+        return .None
+    }
+    if !local && !explicit && !implicit && source.replace("-", "_") != book.package.name {
+        std.sys.Stdio.eprintln("$path describes ${book.package.name}, not $source")
+        return .None
+    }
+    .Some(Resolved { book: move book, path: move path, query: move query })
+}
+
+priv fn read_docs(args: Vec<str>, index: u64, sidecar: str, dedicated: bool) -> u8
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let json = false
+    let cmd = args[index].clone()
+    let parts: Vec<str> = []
+    for i in 0..args.len() {
+        if i == index { continue }
+        let arg = args[i].clone()
+        if arg == "--json" && !json { json = true }
+        else if arg.is_empty() || arg.starts_with("-") { return 2 }
+        else { parts.push(move arg) }
+    }
+    let required = cmd == "search" || cmd == "show"
+    if parts.len() > 2 || (required && parts.is_empty()) || (dedicated && parts.len() > 1) { return 2 }
+    let .Some(resolved) = resolve_reader(cmd, parts, sidecar, dedicated) else { return 1 }
+    let path = resolved.path
+    let query = resolved.query
+    let .Some(text) = lookup(resolved.book, cmd, query, json) else {
+        let hint = if cmd == "guide" { "guide list" } else { "map" }
+        if dedicated { std.sys.Stdio.eprintln("No '$query' in $path. Try ${resolved.book.package.name} $hint.") }
+        else { std.sys.Stdio.eprintln("No '$query' in $path. Try bloody-docs guide $path list or bloody-docs map $path.") }
+        return 1
+    }
+    std.sys.Stdio.write_out("$text\n")?
+    0
+}
+
+test "reader distinguishes installed topics from working directory packages" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+        let handbook = Bundle { schema: 1, package: PackageInfo { name: "bloody_docs", version: "1" },
+            topics: [], entries: [] }
+        std.sys.write_text("bloody-docs.docs.json", std.json.encode(handbook))?
+        let meter = Bundle { schema: 1, package: PackageInfo { name: "meter", version: "1" },
+            topics: [], entries: [] }
+        std.sys.write_text("docs.json", std.json.encode(meter))?
+        let topic = resolve_reader("guide", ["overview"], "bloody-docs.docs.json", false).get()?
+        assert topic.book.package.name == "bloody_docs"
+        assert topic.query == "overview"
+        let package = resolve_reader("guide", ["meter"], "bloody-docs.docs.json", false).get()?
+        assert package.path == "docs.json" && package.query.is_empty()
+        meter.package.version = "2"
+        std.sys.write_text("meter.docs.json", std.json.encode(meter))?
+        let named = resolve_reader("guide", ["meter"], "bloody-docs.docs.json", false).get()?
+        assert named.book.package.version == "2"
+        let dedicated = resolve_reader("guide", ["overview"], "meter.docs.json", true).get()?
+        assert dedicated.book.package.name == "meter" && dedicated.query == "overview"
+        std.sys.write_text("meter.docs.json", std.json.encode(handbook))?
+        assert resolve_reader("guide", [], "meter.docs.json", true).is_none()
+    }
+}
