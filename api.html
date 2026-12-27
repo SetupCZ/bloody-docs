@@ -1,44 +1,89 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bloody Docs API</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloody Docs · Bloody Docs public API</title>
+<link rel="icon" href="bloody-docs.png">
 <style>
-:root{color-scheme:light dark;--paper:#fcfbf8;--ink:#252831;--dim:#636776;--accent:#a72c47;--rule:#deddd9;--soft:#f3efeb}
-@media(prefers-color-scheme:dark){:root{--paper:#191a20;--ink:#eeeef3;--dim:#adaebb;--accent:#ff97ab;--rule:#393942;--soft:#26262e}}
-*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:0 4%;display:grid;grid-template-columns:230px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
-nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px 0}
-b,h3{color:var(--accent);font-size:12px;letter-spacing:.12em}h3{text-transform:uppercase}
-nav a{display:block;padding:6px 0;font:14px/1.6 monospace;overflow-wrap:anywhere}
-a{color:inherit;text-decoration:none}a:hover,article:target h2{color:var(--accent)}
-article a:not(h2 a){color:var(--accent);text-decoration:underline}
-input{width:100%;margin:12px 0;padding:10px;border:1px solid var(--rule);border-radius:6px;color:inherit;background:var(--soft)}
-[hidden]{display:none!important}.row p{margin:0}
-main{padding:42px 0 15vh}h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.05em;line-height:1.15;margin:0 0 10px}
-small{color:var(--dim)}article{border-top:1px solid var(--rule);padding:36px 0;margin-top:30px}
-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
-h2{font:600 23px/1.4 monospace;margin:0;overflow-wrap:anywhere}h3{margin:24px 0 6px}
-p,.row div{white-space:pre-wrap;overflow-wrap:anywhere}p{margin:6px 0}
-.row{display:grid;grid-template-columns:minmax(135px,28%) 1fr;gap:14px;border-bottom:1px solid var(--rule);padding:9px 0}
-code{font:14px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
-pre{background:#242635;color:#f5f2e9;border-radius:8px;padding:15px 18px;white-space:pre-wrap;margin:10px 0}
-.sig{background:var(--soft);color:var(--ink);border-left:3px solid var(--accent);margin:18px 0}
-@media(max-width:760px){body{display:block}nav{position:static;padding:24px 0}main{padding-top:0}.row{display:block}}
+:root{color-scheme:light dark;--paper:#fcfaf6;--ink:#27242b;--muted:#655e62;--red:#9f1938;--line:#ded8ce;--soft:#f3eee6;--code:#211d26;--light:#fff6e8}
+@media(prefers-color-scheme:dark){:root{--paper:#19181d;--ink:#efebe6;--muted:#beb6b6;--red:#ff829b;--line:#3e393e;--soft:#2b272e;--code:#100f14}}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 4vw;max-width:1230px;display:grid;grid-template-columns:252px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:36px 0 42px;font-size:14px;line-height:1.45}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 0}
+nav a:hover,nav a[aria-current]{color:var(--red);text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:750;color:var(--ink);letter-spacing:-.6px}
+nav ul{margin:0;list-style:none;padding:0}nav>ul>li>a{font-weight:650;color:var(--ink);margin-top:15px}
+main{padding:48px 0 16vh;min-width:0}header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header img{width:24%;max-width:172px}small{color:var(--red);font-weight:700;letter-spacing:.1em}
+h1,h2,h3{line-height:1.17;text-wrap:balance;scroll-margin-top:20px}
+h1{font:600 clamp(38px,5vw,68px)/1.01 Georgia,serif;letter-spacing:-.05em;max-width:13ch;margin:12px 0}
+h2{border-top:1px solid var(--line);margin:52px 0 16px;padding-top:30px;font-size:32px;letter-spacing:-.035em}
+h3{margin:34px 0 10px;font-size:21px;letter-spacing:-.02em}
+p{margin:12px 0;max-width:76ch}a{color:var(--red);text-underline-offset:3px}
+.refs{display:flex;flex-wrap:wrap;gap:8px 26px;margin:18px 0 0;font-weight:600}
+code{font: .89em/1.58 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+:not(pre)>code{background:var(--soft);border-radius:4px;padding:.12em .25em}
+pre{background:var(--code);color:var(--light);padding:20px;border-radius:9px;white-space:pre-wrap;position:relative;margin:16px 0 22px}
+pre:has(button){padding-top:40px}
+button{position:absolute;right:9px;top:8px;font:500 12px system-ui;color:#eee3e7;background:#38313b;border:1px solid #60545e;border-radius:5px;padding:4px 10px;cursor:pointer}
+button:hover{background:#803149}
+table{display:block;overflow:auto;border-collapse:collapse;font-size:15px;margin:20px 0}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line);min-width:110px}
+th{background:var(--soft)}td:first-child{min-width:185px}
+@media(max-width:850px){body{display:block}main{padding-top:20px}nav{position:static;padding:16px 0;border-bottom:1px solid var(--line)}nav>ul{display:flex;gap:5px 16px;flex-wrap:wrap}nav ul ul{display:none}nav>ul>li>a{margin-top:0;font-size:13px}header img{display:none}h2{font-size:27px;margin-top:30px}pre{padding:14px;font-size:14px}}
+@media print{body{display:block}nav,button,.refs{display:none}pre{border:1px solid #aaa;color:black;background:white;break-inside:avoid}}
 </style>
-<nav aria-label="Public symbols"><b>Bloody Docs</b><input type="search" aria-label="Search API" placeholder="Search API…"><a href='#bloody_docs.main'>bloody_docs.main</a><a href='#bloody_docs.parser.Doc'>bloody_docs.parser.Doc</a><a href='#bloody_docs.parser.Tag'>bloody_docs.parser.Tag</a><a href='#bloody_docs.parser.parse'>bloody_docs.parser.parse</a></nav>
-<main><h1>Bloody Docs</h1><small>API reference · 4 public symbols</small>
-<article id='bloody_docs.main'><header><h2><a href='#bloody_docs.main'>bloody_docs.main</a></h2><small>cli.blood</small></header><pre class='sig'><code>pub fn main() -&gt; u8
-</code></pre><p>Build, lint or preview a Blood package. Each command watches for edits by default.</p><h3>Remarks</h3><p>Use <code>--no-watch</code> for a single build or lint pass. The preview server keeps serving the last successful page when a rebuild fails.</p><h3>Returns</h3><p><code>0</code> on success, <code>1</code> for lint or processing errors, <code>2</code> for invalid arguments.</p><h3>Examples</h3><pre class='sh'><code>bloody-docs build --no-watch
-bloody-docs lint --no-watch
-bloody-docs serve --port 8080
-</code></pre><h3>See also</h3><p><a href='#bloody_docs.parser.parse'><code>bloody_docs.parser.parse</code></a> Parse one comment directly in Blood.</p></article>
-<article id='bloody_docs.parser.Doc'><header><h2><a href='#bloody_docs.parser.Doc'>bloody_docs.parser.Doc</a></h2><small>parser.blood</small></header><pre class='sig'><code>pub struct Doc
-</code></pre><p>A comment split into prose and an ordered list of documentation tags.</p><h3>Remarks</h3><p>An empty comment produces an empty summary and no tags.</p><h3>Members</h3><div class='row'><code>summary: str</code><div><p>All prose before the first recognized tag, with outer whitespace removed.</p></div></div><div class='row'><code>tags: std.Vec&lt;Tag&gt;</code><div><p>Tags in source order, including repeated examples and references.</p></div></div><h3>See also</h3><p><a href='#bloody_docs.parser.parse'><code>bloody_docs.parser.parse</code></a> Parse a comment from compiler metadata.</p><h3>Since</h3><p>0.1.0</p></article>
-<article id='bloody_docs.parser.Tag'><header><h2><a href='#bloody_docs.parser.Tag'>bloody_docs.parser.Tag</a></h2><small>parser.blood</small></header><pre class='sig'><code>pub struct Tag
-</code></pre><p>One documentation tag, including any continuation lines.</p><h3>Remarks</h3><p>A parameter tag such as <code>@param limit - Maximum rows.</code> has kind <code>param</code>, subject <code>limit</code>, and text <code>Maximum rows.</code>.</p><h3>Members</h3><div class='row'><code>kind: str</code><div><p>Tag name without the leading <code>@</code>. Both return spellings become <code>returns</code>.</p></div></div><div class='row'><code>subject: str</code><div><p>Name after <code>@param</code>, <code>@typeParam</code>, <code>@needs</code>, <code>@fails</code> or <code>@see</code>. Empty otherwise.</p></div></div><div class='row'><code>text: str</code><div><p>Remaining text, with the optional separator after the subject removed.</p></div></div><h3>See also</h3><p><a href='#bloody_docs.parser.Doc'><code>bloody_docs.parser.Doc</code></a> The enclosing comment.</p><h3>Since</h3><p>0.1.0</p></article>
-<article id='bloody_docs.parser.parse'><header><h2><a href='#bloody_docs.parser.parse'>bloody_docs.parser.parse</a></h2><small>parser.blood</small></header><pre class='sig'><code>pub fn parse(raw: str) -&gt; Doc
-</code></pre><p>Split one compiler comment into a summary and tags.</p><h3>Remarks</h3><p>A recognized tag starts a block at the beginning of a trimmed line. Unknown tags stay in the current block. Triple-backtick fences protect lines that would otherwise start a tag. Parsing requires no package or I/O.</p><h3>Parameters</h3><div class='row'><code>raw</code><div><p>The compiler&#39;s <code>doc</code> string, without <code>///</code> prefixes.</p></div></div><h3>Returns</h3><p>A <a href='#bloody_docs.parser.Doc'><code>bloody_docs.parser.Doc</code></a> with tags in source order.</p><h3>Examples</h3><pre class='blood'><code>let doc = bloody_docs.parser.parse(&quot;Read a page.\n@param index - Zero-based page number.&quot;)
-assert doc.summary == &quot;Read a page.&quot;
-assert doc.tags[0].subject == &quot;index&quot;
-</code></pre><h3>See also</h3><p><a href='#bloody_docs.parser.Tag'><code>bloody_docs.parser.Tag</code></a> How to interpret a tag&#39;s fields.</p><h3>Since</h3><p>0.1.0</p></article>
+</head>
+<body>
+<nav aria-label="Contents">
+<a href="index.html" class="brand"><img src="bloody-docs.png" alt="" width="42" height="42">Bloody Docs</a>
+<ul><li><a id='toc-try-it-on-a-package' href='#try-it-on-a-package'>Try it on a package</a></li><li><a id='toc-build' href='#build'>build</a><ul><li><a id='toc-render-a-guide' href='#render-a-guide'>Render a guide</a></li></ul></li><li><a id='toc-lint' href='#lint'>lint</a></li><li><a id='toc-serve' href='#serve'>serve</a></li><li><a id='toc-automate-the-cli' href='#automate-the-cli'>Automate the CLI</a></li><li><a id='toc-read-the-json' href='#read-the-json'>Read the JSON</a></li><li><a id='toc-parse-one-comment-in-blood' href='#parse-one-comment-in-blood'>Parse one comment in Blood</a></li></ul>
+</nav>
+<main id="top">
+<header>
+<div><small>Bloody Docs 0.1.1 · Blood 0.0.20</small>
+<h1>Bloody Docs public API</h1></div>
+<img src="bloody-docs.png" alt="">
+</header>
+<div class="refs"><a href="index.html">Handbook</a><a href="api.html">Public API</a><a href="features.html">Blood feature guide</a><a href="folio.md" download>Sample .md ↓</a><a href="folio.html">HTML preview ↗</a></div>
+<div class="refs"><a href="meter.md" download>Meter Markdown ↓</a><a href="meter.html">Meter API ↗</a><a href="meter.json">Meter JSON ↗</a></div>
+<p>Use the <a href='#build'>CLI</a> to publish a reference, <a href='#read-the-json'>JSON</a> to feed another tool, or the <a href='#parse-one-comment-in-blood'>Blood parser</a> to inspect one comment as a user types.</p><h2 id='try-it-on-a-package'>Try it on a package</h2>
+<p>With <a href='https://github.com/anomalyco/blood#get-started'>Blood</a> and <a href='https://github.com/SetupCZ/bloody-docs#install'>Bloody Docs</a> on your <code>PATH</code>, start in an empty directory:</p><pre class='sh'><code>blood new catalog --lib
+cd catalog
+bloody-docs build --no-watch
+</code></pre><p>Open <code>index.md</code> and find <code>catalog.greet</code>. Put this line immediately above <code>pub fn greet()</code> in <code>lib.blood</code>:</p><pre class='blood'><code>/// Greet the reader.
+</code></pre><p>Run the examples below from <code>catalog</code>. In your own project, run them beside <code>package.blood</code> or pass the package directory after the command.</p><h2 id='build'>build</h2>
+<p>Generate a file for each consumer. These commands run once and replace their output files.</p><pre class='sh'><code>bloody-docs build --no-watch -o reference.md
+bloody-docs build reference.md --format html --no-watch -o reference.html
+bloody-docs build --format json --no-watch
+</code></pre><p>Open <code>reference.html</code> and search for <code>Greet the reader</code>. The HTML includes any edits you made to <code>reference.md</code>. JSON comes from the package.</p><table><tr><th>Option</th><th>What it controls</th></tr><tr><td><code>--format md</code></td><td>Markdown reference, the default. Writes <code>index.md</code>.</td></tr><tr><td><code>--format html</code></td><td>Searchable HTML from a package or saved reference. Writes <code>index.html</code>.</td></tr><tr><td><code>--format json</code></td><td>Public symbols and parsed comments. Writes <code>api.json</code>.</td></tr><tr><td><code>-o FILE</code> or <code>--output FILE</code></td><td>Choose the output path relative to the current directory. Create parent directories first.</td></tr><tr><td><code>--template FILE</code></td><td>Render a Markdown guide with an HTML layout. Also works with <code>serve</code>.</td></tr></table><h3 id='render-a-guide'>Render a guide</h3>
+<p>For prose such as a tutorial, save this layout as <code>layout.html</code>:</p><pre class='text'><code>&lt;!doctype html&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;title&gt;{{title}}&lt;/title&gt;
+&lt;nav&gt;{{toc}}&lt;/nav&gt;
+&lt;main&gt;&lt;h1&gt;{{title}}&lt;/h1&gt;{{body}}&lt;/main&gt;
+{{syntax}}
+</code></pre><pre class='sh'><code>printf &#39;# Catalog\n\n## Greeting\n\nCall `catalog.greet()`.\n&#39; &gt; guide.md
+bloody-docs build guide.md --format html --template layout.html --no-watch
+</code></pre><p>Open <code>index.html</code>. <code>{{body}}</code> is required. The other placeholders insert the <code>#</code> title, navigation for <code>##</code> and <code>###</code> headings, and syntax highlighting. Rendering saved Markdown works without Blood installed.</p><h2 id='lint'>lint</h2>
+<pre class='sh'><code>bloody-docs lint --no-watch
+</code></pre><p>Expect <code>Checked 1 symbols: 0 errors</code> for the starter library. To try a failure, add <code>/// @param name - Reader name.</code> below the greeting comment. Run lint again. It points to <code>name</code> because <code>greet()</code> takes no arguments. Remove that line before continuing.</p><p>Use lint as your CI gate. A build can still produce output with documentation warnings. Lint checks supplied tags and links; undocumented symbols are allowed.</p><h2 id='serve'>serve</h2>
+<pre class='sh'><code>bloody-docs serve --port 8080
+</code></pre><p>Open <a href='http://127.0.0.1:8080/'>127.0.0.1:8080</a>. Edit the greeting and save. The browser reloads after a successful rebuild. If an edit fails, the last working page stays available. Press Ctrl+C to stop.</p><p>To preview a saved reference, run <code>bloody-docs serve reference.md</code>. For the guide above, run <code>bloody-docs serve guide.md --template layout.html</code>.</p><h2 id='automate-the-cli'>Automate the CLI</h2>
+<p>All commands watch by default. <code>--no-watch</code> makes <code>build</code> and <code>lint</code> exit after one pass. With <code>serve</code> it keeps the server running with a fixed page.</p><table><tr><th>Exit code</th><th>Meaning</th></tr><tr><td><code>0</code></td><td>Successful build or clean lint pass</td></tr><tr><td><code>1</code></td><td>Lint findings, compiler failure, invalid metadata or file error</td></tr><tr><td><code>2</code></td><td>Invalid arguments or unsafe output path</td></tr></table><p>Read diagnostics from stderr and the lint summary from stdout. For structured data, read the JSON file instead of parsing console messages.</p><h2 id='read-the-json'>Read the JSON</h2>
+<p>Run this with <a href='https://jqlang.org/'>jq</a> on the <code>api.json</code> from <code>build</code>:</p><pre class='sh'><code>jq -r &#39;.[] | select(.symbol.name == &quot;catalog.greet&quot;) | .documentation.summary&#39; api.json
+</code></pre><p>Expected output: <code>Greet the reader.</code></p><p>The root is an array. Look up entries by <code>symbol.name</code>, not by position.</p><table><tr><th>Field</th><th>Value</th></tr><tr><td><code>symbol.name</code></td><td>Fully qualified name, such as <code>catalog.greet</code></td></tr><tr><td><code>symbol.file</code></td><td>Compiler-reported source path</td></tr><tr><td><code>symbol.sig</code></td><td>Signature with declared services and failures</td></tr><tr><td><code>symbol.doc</code></td><td>Comment text without <code>///</code> prefixes</td></tr><tr><td><code>symbol.member_docs</code></td><td>Array of <code>{name, ty, doc}</code> records. <code>ty</code> can be <code>null</code>.</td></tr><tr><td><code>documentation.summary</code></td><td>Prose before the first recognized tag</td></tr><tr><td><code>documentation.tags</code></td><td>Ordered array of <code>{kind, subject, text}</code> records</td></tr></table><p>Use <code>symbol.sig</code> to see which failures a function declares. Use tags with <code>kind</code> equal to <code>fails</code> to explain when they occur. An absent tag doesn&#39;t mean a call can&#39;t fail.</p><h2 id='parse-one-comment-in-blood'>Parse one comment in Blood</h2>
+<p>For an editor preview, pass the comment text directly to <code>bloody_docs.parser.parse(raw: str) -&gt; Doc</code>. The parser needs no filesystem, network or compiler services. The CLI installer supplies the executable. To use the parser in Blood, copy the standalone module into the starter library:</p><pre class='sh'><code>curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.1.1/parser.blood -o parser.blood
+</code></pre><p>Append this test to <code>lib.blood</code> and run <code>blood test</code>:</p><pre class='blood'><code>test &quot;read a parameter&quot; {
+    let doc = bloody_docs.parser.parse(&quot;Find a book.\n@param phrase - Literal substring.&quot;)
+    assert doc.summary == &quot;Find a book.&quot;
+    assert doc.tags[0].kind == &quot;param&quot;
+    assert doc.tags[0].subject == &quot;phrase&quot;
+    assert doc.tags[0].text == &quot;Literal substring.&quot;
+}
+</code></pre><p>Pass <code>symbol.doc</code> as <code>raw</code>, without <code>///</code> prefixes. <code>Doc.summary</code> is a string and <code>Doc.tags</code> is a <code>Vec&lt;Tag&gt;</code> in source order. Keep repeated examples and references in that order.</p><table><tr><th>Tag field</th><th>How to read it</th></tr><tr><td><code>kind</code></td><td>Name without <code>@</code>. Both <code>@return</code> and <code>@returns</code> become <code>returns</code>.</td></tr><tr><td><code>subject</code></td><td>Name after <code>@param</code>, <code>@typeParam</code>, <code>@needs</code>, <code>@fails</code> or <code>@see</code>. Otherwise an empty string.</td></tr><tr><td><code>text</code></td><td>Description including continuation lines, with the optional separator after the subject removed.</td></tr></table><p>Empty input produces an empty summary and no tags. Unknown tags stay in the current text. Triple-backtick fences protect lines that look like tags. Use <code>lint</code> when you need to check names against a package.</p>
 </main>
 <style id="bloody-docs-syntax">
 pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:#aab3c3;--tag:#d7adff}
@@ -95,18 +140,24 @@ pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:
 })();
 </script>
 <script>
-const searchBox=document.querySelector('input');
-const entries=Array.from(document.querySelectorAll('article'));
-const anchors=document.querySelectorAll('nav a');
-function filterDocs(){
-  const query=searchBox.value.trim().toLowerCase();
-  entries.forEach((entry,i)=>{
-    const hide=!entry.textContent.toLowerCase().includes(query);
-    entry.hidden=hide; anchors[i].hidden=hide;
-  });
+for(const pre of document.querySelectorAll('pre')){
+  const code=pre.querySelector('code');
+  if(!code || !navigator.clipboard) continue;
+  const button=document.createElement('button');
+  button.textContent='Copy';
+  button.onclick=async()=>{
+    try { await navigator.clipboard.writeText(code.textContent);button.textContent='Copied' }
+    catch { const sel=getSelection();sel.removeAllRanges();sel.selectAllChildren(code);button.textContent='Selected' }
+    setTimeout(()=>button.textContent='Copy',1600);
+  };
+  pre.append(button);
 }
-searchBox.addEventListener('input',filterDocs);
-document.addEventListener('click',event=>{
-  if(event.target.closest('a[href^="#"]')){searchBox.value='';filterDocs()}
-});
-</script></html>
+const links=Array.from(document.querySelectorAll('nav li a'));
+function highlight(){
+  const current=links.filter(a=>document.getElementById(a.hash.slice(1))?.getBoundingClientRect().top<=100).pop();
+  for(const a of links)if(a===current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+}
+addEventListener('scroll',highlight,{passive:true});highlight();
+</script>
+</body>
+</html>
