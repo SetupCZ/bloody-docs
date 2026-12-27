@@ -112,11 +112,8 @@ when you haven't described them yet.
 
 ## Write docs
 
-> [!NOTE]
-> **Waiting on block comments.** Blood 0.0.20 rejects `/** ... */` before
-> Bloody Docs can read it. Block documentation is waiting on the Blood compiler
-> to accept and expose those comments. For now, put `///` on each line,
-> including blank lines between paragraphs.
+Use Blood’s `///` documentation comments. Put `///` on a line by itself
+to separate paragraphs.
 
 Start with a short summary above the declaration. Use the spelling from the
 signature for parameter, service, and error names. Here's the function from

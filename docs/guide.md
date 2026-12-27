@@ -30,9 +30,8 @@ test "read the second title and handle an empty shelf" {
 }
 ```
 
-**Waiting on block comments:** Blood 0.0.20 rejects `/** ... */` before
-Bloody Docs sees the source. Until the compiler supports documentation blocks,
-use `///` on every line, including blank lines between paragraphs.
+Start each documentation line with `///`. To separate paragraphs, use a
+line containing just `///`.
 
 ## Generate Markdown
 

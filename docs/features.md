@@ -37,8 +37,7 @@ pub fn sample() -> u64 needs { Sensor } fails { OutOfRange } {
 
 `Sensor` and `OutOfRange` come from the signature. **One read, no retry,
 inclusive bounds** come from the comment. The function takes no arguments,
-so `@param` would be a mistake. Put `///` on every line; Blood 0.0.20
-rejects `/** ... */` blocks.
+so `@param` would be a mistake.
 
 ### Which tags are worth writing?
 
