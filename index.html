@@ -43,7 +43,7 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 </nav>
 <main id="top">
 <header>
-<div><small>Bloody Docs 0.2.0 · Blood 0.0.20</small>
+<div><small>Bloody Docs 0.3.0 · Blood 0.0.20</small>
 <h1>Write docs in Blood</h1></div>
 <img src="bloody-docs.png" alt="">
 </header>
@@ -52,10 +52,9 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 <pre class='sh'><code>export PATH=&quot;$HOME/.local/bin:$PATH&quot;
 curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh | sh
 </code></pre><p>Keep <code>~/.local/bin</code> on your <code>PATH</code>. Install <a href='https://github.com/anomalyco/blood#get-started'>Blood</a> to document source packages.</p><h2 id='read-the-docs-offline'>Read the docs offline</h2>
-<pre class='sh'><code>curl -fsSLO https://setupcz.github.io/bloody-docs/bloody-docs.docs.json
-bloody-docs guide bloody-docs list
-bloody-docs guide bloody-docs api/query-published-docs
-</code></pre><h2 id='generate-markdown'>Generate Markdown</h2>
+<pre class='sh'><code>bloody-docs guide list
+bloody-docs guide api/query-published-docs
+</code></pre><p>Give your library the same commands with <a href='https://setupcz.github.io/bloody-docs/api.html#publish-a-docs-command'>a native docs reader</a>.</p><h2 id='generate-markdown'>Generate Markdown</h2>
 <p>Run beside <code>package.blood</code>:</p><pre class='sh'><code>bloody-docs build --no-watch
 </code></pre><p>Open <code>index.md</code>. Use <code>-o reference.md</code> to change the filename. Omit <code>--no-watch</code> to rebuild on save.</p><h3 id='generate-html'>Generate HTML</h3>
 <p>Edit <code>index.md</code>, keeping <code>##</code> for symbols and <code>###</code> for sections. Then run:</p><pre class='sh'><code>bloody-docs build index.md --format html --no-watch

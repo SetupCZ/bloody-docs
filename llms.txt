@@ -10,12 +10,12 @@
 
 ## Query one topic or symbol
 
-Run these commands beside the downloaded bundle. Check the package version before relying on a signature.
+The installer includes the handbook. Check the package version before relying on a signature.
 
-    bloody-docs guide bloody-docs list --json
-    bloody-docs guide bloody-docs api/query-published-docs --json
-    bloody-docs search bloody-docs "tags" --json
-    bloody-docs map bloody-docs bloody_docs.parser --json
-    bloody-docs show bloody-docs bloody_docs.parser.parse --json
+    bloody-docs guide list --json
+    bloody-docs guide api/query-published-docs --json
+    bloody-docs search "tags" --json
+    bloody-docs map --json
+    bloody-docs show bloody_docs.parser.parse --json
 
 Use symbol.sig for the contract. Match services and failures to the subject of needs and fails tags for author explanations. Missing tags do not imply missing requirements.
