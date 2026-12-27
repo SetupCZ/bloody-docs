@@ -324,15 +324,12 @@ Source: `lib.blood`
 pub fn ready() -> bool needs { Instruments }
 ```
 
-Check whether the next sample is in range, consuming that sample.
-
-### Returns
-
-`false` for an out-of-range sample.
+Read the sensor once and return `false` if the sample exceeds 100.
+This consumes the sample, so a later call to `sample` reads a new value.
 
 ### Needs
 
-- `Instruments` — Reads the sensor once.
+- `Instruments`
 
 <a id="meter.record"></a>
 
