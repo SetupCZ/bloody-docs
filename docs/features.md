@@ -2,12 +2,12 @@
 
 ## Documenting Blood features
 
-**All ten tags have a use. They do not describe every language feature on their own.** A parameter name can be checked against a signature. A promise
+**Start with the signature and plain prose.** All ten tags are optional. A parameter name can be checked against a signature. A promise
 that a callback runs exactly once, or that a borrowed value stays valid until
 the next write, needs words and usually a test.
 
 This guide covers the public API features and caller-visible behavior in the
-Blood 0.0.20 compiler guides. It distinguishes what Bloody Docs 0.1.1 extracts
+Blood 0.0.20 compiler guides. It distinguishes what Bloody Docs 0.2.0 extracts
 from what you have to explain. The examples follow one package,
 [meter](https://github.com/SetupCZ/bloody-docs/blob/main/examples/meter/lib.blood),
 from a raw sensor reading to a validated percentage.
@@ -214,7 +214,7 @@ delimiter; zero means EOF” answers three questions that `-> u64` cannot.
 | `service`, default or shareable service | Describe the capability, state and concurrency guarantees on the service. Document each operation inside it. |
 | `needs { Sensor }` | `@needs Sensor` explains why the caller must supply it. Match the exact name in the declaration, including qualification. |
 | `layer Fixed: Sensor` | Put configuration, lifetime, defaults and observable differences on the layer. The service operation owns the common contract. |
-| `bundle Instruments = { Sensor }` | List the included capabilities in `@remarks`. In `ready`, write `@needs Instruments`, not `@needs Sensor`. |
+| `bundle Instruments = { Sensor }` | List the included capabilities in `@remarks`. If tagging `ready`, use `@needs Instruments` to match the signature. |
 | `provide`, wrapping layers and root wiring | Show a minimal working provider in `@example`. State setup order or teardown order if it affects the result. |
 
 ```blood
@@ -222,9 +222,8 @@ delimiter; zero means EOF” answers three questions that `-> u64` cannot.
 /// @remarks Includes {@link meter.Sensor}. Supply `Fixed` for offline tests.
 pub bundle Instruments = { Sensor }
 
-/// Check whether the next sample is in range, consuming that sample.
-/// @needs Instruments - Reads the sensor once.
-/// @returns `false` for an out-of-range sample.
+/// Read the sensor once and return `false` if the sample exceeds 100.
+/// This consumes the sample, so a later call to `sample` reads a new value.
 pub fn ready() -> bool needs { Instruments } {
     Sensor.read() <= MAX
 }

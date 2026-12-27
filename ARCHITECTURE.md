@@ -37,6 +37,15 @@ package → blood map/show → main.blood → parser.blood → contract.blood
    aborts generation. See the [CLI contract](README.md#cli-and-integration)
    for exit codes and outputs.
 
+## Offline readers
+
+`bundle.blood` splits the README and public Markdown files into topics outside
+code fences. `main.blood` uses `blood --json check` and `pkg info` to identify
+the package and version, then serializes topics and public entries together.
+`reader.blood` reads one local bundle per query. `show` uses the same Markdown
+renderer and signature parser as the author commands. Keep the existing JSON
+array export independent of the versioned bundle format.
+
 ## Compatibility boundaries
 
 The compiler's JSON lacks per-field visibility. `public_item` checks the

@@ -4,6 +4,44 @@ Use the [CLI](#build) to publish a reference, [JSON](#read-the-json) to feed
 another tool, or the [Blood parser](#parse-one-comment-in-blood) to inspect
 one comment as a user types.
 
+## Query published docs
+
+Download [Meter](https://setupcz.github.io/bloody-docs/meter.docs.json) as `meter.docs.json`. Run the following in the download directory with just the Bloody Docs executable:
+
+```sh
+bloody-docs guide meter
+bloody-docs guide meter list --json
+bloody-docs guide meter sensors
+bloody-docs map meter meter.sample
+bloody-docs show meter.sample --json
+bloody-docs search meter "invalid reading"
+```
+
+| Command | Result |
+| --- | --- |
+| `guide PACKAGE` | Version, overview, public symbol count and topic index |
+| `guide PACKAGE list` | Topic index without the introductory text |
+| `guide PACKAGE TOPIC` | One Markdown topic, using the exact ID from the index |
+| `map PACKAGE [PREFIX]` | Public signatures matching a fully qualified name prefix |
+| `show [PACKAGE] SYMBOL` | One exact definition, including member documentation and examples |
+| `search PACKAGE TEXT` | Case-insensitive substring matches across topics, names, signatures, comments and members |
+
+`PACKAGE` accepts a JSON path or a name. A name looks for `NAME.docs.json`, then a matching `docs.json` in the current directory. `show meter.sample` infers `meter` from the first name segment. Use `show ./release.json meter.sample` for a specific file. No network requests or compiler invocations are needed.
+
+### Query from an agent
+
+Append `--json` to any reader command. Start with `guide PACKAGE list` or `map PACKAGE` and fetch one result by ID. Listings contain `package`, `symbols` (the count), `overview` and `results`. Each hit has `kind`, `id` and `title`. A topic returns `id`, `file`, `title` and `text`.
+
+`show --json` returns `package`, `symbol`, `documentation`, `parameters`, `services` and `failures`. The last three arrays contain names extracted from the signature. For example, `bloody-docs show meter.ready --json` reports `services` as `["Instruments"]` even with no tags. Use `symbol.sig` for types and ownership. `documentation.tags` contains only author-supplied descriptions.
+
+An empty search returns an empty result list. Missing topics, symbols and invalid bundles exit with code 1. Invalid command syntax exits with code 2.
+
+## Publish a bundle
+
+Run `bloody-docs build --format bundle --no-watch` from one package root. The default output is `docs.json`. For a named download use `-o meter.docs.json`. The versioned JSON object contains `schema` (currently `1`), `package` with `name` and `version`, `topics` and `entries`. Each entry has the same shape as the package JSON below.
+
+The README introduction becomes `overview`. A file like `docs/sensors.md` becomes `sensors` and its `## Calibration` section becomes `sensors/calibration`. Empty sections are skipped. The builder reads `README.md` and Markdown files directly inside `docs/`, skipping names that start with `.` or `_`. Nested directories are excluded. Review `guide docs.json list` before sharing.
+
 ## Try it on a package
 
 With [Blood](https://github.com/anomalyco/blood#get-started) and
@@ -99,7 +137,7 @@ guide above, run `bloody-docs serve guide.md --template layout.html`.
 
 ## Automate the CLI
 
-All commands watch by default. `--no-watch` makes `build` and `lint` exit
+`build`, `lint` and `serve` watch by default. `--no-watch` makes `build` and `lint` exit
 after one pass. With `serve` it keeps the server running with a fixed page.
 
 | Exit code | Meaning |
@@ -145,7 +183,7 @@ network or compiler services. The CLI installer supplies the executable.
 To use the parser in Blood, copy the standalone module into the starter library:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.1.1/parser.blood -o parser.blood
+curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.2.0/parser.blood -o parser.blood
 ```
 
 Append this test to `lib.blood` and run `blood test`:

@@ -13,6 +13,19 @@ Add the `export` line to your shell profile if needed. To document a package,
 keep [Blood](https://github.com/anomalyco/blood#get-started) on your `PATH`.
 You can render an existing Markdown reference as HTML with Bloody Docs alone.
 
+## Read the docs offline
+
+Download the [Bloody Docs bundle](https://setupcz.github.io/bloody-docs/bloody-docs.docs.json) to query this handbook without the compiler or a running server:
+
+```sh
+curl -fsSLO https://setupcz.github.io/bloody-docs/bloody-docs.docs.json
+bloody-docs guide bloody-docs list
+bloody-docs guide bloody-docs api/query-published-docs
+bloody-docs search bloody-docs "signature" --json
+```
+
+To give your users the same experience, run `bloody-docs build --format bundle --no-watch` and publish `docs.json` with your release. See the [public API](https://setupcz.github.io/bloody-docs/api.html#publish-a-bundle) for included files and topic names.
+
 ## Generate Markdown
 
 From the directory containing `package.blood`, run:
@@ -43,6 +56,8 @@ For a [live preview](#live-preview), run `bloody-docs serve` and open
 `http://127.0.0.1:8080/`.
 
 ## Document a function
+
+Start with plain `///` prose. Blood already supplies parameter types, service requirements and declared failures. Add optional tags when a reader benefits from a separate description, example or link.
 
 Start in a scratch directory:
 
@@ -289,7 +304,7 @@ successful build. A failed build prints diagnostics and leaves the last good
 preview available. To preview edits to a generated file, run
 `bloody-docs serve index.md`.
 
-All commands default to `--watch`. Stop them with Ctrl+C. `--no-watch` makes
+`build`, `lint` and `serve` default to `--watch`. Stop them with Ctrl+C. `--no-watch` makes
 `build` and `lint` run once. With `serve`, it disables rebuilding and browser
 reload while continuing to serve the initial page.
 
@@ -328,7 +343,7 @@ Diagnostics go to stderr. Read the lint summary from stdout.
 | `unresolved reference` | Use the full name from the sidebar. For another package, use an HTTP(S) link. |
 | `duplicate @returns` | Combine the descriptions. Check for an extra `@return` alias. |
 | `I/O error` naming the output | Check that the parent directory exists and is writable. |
-| `Unexpected JSON` or incomplete compiler output | Check the compiler version and run `blood --json map --docs` in the package. Bloody Docs 0.1.1 targets Blood 0.0.20. |
+| `Unexpected JSON` or incomplete compiler output | Check the compiler version and run `blood --json map --docs` in the package. Bloody Docs 0.2.0 targets Blood 0.0.20. |
 | A comment appears truncated in `map` | Inspect the full comment with `blood --json show --docs bookmarks.title_at` inside `bookmarks`. |
 
 ## JSON and editor integrations

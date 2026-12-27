@@ -45,7 +45,7 @@ priv fn options(args: Vec<str>) -> Option<Options> {
             }
         if value.is_empty() || value.starts_with("-") { return .None }
         if cmd == "build" && key == "--format" {
-            if value != "md" && value != "html" && value != "json" { return .None }
+            if value != "md" && value != "html" && value != "json" && value != "bundle" { return .None }
             opt.format = value.clone()
         } else if cmd == "build" && key == "--output" { opt.path = value.clone() }
         else if key == "--template" { opt.template = value.clone() }
@@ -56,7 +56,7 @@ priv fn options(args: Vec<str>) -> Option<Options> {
         } else { return .None }
     }
     if opt.path.is_empty() {
-        opt.path = if opt.format == "json" { "api.json" } else { "index.${opt.format}" }
+        opt.path = if opt.format == "json" { "api.json" } else if opt.format == "bundle" { "docs.json" } else { "index.${opt.format}" }
     }
     if opt.dir.ends_with(".md") && cmd != "serve" && !(cmd == "build" && opt.format == "html") { return .None }
     if !opt.template.is_empty() && !opt.dir.ends_with(".md") { return .None }
@@ -98,6 +98,7 @@ priv fn run_once(opt: Options, mut preview: str) -> u8
             1
         },
         std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("I/O error: $path"); 1 },
+        std.Malformed { .. } => { std.sys.Stdio.eprintln("Guide files must be UTF-8"); 1 },
         std.json.Bad { .. } => { std.sys.Stdio.eprintln("Unexpected JSON from blood map or show"); 1 },
     }
 }
@@ -126,10 +127,18 @@ priv fn snapshot(opt: Options) -> str needs { std.sys.Fs } {
     }
     let stamp = ""
     scan(dir, mut stamp) ?? { return "" }
+    if opt.format == "bundle" {
+        let files = guide_files(dir) ?? { return "" }
+        for file in files {
+            let path = std.path.join(dir, file)
+            let text = std.sys.Fs.read_text(path) ?? ""
+            stamp.push("$file:${text.len()}:$text")
+        }
+    }
     stamp
 }
 
-/// Build, lint or preview a Blood package. Each command watches for edits by default.
+/// Read published docs or build, lint and preview a Blood package.
 /// @returns `0` on success, `1` for lint or processing errors, `2` for invalid arguments.
 /// @remarks Use `--no-watch` for a single build or lint pass. The preview
 /// server keeps serving the last successful page when a rebuild fails.
@@ -145,11 +154,17 @@ pub fn main() -> u8 {
         let args = std.os.args()
         let usage = """
         Bloody Docs
-          bloody-docs build [DIR] [--format md|html|json] [-o FILE]
+          bloody-docs guide PACKAGE [TOPIC|list] [--json]
+          bloody-docs map PACKAGE [PREFIX] [--json]
+          bloody-docs show [PACKAGE] SYMBOL [--json]
+          bloody-docs search PACKAGE TEXT [--json]
+        PACKAGE is a bundle file or a name (NAME.docs.json or matching docs.json).
+
+          bloody-docs build [DIR] [--format md|html|json|bundle] [-o FILE]
           bloody-docs lint [DIR]
           bloody-docs serve [DIR] [--port 8080]
-        All commands: --watch (default) or --no-watch. Stop with Ctrl+C.
-        Default outputs: index.md, index.html, api.json.
+        Build, lint and serve: --watch (default) or --no-watch. Stop with Ctrl+C.
+        Default outputs: index.md, index.html, api.json, docs.json.
         For HTML builds and serve, pass a Markdown file instead of DIR.
         Add --template FILE to render a Markdown guide in an HTML layout.
         """
@@ -157,10 +172,19 @@ pub fn main() -> u8 {
             std.sys.Stdio.eprintln(usage)
             return 0
         }
+        if args[0] == "guide" || args[0] == "map" || args[0] == "show" || args[0] == "search" {
+            let status = read_docs(args) ?? { std.sys.Stdio.eprintln("Cannot write output"); return 1 }
+            if status == 2 { std.sys.Stdio.eprintln(usage) }
+            return status
+        }
         let .Some(opt) = options(args) else { std.sys.Stdio.eprintln(usage); return 2 }
         if opt.command == "build" {
             let path = std.sys.Fs.resolve(opt.path) ?? opt.path.clone()
             let input = std.sys.Fs.resolve(opt.dir) ?? opt.dir.clone()
+            if opt.format == "bundle" && path.ends_with(".md") {
+                std.sys.Stdio.eprintln("Choose a JSON file for the bundle.")
+                return 2
+            }
             let layout = std.sys.Fs.resolve(opt.template) ?? opt.template.clone()
             if path == input || path == layout || path.ends_with(".blood") || path.ends_with("/package.lock") {
                 std.sys.Stdio.eprintln("Choose an output path separate from your source.")

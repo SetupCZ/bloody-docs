@@ -1,0 +1,145 @@
+namespace bloody_docs
+
+@derive(std.Json)
+priv struct Hit { kind: str, id: str, title: str }
+
+@derive(std.Json)
+priv struct Catalog {
+    package: PackageInfo,
+    overview: str,
+    symbols: u64,
+    results: Vec<Hit>,
+}
+
+@derive(std.Json)
+priv struct Detail {
+    package: PackageInfo,
+    symbol: Item,
+    documentation: bloody_docs.parser.Doc,
+    parameters: Vec<str>,
+    services: Vec<str>,
+    failures: Vec<str>,
+}
+
+priv fn describe(book: Bundle, entry: Entry, json: bool) -> str {
+    let sig = entry.symbol.sig.clone()
+    if json {
+        return std.json.encode(Detail {
+            package: book.package.clone(), symbol: entry.symbol.clone(),
+            documentation: entry.documentation.clone(),
+            parameters: subjects(sig, "param"), services: subjects(sig, "needs"),
+            failures: subjects(sig, "fails"),
+        })
+    }
+    let links = Links { names: [], warnings: [] }
+    for other in book.entries { links.names.push(other.symbol.name.clone()) }
+    let text = ""
+    append_item(entry.symbol, entry.documentation, mut text, mut links)
+    let start = text.find("## ") ?? 0
+    text[start..text.len()].trim()
+}
+
+priv fn matches(text: str, query: str) -> bool {
+    std.text.lower(text).contains(query)
+}
+
+priv fn lookup(book: Bundle, cmd: str, query: str, json: bool) -> Option<str> {
+    let results: Vec<Hit> = []
+    let overview = ""
+    let needle = std.text.lower(query)
+    if cmd == "guide" || cmd == "search" {
+        for topic in book.topics {
+            if cmd == "guide" {
+                if query == topic.id && query != "list" {
+                    if json { return .Some(std.json.encode(topic)) }
+                    return .Some("# ${topic.title}\n\n${topic.text}")
+                }
+                if query.is_empty() && topic.id == "overview" { overview = topic.text.clone() }
+            } else if !matches("${topic.id} ${topic.title}\n${topic.text}", needle) { continue }
+            results.push(Hit { kind: "topic", id: topic.id.clone(), title: topic.title.clone() })
+        }
+        if cmd == "guide" && !query.is_empty() && query != "list" { return .None }
+    }
+    if cmd != "guide" {
+        for entry in book.entries {
+            let sym = entry.symbol
+            if cmd == "show" {
+                if sym.name != query { continue }
+                return .Some(describe(book, entry, json))
+            }
+            if cmd == "map" && !sym.name.starts_with(query) { continue }
+            if cmd == "search" && !matches("${sym.name} ${sym.sig}\n${sym.doc}", needle) {
+                let found = for member in sym.member_docs {
+                    if matches("${member.name} ${member.doc}", needle) { break true }
+                } else { false }
+                if !found { continue }
+            }
+            results.push(Hit { kind: "symbol", id: sym.name.clone(), title: sym.sig.clone() })
+        }
+        if cmd == "show" { return .None }
+    }
+    let count = book.entries.len()
+    if json {
+        return .Some(std.json.encode(Catalog { package: book.package.clone(), overview, symbols: count, results }))
+    }
+    let text = "${book.package.name} ${book.package.version} · $count public symbols\n"
+    if !overview.is_empty() { text.push("\n$overview\n") }
+    for hit in results { text.push("\n${hit.kind}  ${hit.id}  ${hit.title}") }
+    if results.is_empty() && cmd != "guide" { text.push("\nNo matches.") }
+    .Some(move text)
+}
+
+priv fn read_docs(args: Vec<str>) -> u8
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let cmd = args[0].clone()
+    let json = false
+    let parts: Vec<str> = []
+    for i in 1..args.len() {
+        let arg = args[i].clone()
+        if arg == "--json" && !json { json = true }
+        else if arg.is_empty() || arg.starts_with("-") { return 2 }
+        else { parts.push(move arg) }
+    }
+    if parts.is_empty() || parts.len() > 2 || (cmd == "search" && parts.len() != 2) { return 2 }
+    let implicit = cmd == "show" && parts.len() == 1
+    let query = if implicit { parts[0].clone() } else { parts.get_cloned(1) ?? "" }
+    let source = if implicit { query.split(".")[0].clone() } else { parts[0].clone() }
+    let explicit = !implicit && source.ends_with(".json")
+    let path = if explicit { source.clone() } else { "$source.docs.json" }
+    if !explicit && !(std.sys.Fs.exists(path) ?? false) { path = "docs.json" }
+    let raw = std.sys.Fs.read_text(path) ?? {
+        std.sys.Stdio.eprintln("Cannot read $path for '$source'. Pass a bundle file or run bloody-docs build --format bundle --no-watch.")
+        return 1
+    }
+    let book = std.json.decode<Bundle>(raw) ?? {
+        std.sys.Stdio.eprintln("Invalid bundle: $path. Use --format bundle, not --format json.")
+        return 1
+    }
+    if book.schema != 1 {
+        std.sys.Stdio.eprintln("Unsupported bundle schema ${book.schema}")
+        return 1
+    }
+    if !explicit && !implicit && source.replace("-", "_") != book.package.name {
+        std.sys.Stdio.eprintln("$path describes ${book.package.name}, not $source")
+        return 1
+    }
+    let .Some(text) = lookup(book, cmd, query, json) else {
+        std.sys.Stdio.eprintln("No '$query' in $path. Try bloody-docs guide $path list or bloody-docs map $path.")
+        return 1
+    }
+    std.sys.Stdio.write_out("$text\n")?
+    0
+}
+
+test "reader finds untagged descriptions and extracts the declared contract" {
+    let item = Item { name: "demo.read", file: "lib.blood", sig: "pub fn read(pin: u64) -> u64 needs { Sensor } fails { Offline }", doc: "Read a pin once.", member_docs: [] }
+    let book = Bundle { schema: 1, package: PackageInfo { name: "demo", version: "1.0.0" },
+        topics: [], entries: [Entry { symbol: item.clone(), documentation: bloody_docs.parser.parse(item.doc) }] }
+    let detail = std.json.decode<Detail>(lookup(book, "show", "demo.read", true).get()?)?
+    assert detail.documentation.tags.is_empty()
+    assert detail.services[0] == "Sensor"
+    assert detail.failures[0] == "Offline"
+    assert detail.parameters[0] == "pin"
+    assert lookup(book, "search", "PIN ONCE", false).get()?.contains("demo.read")
+    assert lookup(book, "show", "demo.missing", false).is_none()
+}
