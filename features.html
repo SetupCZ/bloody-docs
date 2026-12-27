@@ -48,6 +48,7 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 <img src="bloody-docs.png" alt="">
 </header>
 <div class="refs"><a href="index.html">Handbook</a><a href="api.html">Public API</a><a href="features.html">Blood feature guide</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<div class="refs">Sample sensor library (Meter): <a href="meter.md" download>Markdown ↓</a><a href="meter.html">HTML ↗</a><a href="meter.json">JSON ↗</a><a href="meter.docs.json" download>Bundle ↓</a></div>
 <h2 id='documenting-blood-features'>Documenting Blood features</h2>
 <p><a href='https://github.com/SetupCZ/bloody-docs/blob/main/examples/meter/lib.blood'>Meter</a> is a sample Blood library that reads sensor data. Compare its comments with the generated <a href='https://setupcz.github.io/bloody-docs/meter.html'>HTML</a>, <a href='https://setupcz.github.io/bloody-docs/meter.md'>Markdown</a>, <a href='https://setupcz.github.io/bloody-docs/meter.json'>JSON</a> or <a href='https://setupcz.github.io/bloody-docs/meter.docs.json'>offline bundle</a>.</p><h3 id='start-with-one-decision'>Start with one decision</h3>
 <p>Should a caller retry a failed reading?</p><pre class='blood'><code>/// Read a sensor once and reject invalid percentages.
