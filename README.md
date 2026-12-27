@@ -13,12 +13,12 @@ curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh
 
 ## Read a library offline
 
-Download [Meter](https://setupcz.github.io/bloody-docs/meter.html) once. No Blood compiler required.
+Try it on this handbook. No Blood compiler required.
 
 ```sh
-curl -fsSLO https://setupcz.github.io/bloody-docs/meter.docs.json
-bloody-docs guide meter
-bloody-docs show meter.sample
+curl -fsSLO https://setupcz.github.io/bloody-docs/bloody-docs.docs.json
+bloody-docs guide bloody-docs list
+bloody-docs guide bloody-docs api/build
 ```
 
 Add `--json` to any reader command for structured output.
@@ -57,6 +57,8 @@ Share `docs.json` with your release. It includes the public API, README and top-
 ## CLI and integration
 
 [Handbook](https://setupcz.github.io/bloody-docs/) · [Commands and JSON](https://setupcz.github.io/bloody-docs/api.html) · [Tags](docs/guide.md#tag-reference) · [Blood features](docs/features.md) · [CI](docs/guide.md#check-a-package-in-ci)
+
+Example output for [Meter](examples/meter/lib.blood), a sample Blood library that reads sensor data:
 
 [![Meter API showing the required sensor and possible failure](docs/assets/reference.png)](https://setupcz.github.io/bloody-docs/meter.html)
 

@@ -4,22 +4,33 @@ Read [published docs](#query-published-docs) or [build a reference](#build) from
 
 ## Query published docs
 
-Save [Meter](https://setupcz.github.io/bloody-docs/meter.docs.json) as `meter.docs.json`. Run beside the file:
+Try these commands on this handbook. Download the [offline bundle](https://setupcz.github.io/bloody-docs/bloody-docs.docs.json) once, then run:
+
+```sh
+bloody-docs guide bloody-docs list
+bloody-docs guide bloody-docs api/build
+bloody-docs search bloody-docs "tags"
+```
 
 | Command | Result |
 | --- | --- |
-| `bloody-docs guide meter` | Version, overview, symbol count and topics |
-| `bloody-docs guide meter list` | Topic index |
-| `bloody-docs guide meter sensors` | One topic by ID |
-| `bloody-docs map meter meter.sample` | Signatures matching the prefix. Omit the prefix for all symbols. |
-| `bloody-docs show meter.sample` | Signature, comments, members and examples |
-| `bloody-docs search meter "invalid reading"` | Case-insensitive matches in guides and symbols |
+| `guide NAME` | Version, overview and topics |
+| `guide NAME list` | Topic IDs and titles |
+| `guide NAME ID` | One topic |
+| `map NAME [PREFIX]` | Public signatures matching the prefix |
+| `show [NAME] SYMBOL` | Signature, comments, members and examples |
+| `search NAME TEXT` | Case-insensitive matches in guides and symbols |
 
-`meter` resolves to `meter.docs.json`, then a matching `docs.json`. To select a file explicitly, use `bloody-docs show ./release.json meter.sample`.
+`NAME` looks for `NAME.docs.json`, then a matching `docs.json` in the current directory. You can also pass a JSON file path.
 
 ### Query from an agent
 
-Append `--json` to any reader command. Use a result’s `id` to fetch its details.
+Add `--json` to any reader command. Find a symbol with `map`, then pass its `id` to `show`:
+
+```sh
+bloody-docs map bloody-docs --json
+bloody-docs show bloody-docs bloody_docs.parser.parse --json
+```
 
 | Query | Fields |
 | --- | --- |
@@ -41,8 +52,8 @@ Share `docs.json`. It contains `schema` (1), `package` (name and version), `topi
 | Source | Topic ID |
 | --- | --- |
 | README introduction | `overview` |
-| `docs/sensors.md` | `sensors` |
-| `## Calibration` in that file | `sensors/calibration` |
+| `docs/api.md` | `api` |
+| `## Build` in that file | `api/build` |
 
 The builder skips empty sections, nested directories and files in `docs/` starting with `.` or `_`.
 

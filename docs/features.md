@@ -2,7 +2,7 @@
 
 ## Documenting Blood features
 
-Blood supplies the signature. Explain what callers must decide. Examples come from [Meter](https://github.com/SetupCZ/bloody-docs/blob/main/examples/meter/lib.blood).
+[Meter](https://github.com/SetupCZ/bloody-docs/blob/main/examples/meter/lib.blood) is a sample Blood library that reads sensor data. Compare its comments with the generated [HTML](https://setupcz.github.io/bloody-docs/meter.html), [Markdown](https://setupcz.github.io/bloody-docs/meter.md), [JSON](https://setupcz.github.io/bloody-docs/meter.json) or [offline bundle](https://setupcz.github.io/bloody-docs/meter.docs.json).
 
 ### Start with one decision
 
