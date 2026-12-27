@@ -1,12 +1,13 @@
+# Blood feature guide
+
 ## Documenting Blood features
 
-**All ten tags have a use. They do not describe every language feature on
-their own.** A parameter name can be checked against a signature. A promise
+**All ten tags have a use. They do not describe every language feature on their own.** A parameter name can be checked against a signature. A promise
 that a callback runs exactly once, or that a borrowed value stays valid until
 the next write, needs words and usually a test.
 
 This guide covers the public API features and caller-visible behavior in the
-Blood 0.0.20 compiler guides. It distinguishes what Bloody Docs 0.1.0 extracts
+Blood 0.0.20 compiler guides. It distinguishes what Bloody Docs 0.1.1 extracts
 from what you have to explain. The examples follow one package,
 [meter](https://github.com/SetupCZ/bloody-docs/blob/main/examples/meter/lib.blood),
 from a raw sensor reading to a validated percentage.
@@ -35,8 +36,7 @@ pub fn sample() -> u64 needs { Sensor } fails { OutOfRange } {
 }
 ```
 
-`Sensor` and `OutOfRange` come from the signature. **One read, no retry,
-inclusive bounds** come from the comment. The function takes no arguments,
+`Sensor` and `OutOfRange` come from the signature. **One read, no retry, inclusive bounds** come from the comment. The function takes no arguments,
 so `@param` would be a mistake.
 
 ### Which tags are worth writing?

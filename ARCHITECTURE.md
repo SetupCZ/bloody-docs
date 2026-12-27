@@ -26,7 +26,9 @@ package → blood map/show → main.blood → parser.blood → contract.blood
    name list for consistent diagnostics. Lint mode skips the output write.
    `html.blood` reads this Markdown from memory or a saved `.md` file,
    using level-two headings for symbols and level-three headings for sections.
-   `markdown.blood` renders prose and code with HTML escaping.
+   With `--template`, `guide.blood` renders section navigation and fills the
+   supplied HTML layout. Both paths use `markdown.blood` for escaped prose,
+   tables and code. `docs/build.sh` builds this handbook and its examples.
 4. `cli.blood` watches source metadata and runs `build`, `lint` or `serve`.
    `diagnostics.blood` matches compiler comments to source lines for caret
    diagnostics. `server.blood` serves the last successful HTML in memory over

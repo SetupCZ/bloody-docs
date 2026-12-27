@@ -1,3 +1,5 @@
+# Write docs in Blood
+
 ## Install the CLI
 
 Install the [prebuilt binary](https://github.com/SetupCZ/bloody-docs/releases/latest) for macOS (Apple silicon) or Linux (x86-64 or ARM64):
@@ -19,7 +21,7 @@ From the directory containing `package.blood`, run:
 bloody-docs build --no-watch
 ```
 
-Open **`index.md`** in your editor. Each public symbol has a heading, its
+Open `index.md` in your editor. Each public symbol has a heading, its
 signature and any `///` documentation. You can start with signatures alone.
 Use `-o reference.md` to choose another file. A build replaces its output.
 Omit `--no-watch` to rebuild on save.
@@ -32,7 +34,7 @@ Render the Markdown you reviewed, including any edits:
 bloody-docs build index.md --format html --no-watch
 ```
 
-Open **`index.html`** in a browser. It includes search, styles and syntax
+Open `index.html` in a browser. It includes search, styles and syntax
 highlighting. Keep the `##` symbol headings and `###` section headings when
 editing Markdown. To generate HTML directly from source, run
 `bloody-docs build --format html --no-watch`.
@@ -229,12 +231,12 @@ ordered and unordered lists, and `[label](https://example.org)` links.
 Raw HTML is escaped. Use triple-backtick fences for code containing lines
 that look like tags:
 
-````blood
+```blood
 /// @example
 /// ```text
 /// @param index - Zero-based position.
 /// ```
-````
+```
 
 Examples are displayed, not executed. Keep assertions that must stay true in
 `test` blocks, as in the `bookmarks` example.
@@ -256,6 +258,23 @@ Examples are displayed, not executed. Keep assertions that must stay true in
 `json`. Use `-o FILE` or `--output FILE` to replace the default output path.
 Paths are relative to the directory where you run the command. Create the
 parent directory first. A build replaces the output file.
+
+### Build a usage guide
+
+This handbook is built with Bloody Docs. From a checkout, run `sh docs/build.sh`
+to generate the complete site, linked examples and offline archive. Open
+`docs/site/index.html`. To rebuild just that page with the installed binary:
+
+```sh
+bloody-docs build docs/guide.md --format html --template docs/handbook.html --no-watch -o docs/site/index.html
+```
+
+For your own guide, start with a `#` title and use `##` sections and `###`
+subsections. Pass your own HTML file to `--template`. Include `{{body}}` for
+the rendered Markdown. Add `{{title}}`, `{{toc}}` and `{{syntax}}` for the
+page title, linked contents and syntax highlighting. Use `| --- | --- |`
+to separate table headers from rows. Both `build` and `serve` watch the
+Markdown and the template.
 
 ### Live preview
 
@@ -308,7 +327,7 @@ Diagnostics go to stderr. Read the lint summary from stdout.
 | `unresolved reference` | Use the full name from the sidebar. For another package, use an HTTP(S) link. |
 | `duplicate @returns` | Combine the descriptions. Check for an extra `@return` alias. |
 | `I/O error` naming the output | Check that the parent directory exists and is writable. |
-| `Unexpected JSON` or incomplete compiler output | Check the compiler version and run `blood --json map --docs` in the package. Bloody Docs 0.1.0 targets Blood 0.0.20. |
+| `Unexpected JSON` or incomplete compiler output | Check the compiler version and run `blood --json map --docs` in the package. Bloody Docs 0.1.1 targets Blood 0.0.20. |
 | A comment appears truncated in `map` | Inspect the full comment with `blood --json show --docs bookmarks.title_at` inside `bookmarks`. |
 
 ## JSON and editor integrations

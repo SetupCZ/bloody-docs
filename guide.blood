@@ -1,0 +1,91 @@
+namespace bloody_docs
+
+priv fn heading_id(text: str) -> str {
+    let id = ""
+    let start: u64 = 0
+    for pos in 0..text.len() {
+        let c = text.byte(pos)
+        if !(c >= 'A' && c <= 'Z') && c != ' ' && c != ',' && c != '?' && c != '.' && c != ':' { continue }
+        id.push(text[start..pos])
+        start = pos + 1
+        if c >= 'A' && c <= 'Z' {
+            let i = (c - 'A').to_u64()
+            id.push("abcdefghijklmnopqrstuvwxyz"[i..i + 1])
+        } else if c == ' ' { id.push("-") }
+    }
+    id.push(text[start..text.len()])
+    id
+}
+
+priv fn render_guide(md: str, layout: str) -> str {
+    let title = ""
+    let toc = "<ul>"
+    let body = ""
+    let prose = ""
+    let fenced = false
+    let nested = false
+    let section = false
+    let links = Links { names: [], warnings: [] }
+    for line in md.lines() {
+        if line.trim().starts_with("```") { fenced = !fenced }
+        let sub = line.starts_with("### ")
+        if fenced || (!sub && !line.starts_with("## ") && !line.starts_with("# ")) {
+            prose.push("$line\n")
+            continue
+        }
+        body.push(markdown(prose, mut links))
+        prose = ""
+        if line.starts_with("# ") { title = escape(line[2..line.len()].trim()); continue }
+        let offset: u64 = if sub { 4 } else { 3 }
+        let text = line[offset..line.len()].trim()
+        let base = heading_id(text)
+        let id = base.clone()
+        let suffix: u64 = 0
+        while links.names.contains(id) { suffix += 1; id = "$base-$suffix" }
+        links.names.push(id.clone())
+        let anchor = escape(id)
+        let label = escape(text)
+        let tag = if sub { "h3" } else { "h2" }
+        body.push("<$tag id='$anchor'>$label</$tag>\n")
+        if sub && section && !nested { toc.push("<ul>") }
+        if !sub && nested { toc.push("</ul>") }
+        if !sub && section { toc.push("</li>") }
+        toc.push("<li><a id='toc-$anchor' href='#$anchor'>$label</a>")
+        if sub { toc.push("</li>") }
+        if !sub { section = true }
+        nested = sub && section
+    }
+    body.push(markdown(prose, mut links))
+    if nested { toc.push("</ul>") }
+    if section { toc.push("</li>") }
+    toc.push("</ul>")
+    // Substitute only in the layout, never in the supplied Markdown.
+    let out = ""
+    let start: u64 = 0
+    while start < layout.len() {
+        let open = layout.find_from("{{", start) ?? layout.len()
+        out.push(layout[start..open])
+        if open == layout.len() { break }
+        let end = layout.find_from("}}", open + 2) ?? layout.len()
+        if end == layout.len() { out.push(layout[open..end]); break }
+        start = end + 2
+        match layout[open + 2..end].clone() {
+            "title" => out.push(title),
+            "body" => out.push(body),
+            "toc" => out.push(toc),
+            "syntax" => out.push(syntax_colors()),
+            _ => out.push(layout[open..start]),
+        }
+    }
+    out
+}
+
+test "guide navigation ignores fenced headings and escapes table cells" {
+    let html = render_guide("# A & B\n## CLI usage\n### Flags\n| Flag | Value |\n| --- | --- |\n| `-o` | <file> |\n```sh\n## hidden\n```\n## CLI usage\n{{title}}", "{{title}}{{toc}}{{body}}")
+    assert html.contains("A &amp; B")
+    assert html.contains("href='#cli-usage-1'")
+    assert html.contains("id='flags'")
+    assert !html.contains("href='#hidden'")
+    assert html.contains("<td><code>-o</code></td><td>&lt;file&gt;</td>")
+    assert html.contains("{{title}}")
+}

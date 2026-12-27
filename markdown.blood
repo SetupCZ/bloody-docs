@@ -63,10 +63,23 @@ priv fn inline_text(s: str, mut links: Links) -> str {
     out.replace("&amp;lt;", "&lt;")
 }
 
+priv fn table_row(line: str, tag: str, mut links: Links) -> str {
+    let row = "<tr>"
+    for cell in line[1..line.len() - 1].clone().split("|") {
+        row.push("<$tag>${inline_text(cell.trim(), mut links)}</$tag>")
+    }
+    row.push("</tr>")
+    row
+}
+
 priv fn markdown(text: str, mut links: Links) -> str {
     let html = ""
     let active = ""
-    for raw in text.lines() {
+    let lines = text.lines()
+    let i: u64 = 0
+    while i < lines.len() {
+        let raw = lines[i].clone()
+        i += 1
         let line = raw.trim()
         if active == "pre" {
             if line.starts_with("```") {
@@ -74,6 +87,22 @@ priv fn markdown(text: str, mut links: Links) -> str {
                 active = ""
             } else { html.push("${escape(raw)}\n") }
             continue
+        }
+        if line.len() >= 2 && line.starts_with("|") && line.ends_with("|") {
+            if active == "table" {
+                html.push(table_row(line, "td", mut links))
+                continue
+            }
+            let divider = "|"
+            for cell in line[1..line.len() - 1].clone().split("|") { divider.push("---|") }
+            if i < lines.len() && lines[i].replace(" ", "") == divider {
+                if !active.is_empty() { html.push("</$active>") }
+                active = "table"
+                html.push("<table>")
+                html.push(table_row(line, "th", mut links))
+                i += 1
+                continue
+            }
         }
         let block = "p"
         let offset: u64 = 0

@@ -2,7 +2,6 @@
 # Build the offline handbook and both live references from this checkout.
 set -eu
 cd "$(dirname "$0")/.."
-command -v pandoc >/dev/null || { echo 'Install Pandoc to build the handbook.' >&2; exit 1; }
 blood build -o bloody-docs
 ./bloody-docs lint --no-watch .
 ./bloody-docs lint --no-watch examples/folio
@@ -16,13 +15,7 @@ mkdir -p docs/site
 ./bloody-docs build examples/meter --format json --no-watch -o docs/site/meter.json
 ./bloody-docs build docs/site/meter.md --format html --no-watch -o docs/site/meter.html
 cp docs/assets/bloody-docs.png docs/site/
-colors=$(mktemp)
-trap 'rm -f "$colors"' EXIT
-sed -n '/<style id="bloody-docs-syntax">/,/<\/script>/p' docs/site/api.html > "$colors"
-test -s "$colors"
-pandoc docs/guide.md --from=gfm --to=html5 --standalone --toc --toc-depth=3 \
-    --no-highlight --include-after-body="$colors" --template=docs/handbook.html -o docs/site/index.html
-pandoc docs/features.md --from=gfm --to=html5 --standalone --toc --toc-depth=3 \
-    --no-highlight --include-after-body="$colors" --template=docs/handbook.html \
-    -V features=true -o docs/site/features.html
+./bloody-docs build docs/guide.md --format html --template docs/handbook.html --no-watch -o docs/site/index.html
+./bloody-docs build docs/features.md --format html --template docs/handbook.html --no-watch -o docs/site/features.html
+(cd docs/site && zip -q bloody-docs-handbook.zip index.html features.html api.html api.md folio.html folio.md meter.html meter.json meter.md bloody-docs.png)
 echo 'Open docs/site/index.html'

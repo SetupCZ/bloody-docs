@@ -58,7 +58,7 @@ priv fn serve(opt: Options, mut preview: str, mut stamp: str) -> u8
     let timer = std.time.Timer.start()
     while true {
         if opt.watch && timer.elapsed_ms() >= 400 {
-            let current = snapshot(opt.dir)
+            let current = snapshot(opt)
             if stamp != current {
                 stamp = move current
                 if run_once(opt, mut preview) == 0 {

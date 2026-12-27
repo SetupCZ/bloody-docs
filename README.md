@@ -89,6 +89,6 @@ blood build -o bloody-docs
 
 Open `sample.html` and search for `Stdio` to reproduce the screenshot. Compare [the source](examples/folio/lib.blood) with `sample.md`.
 
-Run `blood test` for the test suite. With [Pandoc](https://pandoc.org/installing.html) installed, run `sh docs/build.sh` and open `docs/site/index.html`. See [Architecture](ARCHITECTURE.md) for compiler compatibility.
+Run `blood test` for the test suite. Run `sh docs/build.sh` to generate the guides, API references and offline ZIP with the checkout’s Bloody Docs CLI. Open `docs/site/index.html`. See [Architecture](ARCHITECTURE.md) for compiler compatibility.
 
 </details>
