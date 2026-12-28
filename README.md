@@ -7,11 +7,11 @@ Turn Blood signatures and `///` comments into searchable HTML, Markdown and offl
 Paste this prompt into your coding agent:
 
 ```text
-Set up Bloody Docs using https://setupcz.github.io/bloody-docs/#install-the-cli
+Set up Bloody Docs using https://setupcz.github.io/bloody-docs/#manual-setup
 Then run `bloody-docs guide` to verify the installation.
 ```
 
-[Manual setup](https://setupcz.github.io/bloody-docs/#install-the-cli) · macOS (Apple silicon) and Linux (x86-64, ARM64)
+[Manual setup](https://setupcz.github.io/bloody-docs/#manual-setup) · macOS (Apple silicon) and Linux (x86-64, ARM64)
 
 ## Read a library offline
 

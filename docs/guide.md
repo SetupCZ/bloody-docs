@@ -2,6 +2,15 @@
 
 ## Install the CLI
 
+Paste this prompt into your coding agent:
+
+```text
+Set up Bloody Docs using https://setupcz.github.io/bloody-docs/#manual-setup
+Then run `bloody-docs guide` to verify the installation.
+```
+
+### Manual setup
+
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
 curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh | sh
