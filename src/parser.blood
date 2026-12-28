@@ -45,7 +45,7 @@ priv fn block(kind: str, body: str) -> Tag {
 
 /// Split one compiler comment into a summary and tags.
 /// @param raw - The compiler's `doc` string, without `///` prefixes.
-/// @returns A {@link bloody_docs.parser.Doc} with tags in source order.
+/// @returns A [[Doc]] with tags in source order.
 /// @remarks A recognized tag starts a block at the beginning of a trimmed line.
 /// Unknown tags stay in the current block. Triple-backtick fences protect
 /// lines that would otherwise start a tag. Parsing requires no package or I/O.

@@ -48,6 +48,7 @@ install_bloody_docs() {
     if [ "${1-}" = --local ]; then
         [ -f package.blood ] && [ -f src/main.blood ] && [ -f src/parser.blood ] ||
             die 'Run --local from the root of the Bloody Docs checkout.'
+        blood pkg fetch
         blood build -o "$work/bloody-docs"
         "$work/bloody-docs" build --format bundle --no-watch -o "$work/bloody-docs.docs.json"
     else

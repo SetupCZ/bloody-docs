@@ -1,0 +1,154 @@
+namespace bloody_docs
+
+priv struct Links {
+    names: Vec<str>,
+    warnings: Vec<Issue>,
+    references: Vec<DocLink> = [],
+}
+
+@derive(std.Json)
+priv struct DocLink { label: str, target: str, status: str }
+
+priv fn entry_links(entries: Vec<Entry>) -> Links {
+    let links = Links { names: [], warnings: [] }
+    for entry in entries { links.names.push(entry.symbol.name.clone()) }
+    links
+}
+
+// A dotted name outside the indexed roots may belong to a dependency.
+// Never guess a target when two public symbols share a short name.
+priv fn resolve_link(label: str, names: Vec<str>, native: bool) -> DocLink {
+    if names.contains(label) { return DocLink { label: label.clone(), target: label.clone(), status: "resolved" } }
+    let status = "missing"
+    let target = ""
+    if native && !label.is_empty() {
+        let root = label.split(".")[0].clone()
+        let qualified = label.contains(".")
+        let local = false
+        for name in names {
+            if name.starts_with("$root.") || name.ends_with(".$root") { local = true }
+            if !name.ends_with(".$label") { continue }
+            if !target.is_empty() { return DocLink { label: label.clone(), target: "", status: "ambiguous" } }
+            target = name.clone()
+        }
+        if !target.is_empty() { status = "resolved" }
+        else if qualified && !local { status = "external" }
+    }
+    DocLink { label: label.clone(), target, status }
+}
+
+priv fn symbol_link(name: str, mut links: Links, native: bool = false) -> str {
+    let link = resolve_link(name, links.names, native)
+    links.references.push(link.clone())
+    if link.status == "resolved" { return "[`$name`](#${link.target})" }
+    if link.status != "external" {
+        let reason = if link.status == "ambiguous" { "ambiguous" } else { "unresolved" }
+        links.warnings.push(Issue { message: "$reason reference '$name'; use a fully qualified public symbol", token: name.clone() })
+    }
+    "`${name.replace("`", "")}`"
+}
+
+// Inspect only comment text, without producing a reference or running examples.
+priv fn check_links(entry: Entry, mut links: Links) {
+    let _ = prose(entry.documentation.summary, mut links)
+    for member in entry.symbol.member_docs {
+        if !links.names.contains("${entry.symbol.name}.${member.name}") {
+            let _ = prose(member.doc, mut links)
+        }
+    }
+    for tag in entry.documentation.tags {
+        if tag.kind == "example" && !tag.text.starts_with("```") { continue }
+        let _ = prose(tag.text, mut links)
+        if tag.kind == "see" { let _ = symbol_link(tag.subject, mut links) }
+    }
+}
+
+// Resolve documentation links only in prose, leaving literal examples intact.
+priv fn prose(text: str, mut links: Links) -> str {
+    let out = ""
+    let fence = ""
+    for line in text.lines() {
+        let trimmed = line.trim()
+        if !fence.is_empty() {
+            if trimmed.starts_with(fence) { fence = "" }
+            out.push("$line\n")
+            continue
+        }
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            let size: u64 = 3
+            while size < trimmed.len() && trimmed.byte(size) == trimmed.byte(0) { size += 1 }
+            fence = trimmed[0..size].clone()
+            out.push("$line\n")
+            continue
+        }
+        let start: u64 = 0
+        let code: u64 = 0
+        let skip: u64 = 0
+        for i in 0..line.len() {
+            if i < start || i < skip { continue }
+            if line.byte(i) == '`' {
+                skip = i + 1
+                while skip < line.len() && line.byte(skip) == '`' { skip += 1 }
+                if code == 0 { code = skip - i }
+                else if code == skip - i { code = 0 }
+                continue
+            }
+            if code != 0 { continue }
+            if line.byte(i) == '<' {
+                out.push("${line[start..i]}&lt;")
+                start = i + 1
+            } else if line.byte(i) == '[' || line.byte(i) == '{' {
+                let native = line.byte(i) == '['
+                let open = if native { "[[" } else { "{@link " }
+                if !line[i..line.len()].starts_with(open) { continue }
+                let close = if native { "]]" } else { "}" }
+                let from = i + open.len()
+                let end = line.find_from(close, from) ?? line.len()
+                if end == line.len() {
+                    if native {
+                        links.warnings.push(Issue { message: "unterminated reference; close with ]]", token: "[[" })
+                    }
+                    continue
+                }
+                out.push(line[start..i])
+                out.push(symbol_link(line[from..end].trim(), mut links, native))
+                start = end + close.len()
+            }
+        }
+        out.push("${line[start..line.len()]}\n")
+    }
+    if !fence.is_empty() { out.push("$fence\n") }
+    out.trim()
+}
+
+test "native links resolve exact and unique names without guessing" {
+    let links = Links { names: ["meter.Sensor", "meter.Sensor.read", "meter.Fixed.read"], warnings: [] }
+    let body = prose("[[Sensor]] [[meter.Sensor.read]] [[read]] [[meter.gone]] [[std.sys.Fs]]", mut links)
+    assert body.starts_with("[`Sensor`](#meter.Sensor) [`meter.Sensor.read`](#meter.Sensor.read)")
+    assert links.references[2].status == "ambiguous"
+    assert links.references[3].status == "missing"
+    assert links.references[4].status == "external"
+    assert links.warnings.len() == 2
+    assert links.warnings[0].message.starts_with("ambiguous")
+    assert links.warnings[1].token == "meter.gone"
+    let literal = "`[[a]]` ``[[b]]``\n````blood\n```\n[[c]]\n````\n~~~\n[[d]]\n~~~"
+    assert prose(literal, mut links) == literal
+    assert links.references.len() == 5
+    let _ = prose("[[unclosed", mut links)
+    assert links.warnings.len() == 3
+}
+
+test "non-Markdown builds check member links and skip literal code" {
+    let item = Item { name: "meter.Sample", file: "lib.blood", sig: "pub struct Sample",
+        doc: "A sample.", member_docs: [Member { name: "value", ty: .None, doc: "{@link meter.missing}" }] }
+    let links = Links { names: [], warnings: [] }
+    let entry = Entry { symbol: item.clone(), documentation: bloody_docs.parser.parse(item.doc) }
+    check_links(entry, mut links)
+    assert links.warnings.len() == 1 && links.warnings[0].token == "meter.missing"
+    item.doc = "`{@link literal}`\n@example {@link literal}\n@see meter.old - Use {@link meter.new}."
+    let tagged = Entry { symbol: item.clone(), documentation: bloody_docs.parser.parse(item.doc) }
+    links.warnings = []
+    check_links(tagged, mut links)
+    assert links.warnings.len() == 3
+    assert links.warnings[1].token == "meter.new" && links.warnings[2].token == "meter.old"
+}

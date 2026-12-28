@@ -31,21 +31,26 @@ priv fn generate(dir: str, path: str, target: Target, mut preview: str) -> u8
     fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
     let .Some(entries) = collect_entries(dir)? else { return 1 }
     let count = entries.len()
+    let lint = target == .Lint || target == .Examples
     let render = target == .Markdown || target == .Html || target == .Serve
     let content = if render { reference_title(entries[0].symbol.name) } else { "" }
     let links = entry_links(entries)
     let warnings: u64 = 0
-    for entry in entries {
+    for i in 0..count {
+        let entry = entries[i]
+        links.references = []
         links.warnings = validate(entry.symbol.sig, entry.documentation)
         if render { append_reference(entry, mut content, mut links) }
         else { check_links(entry, mut links) }
         warnings += links.warnings.len()
-        report(dir, entry.symbol, links.warnings, target == .Lint)
+        report(dir, entry.symbol, links.warnings, lint)
+        if !render && !lint { entries[i].links = std.mem.take(mut links.references) }
     }
-    if target == .Lint {
+    if lint {
         let noun = if warnings == 1 { "error" } else { "errors" }
         std.sys.Stdio.write_out("Checked $count symbols: $warnings $noun\n")?
         if warnings > 0 { return 1 }
+        if target == .Examples { return verify_examples(dir, entries)? }
         return 0
     }
     if target == .Serve { preview = render_reference(content); return 0 }
@@ -79,10 +84,11 @@ test "generate meter from live compiler metadata" {
             assert html.contains("<h3>Type parameters</h3>")
             assert html.contains("<h3>Deprecated</h3>")
             assert html.contains("<strong>deterministic sensor</strong>")
-            assert html.contains("href='#meter.Percent'><code>")
+            assert html.contains("href=\"#meter.Percent\"><code>")
             assert html.contains("href='#meter.sample'")
             assert html.contains("id='meter.sample'")
-            assert html.contains("Reading&lt;T&gt;")
+            assert html.contains("<span class='type'>Reading</span>&lt;")
+            assert html.contains("<span class='kw'>pub</span>")
             assert html.contains("label: str")
             assert html.contains("No external device is opened.")
             assert html.contains("Test &amp; calibration")

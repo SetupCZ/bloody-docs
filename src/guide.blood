@@ -21,23 +21,17 @@ priv fn render_guide(md: str, layout: str) -> str {
     let title = ""
     let toc = "<ul>"
     let body = ""
-    let prose = ""
-    let fenced = false
+    let cursor: u64 = 0
     let nested = false
     let section = false
     let links = Links { names: [], warnings: [] }
-    for line in md.lines() {
-        if line.trim().starts_with("```") { fenced = !fenced }
-        let sub = line.starts_with("### ")
-        if fenced || (!sub && !line.starts_with("## ") && !line.starts_with("# ")) {
-            prose.push("$line\n")
-            continue
-        }
-        body.push(markdown(prose, mut links))
-        prose = ""
-        if line.starts_with("# ") { title = escape(line[2..line.len()].trim()); continue }
-        let offset: u64 = if sub { 4 } else { 3 }
-        let text = line[offset..line.len()].trim()
+    for heading in headings(md) {
+        if heading.level > 3 { continue }
+        body.push(markdown(md[cursor..heading.start].clone(), mut links))
+        cursor = heading.end
+        let text = heading.title.clone()
+        if heading.level == 1 { title = escape(text); continue }
+        let sub = heading.level == 3
         let base = heading_id(text)
         let id = base.clone()
         let suffix: u64 = 0
@@ -55,7 +49,7 @@ priv fn render_guide(md: str, layout: str) -> str {
         if !sub { section = true }
         nested = sub && section
     }
-    body.push(markdown(prose, mut links))
+    body.push(markdown(md[cursor..md.len()].clone(), mut links))
     if nested { toc.push("</ul>") }
     if section { toc.push("</li>") }
     toc.push("</ul>")
@@ -86,6 +80,6 @@ test "guide navigation ignores fenced headings and escapes table cells" {
     assert html.contains("href='#cli-usage-1'")
     assert html.contains("id='flags'")
     assert !html.contains("href='#hidden'")
-    assert html.contains("<td><code>-o</code></td><td>&lt;file&gt;</td>")
+    assert html.replace("\n", "").contains("<td><code>-o</code></td><td>&lt;file&gt;</td>")
     assert html.contains("{{title}}")
 }

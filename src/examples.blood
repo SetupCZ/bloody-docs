@@ -1,0 +1,68 @@
+namespace bloody_docs
+
+// Test the public API from a separate consumer package. Keep generated files
+// and the compiler's workspace state out of the author's source tree.
+priv fn copy_sources(dir: str, dest: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for file in std.sys.Fs.list(dir)? {
+        if file.name.starts_with(".") { continue }
+        let source = std.path.join(dir, file.name)
+        let target = std.path.join(dest, file.name)
+        if file.kind == .Dir {
+            if !std.sys.Fs.exists(std.path.join(source, "package.blood"))? {
+                copy_sources(source, target)?
+            }
+        } else if file.kind == .File && file.name.ends_with(".blood") {
+            std.sys.Fs.make_dir_all(dest)?
+            let _ = std.sys.Fs.copy_file(source, target)?
+        }
+    }
+}
+
+priv fn example_code(text: str) -> str {
+    if text.starts_with("~~~") { return "" }
+    if !text.starts_with("```") { return text.clone() }
+    if !text.starts_with("```blood\n") { return "" }
+    if !text.ends_with("\n```") { return text.clone() }
+    text[9..text.len() - 3].trim()
+}
+
+test "example verification separates runnable Blood from illustrative snippets" {
+    assert example_code("assert true") == "assert true"
+    assert example_code("```blood\nassert true\n```") == "assert true"
+    assert example_code("```text\nplaceholder\n```").is_empty()
+    assert example_code("```sh\nblood check\n```").is_empty()
+}
+
+priv fn verify_examples(dir: str, entries: Vec<Entry>) -> u8
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
+    let tests = "namespace doc_examples\n"
+    let count: u64 = 0
+    for entry in entries {
+        for tag in entry.documentation.tags {
+            if tag.kind != "example" { continue }
+            let code = example_code(tag.text)
+            if code.is_empty() { continue }
+            count += 1
+            tests.push("\ntest \"${entry.symbol.name} example $count\" {\n$code\n}\n")
+        }
+    }
+    if count == 0 { std.sys.Stdio.write_out("No runnable examples\n")?; return 0 }
+    let .Some(info) = package_info(dir)? else { return 1 }
+    let tmp = std.r#test.TempDir.with_prefix("bloody-docs")?
+    defer std.r#test.TempDir.close_quiet(move tmp)
+    let root = tmp.path()
+    copy_sources(dir, "$root/lib")?
+    let lock = std.path.join(dir, "package.lock")
+    if std.sys.Fs.exists(lock)? {
+        let _ = std.sys.Fs.copy_file(lock, "$root/package.lock")?
+    }
+    std.sys.Fs.make_dir_all("$root/samples")?
+    std.sys.write_text("$root/workspace.blood", "Workspace { members: [\"lib\", \"samples\"] }\n")?
+    std.sys.write_text("$root/samples/package.blood", "Package { name: \"doc_examples\", deps: [Dep { name: \"${info.name}\" }] }\n")?
+    std.sys.write_text("$root/samples/tests.blood", tests)?
+    let _ = compiler(root, ["test", "samples"])?
+    let noun = if count == 1 { "example" } else { "examples" }
+    std.sys.Stdio.write_out("Verified $count $noun\n")?
+    0
+}

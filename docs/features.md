@@ -143,7 +143,7 @@ Use the exact service or bundle name from `needs`. Explain provider setup in `@e
 
 ```blood
 /// Services needed for a measurement session.
-/// @remarks Includes {@link meter.Sensor}. Supply `Fixed` for offline tests.
+/// @remarks Includes [[Sensor]]. Supply `Fixed` for offline tests.
 pub bundle Instruments = { Sensor }
 
 /// Read the sensor once and return `false` if the sample exceeds 100.
@@ -167,7 +167,7 @@ pub fn ready() -> bool needs { Instruments } {
 
 ### Preconditions and postconditions
 
-Blood 0.0.20 omits the postcondition expression from this signature. State the bounds explicitly:
+Blood 0.0.25 omits the postcondition expression from this signature. State the bounds explicitly:
 
 ```blood
 /// Convert an already validated percentage to basis points.
@@ -212,14 +212,14 @@ From the Bloody Docs checkout:
 
 ```sh
 (cd examples/meter && blood check && blood test)
-bloody-docs lint examples/meter --no-watch
+bloody-docs lint examples/meter --examples --no-watch
 bloody-docs build examples/meter --format json --no-watch -o meter.json
 ```
 
 ### What the audit found
 
-On Blood 0.0.20, `symbol.sig` omits constant values, bundle members and some postconditions. Ownership modes and view origins remain visible.
+On Blood 0.0.25, `symbol.sig` omits constant values, bundle members and some postconditions. Ownership modes and view origins remain visible.
 
-Lint checks names, duplicates and links. Review spelling, tag placement and versions yourself. Run examples as Blood tests.
+Lint checks names, duplicates and links. `--examples` runs the five Meter examples as Blood tests.
 
 To see two intentional errors, run `bloody-docs lint fixtures/contracts --no-watch`.

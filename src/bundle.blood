@@ -20,6 +20,7 @@ priv struct Member {
 priv struct Entry {
     symbol: Item,
     documentation: bloody_docs.parser.Doc,
+    links: Vec<DocLink> = [],
 }
 
 @derive(std.Json)
@@ -70,26 +71,17 @@ priv fn add_topic(move card: Topic, mut topics: Vec<Topic>) {
 priv fn split_topics(file: str, source: str, mut topics: Vec<Topic>) {
     let root = if file == "README.md" { "overview" } else { file[5..file.len() - 3].clone() }
     let card = Topic { id: root.clone(), title: root.clone(), file: file.clone(), text: "" }
-    let fence = ""
-    for line in source.lines() {
-        let trimmed = line.trim()
-        if !fence.is_empty() {
-            if trimmed.starts_with(fence) { fence = "" }
-        } else if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            let size: u64 = 3
-            while size < trimmed.len() && trimmed.byte(size) == trimmed.byte(0) { size += 1 }
-            fence = trimmed[0..size].clone()
-        } else if line.starts_with("# ") || line.starts_with("## ") {
-            add_topic(move card, mut topics)
-            let section = line.starts_with("## ")
-            let start: u64 = if section { 3 } else { 2 }
-            let title = line[start..line.len()].trim()
-            let id = if section { "$root/${heading_id(title)}" } else { root.clone() }
-            card = Topic { id, title, file: file.clone(), text: "" }
-            continue
-        }
-        card.text.push("$line\n")
+    let cursor: u64 = 0
+    for heading in headings(source) {
+        if heading.level > 2 { continue }
+        card.text = source[cursor..heading.start].clone()
+        add_topic(move card, mut topics)
+        let title = heading.title.clone()
+        let id = if heading.level == 2 { "$root/${heading_id(title)}" } else { root.clone() }
+        card = Topic { id, title, file: file.clone(), text: "" }
+        cursor = heading.end
     }
+    card.text = source[cursor..source.len()].clone()
     add_topic(move card, mut topics)
 }
 

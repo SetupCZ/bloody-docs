@@ -10,7 +10,7 @@ priv fn row(label: str, text: str) -> str {
 
 // Read the same Markdown that is written to disk. Only headings outside
 // code fences delimit symbols and sections.
-priv fn render_reference(md: str) -> str {
+priv fn render_reference(source: str) -> str {
     let title = ""
     let nav = ""
     let html = ""
@@ -19,11 +19,21 @@ priv fn render_reference(md: str) -> str {
     let body = ""
     let label = ""
     let signature = false
-    let fenced = false
+    let code: Vec<md.Span> = []
+    md.parse_events(source, .Document) { batch, mut _inlines =>
+        for i in 0..batch.events.len {
+            if batch.events[i] is .Code { .. } { code.push(batch.sources[i]) }
+        }
+    }
+    let block: u64 = 0
+    let offset: u64 = 0
     let heading = ""
-    for line in md.lines() {
-        if line.trim().starts_with("```") { fenced = !fenced }
-        if fenced { body.push("$line\n"); continue }
+    for raw in source.split("\n") {
+        let line = if raw.ends_with("\r") { raw[0..raw.len() - 1].clone() } else { raw.clone() }
+        let start = offset
+        offset += raw.len() + 1
+        while block < code.len() && code[block].end <= start { block += 1 }
+        if block < code.len() && code[block].start < offset { body.push("$line\n"); continue }
         if line.starts_with("<a id=\"") && line.ends_with("\"></a>") { continue }
         if line.starts_with("# ") && name.is_empty() { title = line[2..line.len()].trim(); continue }
         let rows = heading == "Members" || heading == "Parameters" || heading == "Type parameters" || heading == "Needs" || heading == "Fails"
@@ -66,7 +76,7 @@ priv fn flush_block(body: str, label: str, signature: bool, mut html: str, mut l
     let text = markdown(body, mut links)
     if signature {
         html.push("</header>")
-        let opening = "<pre class='blood'>"
+        let opening = "<pre>"
         if text.starts_with(opening) {
             html.push("<pre class='sig'>")
             html.push(text[opening.len()..text.len()])
@@ -141,7 +151,7 @@ test "escape all compiler and comment text, including examples" {
     let html = render_reference(md)
     assert html.contains("x&#39;bad")
     assert html.contains("a&amp;b")
-    assert html.contains("Vec&lt;str&gt;")
+    assert html.contains("Vec</span>&lt;<span class='type'>str</span>&gt;")
     assert html.contains("&quot;x&quot;")
     assert html.contains("&lt;/code&gt;&lt;script&gt;")
     assert !html.contains("<script>alert(1)")

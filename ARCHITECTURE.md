@@ -2,7 +2,7 @@
 
 ## Constraints and strategy
 
-Blood 0.0.20 owns syntax, visibility, types and effect declarations. The CLI
+Blood 0.0.25 owns syntax, visibility, types and effect declarations. The CLI
 invokes it in the target directory with argument vectors. The parser needs
 neither a store nor a process, so other tools can use it independently.
 
@@ -26,16 +26,21 @@ cli.blood → resolve.blood → reader.blood → text or JSON
    failure rows stay separate from the enclosing function.
 3. `main.blood` selects the output from one typed target. `reference.blood`
    writes Markdown with symbol anchors, signatures and documented effects.
-   Lint and structured exports check links with the same renderer, retaining
-   at most one symbol’s Markdown at a time.
+   `links.blood` resolves references against the public symbol list and
+   skips literal code. Lint and JSON exports scan comments directly.
+   `examples.blood` runs opt-in examples in a separate consumer package
+   beside a temporary copy of the documented library.
    `html.blood` reads this Markdown from memory or a saved `.md` file,
    using level-two headings for symbols and level-three headings for sections.
    With `--template`, `guide.blood` renders section navigation and fills the
-   supplied HTML layout. Both paths use `markdown.blood` for escaped prose,
-   tables and code. `docs/build.sh` builds this handbook and its examples.
+   supplied HTML layout. Blood's `md` package renders safe HTML and ANSI.
+   Its block events supply heading offsets for guides and offline topics,
+   and unescaped code for the `syntax` lexer. `syntax.blood` emits escaped
+   spans at build time. `docs/build.sh` builds this handbook and its examples.
    The [Documentation workflow](.github/workflows/pages.yml) tests and builds
    the site on pull requests and publishes `docs/site/` from `main` to GitHub Pages.
-4. `cli.blood` parses arguments and checks output paths. `watch.blood` runs
+4. `cli.blood` uses Blood’s `cli.Command` and `cli.parse` for author and reader
+   arguments, then checks command-specific rules and output paths. `watch.blood` runs
    author commands and detects source, template and guide changes.
    `diagnostics.blood` matches compiler comments to source lines for caret
    diagnostics. `server.blood` serves the last successful HTML in memory over
@@ -62,11 +67,15 @@ standard CLI still read files from the caller’s working directory.
 
 ## Compatibility boundaries
 
+`md` and `syntax` come from Blood 0.0.25 via `.Blood` dependencies. Run `blood pkg fetch` after cloning. Compiler
+maps include dependencies under `.blood/pkgs/`; exclude these from the public
+reference and use `pkg info` to identify the workspace root.
+
 The compiler's JSON lacks per-field visibility. `public_item` checks the
 formatted `priv` markers; `operations` uses compiler-rendered `fn` lines
 to recover undocumented operations. Recheck both against `fixtures/contracts`
 when upgrading Blood. Signature validation compares spelling, not semantic
-type equivalence. Blood 0.0.20 requires a `where` rule for `type` declarations;
+type equivalence. Blood 0.0.25 requires a `where` rule for `type` declarations;
 the fixture exercises a refined type. Each run holds the package in memory.
 
 `blood test` exercises parser boundaries, nested signatures, HTML escaping,

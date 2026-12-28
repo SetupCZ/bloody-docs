@@ -1,7 +1,7 @@
 namespace bloody_docs
 
 @derive(std.Eq, Copy)
-priv enum Target { Markdown, Html, Json, Bundle, Cli, Lint, Serve }
+priv enum Target { Markdown, Html, Json, Bundle, Cli, Lint, Examples, Serve }
 
 priv fn bundled(target: Target) -> bool { target == .Bundle || target == .Cli }
 
@@ -14,68 +14,66 @@ priv struct Options {
     port: u16 = 8080,
 }
 
+@derive(cli.Command)
+priv struct AuthorArgs {
+    @cli.Command(positional: true)
+    command: str,
+    @cli.Command(positional: true)
+    input: Option<str>,
+    @cli.Command(short: "o")
+    output: Option<str>,
+    format: Option<str>,
+    template: Option<str>,
+    port: Option<u16>,
+    @cli.Command(count: true)
+    examples: u64,
+    @cli.Command(count: true)
+    watch: u64,
+    @cli.Command(count: true)
+    no_watch: u64,
+}
+
+@derive(cli.Command)
+priv struct ReaderArgs {
+    @cli.Command(positional: true)
+    command: str,
+    @cli.Command(positional: true)
+    parts: Vec<str>,
+    @cli.Command(count: true)
+    json: u64,
+    @cli.Command(count: true)
+    ansi: u64,
+}
+
 priv fn options(args: Vec<str>) -> Option<Options> {
-    if args.is_empty() { return .None }
-    let cmd = args[0].clone()
-    let target = match cmd {
-        "build" => Target.Markdown,
-        "lint" => Target.Lint,
+    let a = cli.parse<AuthorArgs>(args) ?? { return .None }
+    let dir = a.input ?? "."
+    if dir.is_empty() || dir.starts_with("-") { return .None }
+    if a.command != "build" && (a.output.is_some() || a.format.is_some()) { return .None }
+    if a.command != "serve" && a.port.is_some() { return .None }
+    if a.watch + a.no_watch > 1 || a.examples > 1 { return .None }
+    if a.command != "lint" && a.examples != 0 { return .None }
+    let target = match a.command {
+        "build" => match a.format ?? "md" {
+            "md" => Target.Markdown, "html" => Target.Html, "json" => Target.Json,
+            "bundle" => Target.Bundle, "cli" => Target.Cli,
+            _ => { return .None },
+        },
+        "lint" => if a.examples == 1 { Target.Examples } else { Target.Lint },
         "serve" => Target.Serve,
         _ => { return .None },
     }
-    let opt = Options { target }
-    let positional = false
-    let seen: Vec<str> = []
-    let i: u64 = 1
-    while i < args.len() {
-        let arg = args[i].clone()
-        i += 1
-        if !arg.starts_with("-") {
-            if positional || arg.is_empty() { return .None }
-            opt.dir = arg.clone()
-            positional = true
-            continue
-        }
-        if arg == "--watch" || arg == "--no-watch" {
-            if seen.contains("watch") { return .None }
-            seen.push("watch")
-            opt.watch = arg == "--watch"
-            continue
-        }
-        let split = arg.find("=") ?? arg.len()
-        let key = if arg == "-o" { "--output" } else { arg[0..split].clone() }
-        if seen.contains(key) { return .None }
-        seen.push(key.clone())
-        let value = if split < arg.len() { arg[split + 1..arg.len()].clone() }
-            else {
-                if i == args.len() { return .None }
-                i += 1
-                args[i - 1].clone()
-            }
-        if value.is_empty() || value.starts_with("-") { return .None }
-        if cmd == "build" && key == "--format" {
-            opt.target = match value {
-                "md" => .Markdown, "html" => .Html, "json" => .Json,
-                "bundle" => .Bundle, "cli" => .Cli,
-                _ => { return .None },
-            }
-        } else if cmd == "build" && key == "--output" { opt.path = value.clone() }
-        else if key == "--template" { opt.template = value.clone() }
-        else if cmd == "serve" && key == "--port" {
-            let port = std.num.parse_u64(value) ?? 0
-            if port == 0 || port > 65535 { return .None }
-            opt.port = port.to_u16()
-        } else { return .None }
+    let path = a.output ?? match target {
+        .Markdown => "index.md", .Html => "index.html", .Json => "api.json",
+        .Bundle => "docs.json", .Cli => "dist", .Lint => "", .Examples => "", .Serve => "",
     }
-    if opt.path.is_empty() {
-        opt.path = match opt.target {
-            .Markdown => "index.md", .Html => "index.html", .Json => "api.json",
-            .Bundle => "docs.json", .Cli => "dist", .Lint => "", .Serve => "",
-        }
+    let port = a.port ?? 8080
+    if port == 0 || path.starts_with("-") || (a.command == "build" && path.is_empty()) { return .None }
+    if dir.ends_with(".md") && target != .Serve && target != .Html { return .None }
+    if a.template is .Some(t) {
+        if !dir.ends_with(".md") || t.is_empty() || t.starts_with("-") { return .None }
     }
-    if opt.dir.ends_with(".md") && opt.target != .Serve && opt.target != .Html { return .None }
-    if !opt.template.is_empty() && !opt.dir.ends_with(".md") { return .None }
-    .Some(move opt)
+    .Some(Options { target, dir, path, template: a.template ?? "", watch: a.no_watch == 0, port })
 }
 
 test "CLI defaults, one-shot formats and command-specific options" {
@@ -88,6 +86,9 @@ test "CLI defaults, one-shot formats and command-specific options" {
     assert options(["build", "--format=json"]).get()?.path == "api.json"
     assert options(["serve", "--port", "65536"]).is_none()
     assert options(["lint", "--format", "md"]).is_none()
+    assert options(["lint", "--examples"]).get()?.target == .Examples
+    assert options(["build", "--examples"]).is_none()
+    assert options(["lint", "--examples", "--examples"]).is_none()
     assert options(["build", "--watch", "--no-watch"]).is_none()
 }
 
@@ -110,7 +111,7 @@ pub fn main() -> u8 {
         let sidecar = "$exe.docs.json"
         let dedicated = name != "bloody-docs" && (std.sys.Fs.exists(sidecar) ?? false)
         let usage = if dedicated {
-            "$name guide [TOPIC|list]\n$name map [PREFIX]\n$name show SYMBOL\n$name search TEXT\nAdd --json for structured output."
+            "$name guide [TOPIC|list]\n$name map [PREFIX]\n$name show SYMBOL\n$name search TEXT\nAdd --json for structured output or --ansi for a topic or symbol."
         } else { """
         Bloody Docs
           bloody-docs guide [PACKAGE] [TOPIC|list] [--json]
@@ -118,9 +119,11 @@ pub fn main() -> u8 {
           bloody-docs show [PACKAGE] SYMBOL [--json]
           bloody-docs search [PACKAGE] TEXT [--json]
         Omit PACKAGE for the installed handbook. Pass a name or a JSON bundle path to read another package.
+        Use --ansi instead of --json for terminal formatting of guide TOPIC or show SYMBOL.
 
           bloody-docs build [DIR] [--format md|html|json|bundle|cli] [-o FILE]
-          bloody-docs lint [DIR]
+          bloody-docs lint [DIR] [--examples]
+        --examples runs Blood @example code as tests in a temporary workspace.
           bloody-docs serve [DIR] [--port 8080]
         Build, lint and serve: --watch (default) or --no-watch. Stop with Ctrl+C.
         Default outputs: index.md, index.html, api.json, docs.json, dist/.
@@ -131,10 +134,18 @@ pub fn main() -> u8 {
             std.sys.Stdio.eprintln(usage)
             return 0
         }
-        let index: u64 = if args[0] == "--json" && args.len() > 1 { 1 } else { 0 }
+        // Keep the existing grammar: -o takes a separate path and there
+        // are no trailing arguments after an option terminator.
+        for arg in args {
+            if arg == "--" || (arg.starts_with("-o") && arg != "-o") {
+                std.sys.Stdio.eprintln(usage)
+                return 2
+            }
+        }
+        let index: u64 = if (args[0] == "--json" || args[0] == "--ansi") && args.len() > 1 { 1 } else { 0 }
         let cmd = args[index].clone()
         if cmd == "guide" || cmd == "map" || cmd == "show" || cmd == "search" {
-            let status = read_docs(args, index, sidecar, dedicated) ?? { std.sys.Stdio.eprintln("Cannot write output"); return 1 }
+            let status = read_docs(args, sidecar, dedicated) ?? { std.sys.Stdio.eprintln("Cannot write output"); return 1 }
             if status == 2 { std.sys.Stdio.eprintln(usage) }
             return status
         }

@@ -19,19 +19,22 @@ priv struct Detail {
     parameters: Vec<str>,
     services: Vec<str>,
     failures: Vec<str>,
+    links: Vec<DocLink>,
 }
 
 priv fn describe(book: Bundle, entry: Entry, json: bool) -> str {
     let sig = entry.symbol.sig.clone()
+    let links = entry_links(book.entries)
     if json {
+        check_links(entry, mut links)
         return std.json.encode(Detail {
             package: book.package.clone(), symbol: entry.symbol.clone(),
             documentation: entry.documentation.clone(),
+            links: move links.references,
             parameters: subjects(sig, "param"), services: subjects(sig, "needs"),
             failures: subjects(sig, "fails"),
         })
     }
-    let links = entry_links(book.entries)
     let text = ""
     append_item(entry.symbol, entry.documentation, mut text, mut links)
     text.trim()

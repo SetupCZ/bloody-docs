@@ -91,7 +91,7 @@ Append this to `lib.blood` and save:
 
 ```blood
 /// Print one title followed by a newline.
-/// @remarks The title is selected with {@link bookmarks.title_at}.
+/// @remarks The title is selected with [[bookmarks.title_at]].
 /// @param titles - Books in display order.
 /// @param index - Zero-based position to print.
 /// @needs std.sys.Stdio - Writes to standard output.
@@ -153,9 +153,11 @@ Tags are optional. Match names exactly, including `std.sys.Stdio`.
 
 ### Links, examples and Markdown
 
-Use `{@link bookmarks.title_at}` for a local symbol and `[label](https://example.org)` for external links. Prose supports emphasis, inline code and lists. Raw HTML is escaped.
+Link to a public symbol with `[[bookmarks.title_at]]` or `[[title_at]]` if the name is unique. Lint reports missing and ambiguous local names. References to other packages, such as `[[std.sys.Fs]]`, stay unverified. Use `[label](https://example.org)` for web links.
 
-Use fenced code for literal tag lines. Bloody Docs displays examples. Keep executable assertions in `test` blocks.
+Backticks and code fences keep links literal. `{@link bookmarks.title_at}` and `@see bookmarks.title_at` still work.
+
+Run `bloody-docs lint --examples --no-watch` to test `@example` code against the public API. Include setup in each example. Use a `text` fence for illustrative snippets.
 
 ## CLI and CI
 
@@ -193,7 +195,7 @@ Publish `build/docs/`. Readers can query `docs.json` without Blood.
 | Undeclared tag subject | Copy the exact name from the signature. |
 | Unresolved link | Use the full public name or an external URL. |
 | Output error | Create the parent directory and check permissions. |
-| Unexpected or incomplete metadata | Check `blood --json map --docs`. Tested with Blood 0.0.20. |
+| Unexpected or incomplete metadata | Check `blood --json map --docs`. Tested with Blood 0.0.25. |
 | Truncated summary | Run `blood show --docs bookmarks.title_at` for the complete comment. |
 
 ## JSON and editor integrations

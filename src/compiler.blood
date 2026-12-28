@@ -4,8 +4,15 @@ namespace bloody_docs
 priv struct CheckedPackages { packages: Vec<str> }
 
 @derive(std.Json)
+priv struct PackageSource { kind: str, path: str = "" }
+
+@derive(std.Json)
+priv struct PackageMetadata { name: str, version: str, source: PackageSource }
+
+@derive(std.Json)
 priv struct Symbol {
     name: str,
+    file: str,
     visibility: str,
     kind: str,
 }
@@ -36,7 +43,7 @@ priv struct Declaration {
     text: str,
 }
 
-// 0.0.20 marks private fields in the formatted member listing, but omits
+// 0.0.25 marks private fields in the formatted member listing, but omits
 // visibility from member_docs. Never export the formatted listing itself.
 priv fn public_item(raw: CompilerItem) -> Item {
     let members: Vec<Member> = []
@@ -83,6 +90,7 @@ priv fn collect_entries(dir: str) -> Option<Vec<Entry>>
     let names: Vec<str> = []
     let interfaces: Set<str> = Set.new()
     for sym in index.sigs {
+        if sym.file.starts_with(".blood/pkgs/") { continue }
         if sym.visibility == "pub" && sym.kind != "impl" { names.push(sym.name.clone()) }
         if sym.kind == "trait" || sym.kind == "service" { let _ = interfaces.insert(sym.name.clone()) }
     }
@@ -131,10 +139,12 @@ priv fn package_info(dir: str) -> Option<PackageInfo>
     needs { std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
     let packages = std.json.decode<CheckedPackages>(compiler(dir, ["--json", "check"])?)?
-    if packages.packages.len() != 1 {
-        std.sys.Stdio.eprintln("Choose one package directory for the bundle.")
-        return .None
+    for name in packages.packages {
+        let info = std.json.decode<PackageMetadata>(compiler(dir, ["--json", "pkg", "info", name.clone()])?)?
+        if info.source.kind == "workspace" && info.source.path == "." {
+            return .Some(PackageInfo { name: info.name.clone(), version: info.version.clone() })
+        }
     }
-    let info = std.json.decode<PackageInfo>(compiler(dir, ["--json", "pkg", "info", packages.packages[0].clone()])?)?
-    .Some(move info)
+    std.sys.Stdio.eprintln("Choose one package directory for the bundle.")
+    .None
 }

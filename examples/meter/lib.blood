@@ -1,6 +1,6 @@
 namespace meter
 
-/// Largest percentage accepted by {@link meter.Percent}: `100`, inclusive.
+/// Largest percentage accepted by [[meter.Percent]]: `100`, inclusive.
 /// @since 0.1.0
 pub const MAX: u64 = 100
 
@@ -132,12 +132,12 @@ pub enum Observation {
 /// A device that can supply one raw reading at a time.
 pub service Sensor {
     /// Read the current percentage before range checking.
-    /// @returns A raw value that may exceed {@link meter.MAX}.
+    /// @returns A raw value that may exceed [[MAX]].
     fn read() -> u64;
 }
 
 /// Services needed for a measurement session.
-/// @remarks Includes {@link meter.Sensor}. Supply `Fixed` for offline tests.
+/// @remarks Includes [[Sensor]]. Supply `Fixed` for offline tests.
 pub bundle Instruments = { Sensor }
 
 /// Read the sensor once and return `false` if the sample exceeds 100.
@@ -174,7 +174,7 @@ pub fn sample() -> u64 needs { Sensor } fails { OutOfRange } {
 }
 
 /// Read a percentage, substituting zero for invalid samples.
-/// @deprecated Use {@link meter.sample} to distinguish a real zero from a bad reading.
+/// @deprecated Use [[meter.sample]] to distinguish a real zero from a bad reading.
 /// @needs Sensor - Supplies the raw percentage.
 /// @returns A percentage or `0` on failure.
 pub fn sample_or_zero() -> u64 needs { Sensor } {

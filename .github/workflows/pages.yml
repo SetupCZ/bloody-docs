@@ -18,16 +18,17 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-      - name: Install Blood 0.0.20
+      - name: Install Blood 0.0.25
         working-directory: ${{ runner.temp }}
         run: |
-          curl -fsSL --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.20/blood-0.0.20-linux-x86_64.tar.gz -o blood.tar.gz
-          echo '84c56ebaf9043debfb346ecb1e1463bfe58f95ad533884f2b26b890d7d7d91c7  blood.tar.gz' | sha256sum -c -
+          curl -fsSL --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz -o blood.tar.gz
+          echo '0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84  blood.tar.gz' | sha256sum -c -
           mkdir toolchain
           tar -xzf blood.tar.gz -C toolchain
           echo "$PWD/toolchain" >> "$GITHUB_PATH"
       - name: Check and test
         run: |
+          blood pkg fetch
           blood check
           blood test
           (cd examples/meter && blood test)
@@ -37,6 +38,21 @@ jobs:
           ./bloody-docs guide api/build | grep -q 'format html'
           ./bloody-docs show docs/site/meter.docs.json meter.sample --json | grep -Fq '"failures":["OutOfRange"]'
           unzip -tq docs/site/bloody-docs-handbook.zip
+      - name: Verify native links and runnable examples
+        run: |
+          ./bloody-docs lint --examples --no-watch
+          ./bloody-docs lint examples/meter --examples --no-watch | grep -Fx 'Verified 5 examples'
+          ./bloody-docs show docs/site/meter.docs.json meter.Instruments --json |
+            jq -e '.links[] | select(.label == "Sensor" and .target == "meter.Sensor" and .status == "resolved")'
+          fixture="$RUNNER_TEMP/meter"
+          mkdir "$fixture"
+          cp examples/meter/package.blood "$fixture/"
+          sed 's/\[\[Sensor\]\]/[[meter.gone]]/' examples/meter/lib.blood > "$fixture/lib.blood"
+          if ./bloody-docs lint "$fixture" --no-watch 2> error.log; then exit 1; fi
+          grep -F "unresolved reference 'meter.gone'" error.log
+          sed 's/assert reading.value == 50/assert reading.value == 51/' examples/meter/lib.blood > "$fixture/lib.blood"
+          if ./bloody-docs lint "$fixture" --examples --no-watch 2> error.log; then exit 1; fi
+          grep -F 'meter.Fixed example' error.log
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

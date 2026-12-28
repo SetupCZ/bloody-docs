@@ -69,30 +69,29 @@ priv fn resolve_reader(cmd: str, parts: Vec<str>, sidecar: str, dedicated: bool)
     .Some(Resolved { book: move book, path: move path, query: move query })
 }
 
-priv fn read_docs(args: Vec<str>, index: u64, sidecar: str, dedicated: bool) -> u8
+priv fn read_docs(args: Vec<str>, sidecar: str, dedicated: bool) -> u8
     needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
-    let json = false
-    let cmd = args[index].clone()
-    let parts: Vec<str> = []
-    for i in 0..args.len() {
-        if i == index { continue }
-        let arg = args[i].clone()
-        if arg == "--json" && !json { json = true }
-        else if arg.is_empty() || arg.starts_with("-") { return 2 }
-        else { parts.push(move arg) }
-    }
+    let parsed = cli.parse<ReaderArgs>(args) ?? { return 2 }
+    if parsed.json + parsed.ansi > 1 { return 2 }
+    let json = parsed.json == 1
+    let cmd = parsed.command
+    let parts = parsed.parts
+    for arg in parts { if arg.is_empty() || arg.starts_with("-") { return 2 } }
     let required = cmd == "search" || cmd == "show"
+    if parsed.ansi == 1 && cmd != "guide" && cmd != "show" { return 2 }
     if parts.len() > 2 || (required && parts.is_empty()) || (dedicated && parts.len() > 1) { return 2 }
     let .Some(resolved) = resolve_reader(cmd, parts, sidecar, dedicated) else { return 1 }
     let path = resolved.path
     let query = resolved.query
+    if parsed.ansi == 1 && cmd == "guide" && (query.is_empty() || query == "list") { return 2 }
     let .Some(text) = lookup(resolved.book, cmd, query, json) else {
         let hint = if cmd == "guide" { "guide list" } else { "map" }
         if dedicated { std.sys.Stdio.eprintln("No '$query' in $path. Try ${resolved.book.package.name} $hint.") }
         else { std.sys.Stdio.eprintln("No '$query' in $path. Try bloody-docs guide $path list or bloody-docs map $path.") }
         return 1
     }
-    std.sys.Stdio.write_out("$text\n")?
+    if parsed.ansi == 1 { std.sys.Stdio.write_out(md.to_ansi(text, 80))? }
+    else { std.sys.Stdio.write_out("$text\n")? }
     0
 }
 
