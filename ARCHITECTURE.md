@@ -33,6 +33,8 @@ cli.blood → resolve.blood → reader.blood → text or JSON
    With `--template`, `guide.blood` renders section navigation and fills the
    supplied HTML layout. Both paths use `markdown.blood` for escaped prose,
    tables and code. `docs/build.sh` builds this handbook and its examples.
+   The [Documentation workflow](.github/workflows/pages.yml) tests and builds
+   the site on pull requests and publishes `docs/site/` from `main` to GitHub Pages.
 4. `cli.blood` parses arguments and checks output paths. `watch.blood` runs
    author commands and detects source, template and guide changes.
    `diagnostics.blood` matches compiler comments to source lines for caret
