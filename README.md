@@ -67,7 +67,9 @@ bloody-docs build --format bundle --no-watch
 bloody-docs guide docs.json list
 ```
 
-Share `docs.json` with your release. It includes the public API, README and top-level `docs/*.md` guides. Prefix drafts with `_`.
+Share `docs.json` and `llms.txt` with your release. The bundle includes the public API, README and top-level `docs/*.md` guides. Prefix drafts with `_`.
+
+Bundle and CLI builds generate `llms.txt` with a link to the bundle and offline queries. To write your own index, replace the generated file, including its final comment.
 
 ## CLI and integration
 

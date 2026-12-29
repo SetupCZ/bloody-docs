@@ -57,8 +57,15 @@ priv fn generate(dir: str, path: str, target: Target, mut preview: str) -> u8
     let output = if bundled(target) {
         let .Some(info) = package_info(dir)? else { return 1 }
         let book = Bundle { schema: 1, package: move info, topics: read_topics(dir)?, entries: move entries }
-        if target == .Cli { return publish_reader(path, book)? }
-        std.json.encode(book)
+        if target == .Cli {
+            let status = publish_reader(path, book)?
+            if status == 0 { publish_index(std.path.join(path, "${book.package.name}.docs.json"), book, true)? }
+            return status
+        }
+        std.sys.Fs.write_atomic(path, std.bytes.of_str(std.json.encode(book)))?
+        std.sys.Stdio.write_out("Wrote $path ($count symbols)\n")?
+        if path.ends_with(".json") { publish_index(path, book, false)? }
+        return 0
     } else if target == .Json { std.json.encode(entries) }
         else if target == .Html { render_reference(content) }
         else { content }

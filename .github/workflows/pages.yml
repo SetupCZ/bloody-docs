@@ -38,6 +38,32 @@ jobs:
           ./bloody-docs guide api/build | grep -q 'format html'
           ./bloody-docs show docs/site/meter.docs.json meter.sample --json | grep -Fq '"failures":["OutOfRange"]'
           unzip -tq docs/site/bloody-docs-handbook.zip
+      - name: Verify generated offline queries
+        run: |
+          ./bloody-docs build examples/meter --format cli --no-watch -o "$RUNNER_TEMP/reader"
+          python3 - "$RUNNER_TEMP/reader" <<'PY'
+          import json, pathlib, shlex, subprocess, sys
+          site = pathlib.Path("docs/site")
+          for folder, index, filename in [
+              (site, "meter.docs.llms.txt", "meter.docs.json"),
+              (site, "bloody-docs.docs.llms.txt", "bloody-docs.docs.json"),
+              (pathlib.Path(sys.argv[1]), "llms.txt", "meter.docs.json"),
+          ]:
+              book = json.loads((folder / filename).read_text())
+              text = (folder / index).read_text()
+              assert f"](./{filename})" in text
+              lines = text.split("```sh\n")[1].split("```")[0].splitlines()
+              assert len(lines) == 4
+              for line in lines:
+                  args = shlex.split(line)
+                  assert args[0] == ("bloody-docs" if folder == site else "./meter")
+                  assert args[1] in ("guide", "map", "show") and args[-1] == "--json"
+                  result = json.loads(subprocess.check_output(args, cwd=folder, env={"PATH": str(pathlib.Path.cwd())}))
+                  if "package" in result:
+                      assert result["package"] == book["package"]
+                  else:
+                      assert result in book["topics"]
+          PY
       - name: Verify native links and runnable examples
         run: |
           ./bloody-docs lint --examples --no-watch

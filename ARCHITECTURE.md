@@ -59,6 +59,11 @@ without filesystem or process access. `show` uses the same Markdown
 renderer and signature parser as the author commands. Keep the existing JSON
 array export independent of the versioned bundle format.
 
+`discovery.blood` derives a companion index from the same in-memory bundle.
+Queries use the sibling JSON filename or the dedicated reader. A trailing
+marker identifies generated files by bundle filename so subsequent builds
+can refresh them while preserving author-owned indexes.
+
 For `--format cli`, `distribution.blood` copies the executable and writes `NAME.docs.json`
 using the package name. A named reader resolves the bundle beside its executable,
 independently of the working directory. The standard installer uses the same

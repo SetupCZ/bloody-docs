@@ -18,5 +18,5 @@ cp docs/api.md docs/site/api.md
 cp docs/assets/bloody-docs.png docs/site/
 ./bloody-docs build docs/guide.md --format html --template docs/handbook.html --no-watch -o docs/site/index.html
 ./bloody-docs build docs/features.md --format html --template docs/handbook.html --no-watch -o docs/site/features.html
-(cd docs/site && zip -q -FS bloody-docs-handbook.zip llms.txt bloody-docs.docs.json meter.docs.json index.html features.html api.html api.md meter.html meter.json meter.md bloody-docs.png)
+(cd docs/site && zip -q -FS bloody-docs-handbook.zip llms.txt bloody-docs.docs.llms.txt meter.docs.llms.txt bloody-docs.docs.json meter.docs.json index.html features.html api.html api.md meter.html meter.json meter.md bloody-docs.png)
 echo 'Open docs/site/index.html'

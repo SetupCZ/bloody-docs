@@ -74,6 +74,12 @@ Share `docs.json`. It contains `schema` (1), `package` (name and version), `topi
 
 The builder skips empty sections, nested directories and files in `docs/` starting with `.` or `_`.
 
+### Agent index
+
+Bundle and CLI builds write `llms.txt` beside `docs.json` or the executable. A custom bundle such as `-o meter.docs.json` gets `meter.docs.llms.txt` so multiple packages can share a directory. Publish the index and bundle together. Run the example commands from their directory.
+
+The index uses the first short README paragraph and shows queries for the published version. Builds refresh files with the generated footer. Remove that final comment to maintain your own index, or put your own file at the output path before building.
+
 ## Try it on a package
 
 With [Blood](https://github.com/anomalyco/blood#get-started) installed:
@@ -170,7 +176,7 @@ Expected: `Greet the reader.`
 Download the standalone module into `catalog`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.4.0/src/parser.blood -o parser.blood
+curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.5.0/src/parser.blood -o parser.blood
 ```
 
 Append this test to `lib.blood` and run `blood test`:
