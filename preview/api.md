@@ -172,7 +172,9 @@ Add `bloody-docs.json` beside `package.blood`:
 { "output": "docs/site", "cli": "catalog.Commands" }
 ```
 
-Run `bloody-docs build --no-watch`. Open `docs/site/cli.html` or read `cli.md`. Each `cli.json` record contains the command `path` as an array, `usage`, and the full native `help` text. Hidden options and commands are omitted.
+Run `bloody-docs build --no-watch`. Open `docs/site/cli.html` or read `cli.md` for a linked command index, usage lines and tables of arguments and options. Hidden options and commands are omitted.
+
+Each `cli.json` record includes the command `path` as an array, `usage`, `description`, `sections`, `notes` and the original native `help` text. Each section has a `title` and `rows` of `label` and `description`.
 
 ```sh
 bloody-docs guide docs/site/catalog.docs.json cli/find
