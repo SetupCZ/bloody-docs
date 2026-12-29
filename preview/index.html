@@ -48,7 +48,7 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 <h1>Write docs in Blood</h1></div>
 <img src="bloody-docs.png" alt="">
 </header>
-<div class="refs"><a href="index.html">Handbook</a><a href="api.html">CLI reference</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<div class="refs"><a href="index.html">Handbook</a><a href="cli.html">CLI reference</a><a href="api.html">Workflows and JSON</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
 <h2 id='install-the-cli'>Install the CLI</h2>
 <p>Paste this prompt into your coding agent:</p>
 <pre><code class="language-text">Set up Bloody Docs using https://setupcz.github.io/bloody-docs/#manual-setup
@@ -205,7 +205,7 @@ bloody-docs serve
 <h3 id='commands-and-paths'>Commands and paths</h3>
 <p>Package commands default to the current directory. Output paths are relative to where you run the command. See <a href="./api.html#build">commands and formats</a>.</p>
 <h3 id='build-a-usage-guide'>Build a usage guide</h3>
-<p>Use a <a href="./api.html#project-build">project build</a> to publish Markdown guides alongside your library’s generated reference. Run <code>bloody-docs build</code> to rebuild on save or <code>bloody-docs build --no-watch</code> for a single build.</p>
+<p>Use a <a href="./api.html#project-build">project build</a> to publish Markdown guides alongside your library’s generated reference. If your app uses <code>cli.Command</code>, <a href="./api.html#generate-a-cli-reference">generate a CLI reference</a> from the same definitions as <code>--help</code>. See <a href="./cli.html">Bloody Docs’ own commands</a>.</p>
 <h3 id='live-preview'>Live preview</h3>
 <p><code>bloody-docs serve</code> watches source files. <code>bloody-docs serve index.md</code> watches a saved reference. A failed rebuild keeps the last working page.</p>
 <h3 id='check-a-package-in-ci'>Check a package in CI</h3>

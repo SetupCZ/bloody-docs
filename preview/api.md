@@ -1,6 +1,6 @@
-# Bloody Docs CLI reference
+# Workflows and JSON
 
-Run `bloody-docs --help` for the command list. From a Blood package directory:
+See the [generated CLI reference](./cli.html) for flags and defaults. From a Blood package directory:
 
 | Task | Command |
 | --- | --- |
@@ -142,6 +142,45 @@ The build checks comments and writes `reference.md`, `reference.html`, `referenc
 For a CLI, set `queryTopics` to guide IDs such as `["overview", "guide/install"]` to feature those commands in `llms.txt` instead of symbol lookups. The build checks that each topic exists.
 
 Guides share a template. Alongside `{{title}}` (the guide heading), use `{{package}}`, `{{version}}` and `{{blood}}` for the package name, package version and compiler version. Assets keep their filenames. List additional package directories in `examples` to include references and bundles named after each package. Use distinct filenames in a dedicated output directory. The ZIP includes only this build's files.
+
+### Generate a CLI reference
+
+Point `cli` at the fully qualified name of your `@derive(cli.Command)` struct or enum. For example, a package with this command:
+
+```blood
+namespace catalog
+
+/// Manage a catalog.
+@derive(cli.Command)
+@cli.Command(name: "catalog")
+priv enum Commands {
+    /// Find a book by title.
+    Find {
+        /// Title to search for.
+        @cli.Command(positional: true)
+        title: str,
+        /// Maximum results.
+        @cli.Command(short: "n", default: "10")
+        limit: u64,
+    },
+}
+```
+
+Add `bloody-docs.json` beside `package.blood`:
+
+```json
+{ "output": "docs/site", "cli": "catalog.Commands" }
+```
+
+Run `bloody-docs build --no-watch`. Open `docs/site/cli.html` or read `cli.md`. Each `cli.json` record contains the command `path` as an array, `usage`, and the full native `help` text. Hidden options and commands are omitted.
+
+```sh
+bloody-docs guide docs/site/catalog.docs.json cli/find
+```
+
+The root topic is `cli`. The `bundle` and `cli` export formats also include these topics. Reserve `docs/cli.md` for the generator. `--format cli` still builds a standalone documentation reader.
+
+Bloody Docs compiles and runs a helper in a temporary copy of the package to inspect `cli.describe`. The helper calls the command specification, not your application's entry point. Use trusted packages with self-contained Blood sources and a lockfile for external dependencies.
 
 ### Render a guide
 

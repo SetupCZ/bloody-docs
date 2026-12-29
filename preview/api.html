@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bloody Docs · Bloody Docs CLI reference</title>
+<title>Bloody Docs · Workflows and JSON</title>
 <link rel="icon" href="bloody-docs.png">
 <link rel="alternate" type="text/plain" href="llms.txt">
 <style>
@@ -40,16 +40,16 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 <body>
 <nav aria-label="Contents">
 <a href="index.html" class="brand"><img src="bloody-docs.png" alt="" width="42" height="42">Bloody Docs</a>
-<ul><li><a id='toc-query-published-docs' href='#query-published-docs'>Query published docs</a><ul><li><a id='toc-query-from-an-agent' href='#query-from-an-agent'>Query from an agent</a></li></ul></li><li><a id='toc-publish-a-docs-command' href='#publish-a-docs-command'>Publish a docs command</a></li><li><a id='toc-publish-a-bundle' href='#publish-a-bundle'>Publish a bundle</a><ul><li><a id='toc-agent-index' href='#agent-index'>Agent index</a></li></ul></li><li><a id='toc-try-it-on-a-package' href='#try-it-on-a-package'>Try it on a package</a></li><li><a id='toc-build' href='#build'>build</a><ul><li><a id='toc-project-build' href='#project-build'>Project build</a></li><li><a id='toc-render-a-guide' href='#render-a-guide'>Render a guide</a></li></ul></li><li><a id='toc-lint' href='#lint'>lint</a></li><li><a id='toc-serve' href='#serve'>serve</a></li><li><a id='toc-automate-the-cli' href='#automate-the-cli'>Automate the CLI</a></li><li><a id='toc-read-the-json' href='#read-the-json'>Read the JSON</a></li></ul>
+<ul><li><a id='toc-query-published-docs' href='#query-published-docs'>Query published docs</a><ul><li><a id='toc-query-from-an-agent' href='#query-from-an-agent'>Query from an agent</a></li></ul></li><li><a id='toc-publish-a-docs-command' href='#publish-a-docs-command'>Publish a docs command</a></li><li><a id='toc-publish-a-bundle' href='#publish-a-bundle'>Publish a bundle</a><ul><li><a id='toc-agent-index' href='#agent-index'>Agent index</a></li></ul></li><li><a id='toc-try-it-on-a-package' href='#try-it-on-a-package'>Try it on a package</a></li><li><a id='toc-build' href='#build'>build</a><ul><li><a id='toc-project-build' href='#project-build'>Project build</a></li><li><a id='toc-generate-a-cli-reference' href='#generate-a-cli-reference'>Generate a CLI reference</a></li><li><a id='toc-render-a-guide' href='#render-a-guide'>Render a guide</a></li></ul></li><li><a id='toc-lint' href='#lint'>lint</a></li><li><a id='toc-serve' href='#serve'>serve</a></li><li><a id='toc-automate-the-cli' href='#automate-the-cli'>Automate the CLI</a></li><li><a id='toc-read-the-json' href='#read-the-json'>Read the JSON</a></li></ul>
 </nav>
 <main id="top">
 <header>
 <div><small>Bloody Docs 0.5.0 · Blood 0.0.25</small>
-<h1>Bloody Docs CLI reference</h1></div>
+<h1>Workflows and JSON</h1></div>
 <img src="bloody-docs.png" alt="">
 </header>
-<div class="refs"><a href="index.html">Handbook</a><a href="api.html">CLI reference</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
-<p>Run <code>bloody-docs --help</code> for the command list. From a Blood package directory:</p>
+<div class="refs"><a href="index.html">Handbook</a><a href="cli.html">CLI reference</a><a href="api.html">Workflows and JSON</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<p>See the <a href="./cli.html">generated CLI reference</a> for flags and defaults. From a Blood package directory:</p>
 <table>
 <thead>
 <tr>
@@ -253,6 +253,33 @@ bloody-docs build --format json --no-watch
 <p>The build checks comments and writes <code>reference.md</code>, <code>reference.html</code>, <code>reference.json</code>, a named bundle, its query index and <code>llms.txt</code>. Add installation instructions, agent guidance or examples to the Markdown <code>introduction</code> file. Bloody Docs inserts it between the generated summary and bundle links. Remove the generated footer to own the whole index.</p>
 <p>For a CLI, set <code>queryTopics</code> to guide IDs such as <code>[&quot;overview&quot;, &quot;guide/install&quot;]</code> to feature those commands in <code>llms.txt</code> instead of symbol lookups. The build checks that each topic exists.</p>
 <p>Guides share a template. Alongside <code>{{title}}</code> (the guide heading), use <code>{{package}}</code>, <code>{{version}}</code> and <code>{{blood}}</code> for the package name, package version and compiler version. Assets keep their filenames. List additional package directories in <code>examples</code> to include references and bundles named after each package. Use distinct filenames in a dedicated output directory. The ZIP includes only this build&#39;s files.</p>
+<h3 id='generate-a-cli-reference'>Generate a CLI reference</h3>
+<p>Point <code>cli</code> at the fully qualified name of your <code>@derive(cli.Command)</code> struct or enum. For example, a package with this command:</p>
+<pre><code class="language-blood"><span class='kw'>namespace</span> catalog
+
+<span class='note'>/// Manage a catalog.</span>
+<span class='kw'>@derive</span>(cli.<span class='type'>Command</span>)
+<span class='kw'>@cli</span>.<span class='type'>Command</span>(name: <span class='str'>&quot;catalog&quot;</span>)
+<span class='kw'>priv</span> <span class='kw'>enum</span> <span class='type'>Commands</span> {
+    <span class='note'>/// Find a book by title.</span>
+    <span class='type'>Find</span> {
+        <span class='note'>/// Title to search for.</span>
+        <span class='kw'>@cli</span>.<span class='type'>Command</span>(positional: <span class='num'>true</span>)
+        title: <span class='type'>str</span>,
+        <span class='note'>/// Maximum results.</span>
+        <span class='kw'>@cli</span>.<span class='type'>Command</span>(short: <span class='str'>&quot;n&quot;</span>, <span class='kw'>default</span>: <span class='str'>&quot;10&quot;</span>)
+        limit: <span class='type'>u64</span>,
+    },
+}
+</code></pre>
+<p>Add <code>bloody-docs.json</code> beside <code>package.blood</code>:</p>
+<pre><code class="language-json">{ <span class='tag'>&quot;output&quot;</span>: <span class='str'>&quot;docs/site&quot;</span>, <span class='tag'>&quot;cli&quot;</span>: <span class='str'>&quot;catalog.Commands&quot;</span> }
+</code></pre>
+<p>Run <code>bloody-docs build --no-watch</code>. Open <code>docs/site/cli.html</code> or read <code>cli.md</code>. Each <code>cli.json</code> record contains the command <code>path</code> as an array, <code>usage</code>, and the full native <code>help</code> text. Hidden options and commands are omitted.</p>
+<pre><code class="language-sh">bloody-docs guide docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span> cli/find
+</code></pre>
+<p>The root topic is <code>cli</code>. The <code>bundle</code> and <code>cli</code> export formats also include these topics. Reserve <code>docs/cli.md</code> for the generator. <code>--format cli</code> still builds a standalone documentation reader.</p>
+<p>Bloody Docs compiles and runs a helper in a temporary copy of the package to inspect <code>cli.describe</code>. The helper calls the command specification, not your application&#39;s entry point. Use trusted packages with self-contained Blood sources and a lockfile for external dependencies.</p>
 <h3 id='render-a-guide'>Render a guide</h3>
 <p>Save this as <code>layout.html</code>. Only <code>{{body}}</code> is required.</p>
 <pre><code class="language-html">&lt;!doctype html&gt;

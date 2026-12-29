@@ -4,7 +4,7 @@
 
 ## Documentation
 
-- [Offline bundle](./bloody-docs.docs.json): 4 public symbols and 29 guide topics.
+- [Offline bundle](./bloody-docs.docs.json): 4 public symbols and 37 guide topics.
 
 ## Offline queries
 
