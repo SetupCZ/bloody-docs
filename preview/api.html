@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloody Docs · Bloody Docs public API</title>
+<link rel="icon" href="bloody-docs.png">
+<link rel="alternate" type="text/plain" href="llms.txt">
+<style>
+:root{color-scheme:light dark;--paper:#fcfaf6;--ink:#27242b;--muted:#655e62;--red:#9f1938;--line:#ded8ce;--soft:#f3eee6;--code:#211d26;--light:#fff6e8}
+@media(prefers-color-scheme:dark){:root{--paper:#19181d;--ink:#efebe6;--muted:#beb6b6;--red:#ff829b;--line:#3e393e;--soft:#2b272e;--code:#100f14}}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 4vw;max-width:1230px;display:grid;grid-template-columns:252px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:36px 0 42px;font-size:14px;line-height:1.45}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 0}
+nav a:hover,nav a[aria-current]{color:var(--red);text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:750;color:var(--ink);letter-spacing:-.6px}
+nav ul{margin:0;list-style:none;padding:0}nav>ul>li>a{font-weight:650;color:var(--ink);margin-top:15px}
+main{padding:48px 0 16vh;min-width:0}header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header img{width:24%;max-width:172px}small{color:var(--red);font-weight:700;letter-spacing:.1em}
+h1,h2,h3{line-height:1.17;text-wrap:balance;scroll-margin-top:20px}
+h1{font:600 clamp(38px,5vw,68px)/1.01 Georgia,serif;letter-spacing:-.05em;max-width:13ch;margin:12px 0}
+h2{border-top:1px solid var(--line);margin:52px 0 16px;padding-top:30px;font-size:32px;letter-spacing:-.035em}
+h3{margin:34px 0 10px;font-size:21px;letter-spacing:-.02em}
+p{margin:12px 0;max-width:76ch}a{color:var(--red);text-underline-offset:3px}
+.refs{display:flex;flex-wrap:wrap;gap:8px 26px;margin:18px 0 0;font-weight:600}
+code{font: .89em/1.58 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+:not(pre)>code{background:var(--soft);border-radius:4px;padding:.12em .25em}
+pre{background:var(--code);color:var(--light);padding:20px;border-radius:9px;white-space:pre-wrap;position:relative;margin:16px 0 22px}
+pre:has(button){padding-top:40px}
+button{position:absolute;right:9px;top:8px;font:500 12px system-ui;color:#eee3e7;background:#38313b;border:1px solid #60545e;border-radius:5px;padding:4px 10px;cursor:pointer}
+button:hover{background:#803149}
+table{display:block;overflow:auto;border-collapse:collapse;font-size:15px;margin:20px 0}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line);min-width:110px}
+th{background:var(--soft)}td:first-child{min-width:185px}
+@media(max-width:850px){body{display:block}main{padding-top:20px}nav{position:static;padding:16px 0;border-bottom:1px solid var(--line)}nav>ul{display:flex;gap:5px 16px;flex-wrap:wrap}nav ul ul{display:none}nav>ul>li>a{margin-top:0;font-size:13px}header img{display:none}h2{font-size:27px;margin-top:30px}pre{padding:14px;font-size:14px}}
+@media print{body{display:block}nav,button,.refs{display:none}pre{border:1px solid #aaa;color:black;background:white;break-inside:avoid}}
+</style>
+</head>
+<body>
+<nav aria-label="Contents">
+<a href="index.html" class="brand"><img src="bloody-docs.png" alt="" width="42" height="42">Bloody Docs</a>
+<ul><li><a id='toc-query-published-docs' href='#query-published-docs'>Query published docs</a><ul><li><a id='toc-query-from-an-agent' href='#query-from-an-agent'>Query from an agent</a></li></ul></li><li><a id='toc-publish-a-docs-command' href='#publish-a-docs-command'>Publish a docs command</a></li><li><a id='toc-publish-a-bundle' href='#publish-a-bundle'>Publish a bundle</a><ul><li><a id='toc-agent-index' href='#agent-index'>Agent index</a></li></ul></li><li><a id='toc-try-it-on-a-package' href='#try-it-on-a-package'>Try it on a package</a></li><li><a id='toc-build' href='#build'>build</a><ul><li><a id='toc-project-build' href='#project-build'>Project build</a></li><li><a id='toc-render-a-guide' href='#render-a-guide'>Render a guide</a></li></ul></li><li><a id='toc-lint' href='#lint'>lint</a></li><li><a id='toc-serve' href='#serve'>serve</a></li><li><a id='toc-automate-the-cli' href='#automate-the-cli'>Automate the CLI</a></li><li><a id='toc-read-the-json' href='#read-the-json'>Read the JSON</a></li><li><a id='toc-parse-one-comment-in-blood' href='#parse-one-comment-in-blood'>Parse one comment in Blood</a></li></ul>
+</nav>
+<main id="top">
+<header>
+<div><small>Bloody Docs 0.5.0 · Blood 0.0.25</small>
+<h1>Bloody Docs public API</h1></div>
+<img src="bloody-docs.png" alt="">
+</header>
+<div class="refs"><a href="index.html">Handbook</a><a href="api.html">CLI and JSON</a><a href="reference.html">Blood API</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<p>Read <a href="#query-published-docs">published docs</a> or <a href="#build">build a reference</a> from a Blood package.</p>
+<h2 id='query-published-docs'>Query published docs</h2>
+<p>The installer includes the Bloody Docs handbook. List its topics and open this page’s <code>build</code> section offline:</p>
+<pre><code class="language-sh">bloody-docs guide list
+bloody-docs guide api/build
+</code></pre>
+<p>Use <code>bloody-docs guide api/build --ansi</code> or <code>bloody-docs show bloody_docs.parser.parse --ansi</code> for formatted terminal output. The default is plain Markdown.</p>
+<p>For another library, pass its bundle name or JSON path.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>guide NAME</code></td>
+<td>Version, overview and topics</td>
+</tr>
+<tr>
+<td><code>guide NAME list</code></td>
+<td>Topic IDs and titles</td>
+</tr>
+<tr>
+<td><code>guide NAME ID</code></td>
+<td>One topic</td>
+</tr>
+<tr>
+<td><code>map NAME [PREFIX]</code></td>
+<td>Public signatures matching the prefix</td>
+</tr>
+<tr>
+<td><code>show [NAME] SYMBOL</code></td>
+<td>Signature, comments, members and examples</td>
+</tr>
+<tr>
+<td><code>search NAME TEXT</code></td>
+<td>Case-insensitive matches in guides and symbols</td>
+</tr>
+</tbody>
+</table>
+<p><code>NAME</code> looks for <code>NAME.docs.json</code>, then a matching <code>docs.json</code> in the current directory. You can also pass a JSON file path.</p>
+<h3 id='query-from-an-agent'>Query from an agent</h3>
+<p>Add <code>--json</code> to any reader command. In the Bloody Docs bundle, find the parser’s public symbols and inspect <code>parse</code>:</p>
+<pre><code class="language-sh">bloody-docs map --json
+bloody-docs show bloody_docs.<span class='tag'>parser</span>.<span class='tag'>parse</span> --json
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List, map or search</td>
+<td><code>package</code>, <code>symbols</code> (count), <code>overview</code>, <code>results</code> with <code>kind</code>, <code>id</code>, <code>title</code></td>
+</tr>
+<tr>
+<td>Topic</td>
+<td><code>id</code>, <code>file</code>, <code>title</code>, <code>text</code></td>
+</tr>
+<tr>
+<td>Symbol</td>
+<td><code>package</code>, <code>symbol</code>, <code>documentation</code>, <code>parameters</code>, <code>services</code>, <code>failures</code>, <code>links</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>show</code> extracts names from the signature. Match them to <code>documentation.tags</code> by <code>subject</code> for the author’s explanation. An empty search returns <code>[]</code> in <code>results</code>.</p>
+<h2 id='publish-a-docs-command'>Publish a docs command</h2>
+<p>From a library root, run:</p>
+<pre><code class="language-sh">bloody-docs build --format cli --no-watch
+</code></pre>
+<p>Ship <code>dist/NAME</code> and <code>dist/NAME.docs.json</code> together. <code>NAME</code> comes from <code>package.blood</code>. Use <code>-o DIR</code> to choose another directory. Build once per target platform.</p>
+<p>Readers put the directory on <code>PATH</code> and run <code>NAME guide</code>, <code>NAME guide list</code>, <code>NAME guide TOPIC</code>, <code>NAME map [PREFIX]</code>, <code>NAME show SYMBOL</code> or <code>NAME search TEXT</code>. Each accepts <code>--json</code>. Neither Blood nor a separate Bloody Docs installation is required.</p>
+<p>This creates a separate executable. If your application already uses that command name, publish a bundle instead.</p>
+<h2 id='publish-a-bundle'>Publish a bundle</h2>
+<pre><code class="language-sh">bloody-docs build --format bundle --no-watch
+bloody-docs guide docs.<span class='tag'>json</span> list
+</code></pre>
+<p>Share <code>docs.json</code>. It contains <code>schema</code> (1), <code>package</code> (name and version), <code>topics</code> and <a href="#read-the-json">entries</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Topic ID</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>README introduction</td>
+<td><code>overview</code></td>
+</tr>
+<tr>
+<td><code>docs/api.md</code></td>
+<td><code>api</code></td>
+</tr>
+<tr>
+<td><code>## Build</code> in that file</td>
+<td><code>api/build</code></td>
+</tr>
+</tbody>
+</table>
+<p>The builder skips empty sections, nested directories and files in <code>docs/</code> starting with <code>.</code> or <code>_</code>.</p>
+<h3 id='agent-index'>Agent index</h3>
+<p>Bundle and CLI builds write <code>llms.txt</code> beside <code>docs.json</code> or the executable. A custom bundle such as <code>-o meter.docs.json</code> gets <code>meter.docs.llms.txt</code> so multiple packages can share a directory. Publish the index and bundle together. Run the example commands from their directory.</p>
+<p>The index uses the first short README paragraph and shows queries for the published version. Builds refresh files with the generated footer. Remove that final comment to maintain your own index, or put your own file at the output path before building.</p>
+<h2 id='try-it-on-a-package'>Try it on a package</h2>
+<p>With <a href="https://github.com/anomalyco/blood#get-started">Blood</a> installed:</p>
+<pre><code class="language-sh">blood new catalog --lib
+cd catalog
+</code></pre>
+<p>Add <code>/// Greet the reader.</code> above <code>pub fn greet()</code> in <code>lib.blood</code>.</p>
+<h2 id='build'>build</h2>
+<pre><code class="language-sh">bloody-docs build --no-watch -o reference.<span class='tag'>md</span>
+bloody-docs build reference.<span class='tag'>md</span> --format html --no-watch
+bloody-docs build --format json --no-watch
+</code></pre>
+<p><code>bloody-docs build [DIR]</code> reads <code>bloody-docs.json</code> in the package directory when present. Without a build definition it writes Markdown. Pass <code>--format</code> or <code>-o FILE</code> to build one format instead. Create parent directories first for single files.</p>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Default output</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>md</code> (default)</td>
+<td><code>index.md</code></td>
+<td>API reference</td>
+</tr>
+<tr>
+<td><code>html</code></td>
+<td><code>index.html</code></td>
+<td>Searchable reference from source or saved Markdown</td>
+</tr>
+<tr>
+<td><code>json</code></td>
+<td><code>api.json</code></td>
+<td>Public symbols and parsed comments</td>
+</tr>
+<tr>
+<td><code>bundle</code></td>
+<td><code>docs.json</code></td>
+<td>Versioned API and guides for offline queries</td>
+</tr>
+<tr>
+<td><code>cli</code></td>
+<td><code>dist/</code></td>
+<td>Native reader and matching bundle</td>
+</tr>
+</tbody>
+</table>
+<h3 id='project-build'>Project build</h3>
+<p>Save <code>bloody-docs.json</code> beside <code>package.blood</code> and run <code>bloody-docs build</code>. Only <code>output</code> is required. Paths are relative to the package directory.</p>
+<pre><code class="language-json">{
+  <span class='tag'>&quot;title&quot;</span>: <span class='str'>&quot;Catalog&quot;</span>,
+  <span class='tag'>&quot;output&quot;</span>: <span class='str'>&quot;docs/site&quot;</span>,
+  <span class='tag'>&quot;template&quot;</span>: <span class='str'>&quot;docs/layout.html&quot;</span>,
+  <span class='tag'>&quot;guides&quot;</span>: [{ <span class='tag'>&quot;source&quot;</span>: <span class='str'>&quot;docs/guide.md&quot;</span>, <span class='tag'>&quot;output&quot;</span>: <span class='str'>&quot;index.html&quot;</span> }],
+  <span class='tag'>&quot;introduction&quot;</span>: <span class='str'>&quot;docs/_llms.md&quot;</span>,
+  <span class='tag'>&quot;assets&quot;</span>: [<span class='str'>&quot;docs/logo.png&quot;</span>],
+  <span class='tag'>&quot;archive&quot;</span>: <span class='str'>&quot;catalog.zip&quot;</span>
+}
+</code></pre>
+<p>The build checks comments and writes <code>reference.md</code>, <code>reference.html</code>, <code>reference.json</code>, a named bundle, its query index and <code>llms.txt</code>. Add installation instructions, agent guidance or examples to the Markdown <code>introduction</code> file. Bloody Docs inserts it between the generated summary and bundle links. Remove the generated footer to own the whole index.</p>
+<p>Guides share a template. Alongside <code>{{title}}</code> (the guide heading), use <code>{{package}}</code>, <code>{{version}}</code> and <code>{{blood}}</code> for the package name, package version and compiler version. Assets keep their filenames. List additional package directories in <code>examples</code> to include references and bundles named after each package. Use distinct filenames in a dedicated output directory. The ZIP includes only this build&#39;s files.</p>
+<h3 id='render-a-guide'>Render a guide</h3>
+<p>Save this as <code>layout.html</code>. Only <code>{{body}}</code> is required.</p>
+<pre><code class="language-html">&lt;!doctype html&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;title&gt;{{title}}&lt;/title&gt;
+&lt;nav&gt;{{toc}}&lt;/nav&gt;
+&lt;main&gt;&lt;h1&gt;{{title}}&lt;/h1&gt;{{body}}&lt;/main&gt;
+{{syntax}}
+</code></pre>
+<pre><code class="language-sh">printf <span class='str'>&#39;# Catalog\n\n## Greeting\n\nCall `catalog.greet()`.\n&#39;</span> &gt; guide.<span class='tag'>md</span>
+bloody-docs build guide.<span class='tag'>md</span> --format html --template layout.<span class='tag'>html</span> --no-watch
+</code></pre>
+<p><code>#</code> sets the title. <code>##</code> and <code>###</code> populate the contents. Bloody Docs highlights fenced code at build time. Use <code>{{syntax}}</code> for the default colors or supply your own CSS.</p>
+<h2 id='lint'>lint</h2>
+<p><code>bloody-docs lint [DIR] --no-watch</code> checks names, duplicate tags and links. Missing comments are allowed. Use lint in CI: builds can succeed with warnings.</p>
+<p>Add <code>--examples</code> to run plain and <code>blood</code>-fenced <code>@example</code> blocks as separate Blood tests. Other fenced languages are skipped. The temporary workspace copies the package’s Blood sources and lockfile, not sibling packages or data files. Run it on trusted code.</p>
+<h2 id='serve'>serve</h2>
+<p><code>bloody-docs serve [DIR] --port 8080</code> previews at <a href="http://127.0.0.1:8080/">127.0.0.1:8080</a>. For a guide, run <code>bloody-docs serve guide.md --template layout.html</code>.</p>
+<h2 id='automate-the-cli'>Automate the CLI</h2>
+<p>Readers run once. <code>build</code>, <code>lint</code> and <code>serve</code> watch until Ctrl+C. <code>--no-watch</code> runs <code>build</code> or <code>lint</code> once and keeps <code>serve</code> on a fixed page.</p>
+<table>
+<thead>
+<tr>
+<th>Exit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td>Success, including empty search results</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td>Missing topic or symbol, invalid bundle, lint findings, compiler or file error</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td>Invalid arguments or unsafe output path</td>
+</tr>
+</tbody>
+</table>
+<p>Diagnostics go to stderr. The lint summary goes to stdout.</p>
+<h2 id='read-the-json'>Read the JSON</h2>
+<p><code>api.json</code> and bundle <code>entries</code> use the same array format. Look up symbols by name:</p>
+<pre><code class="language-sh">jq -r <span class='str'>&#39;.[] | select(.symbol.name == &quot;catalog.greet&quot;) | .documentation.summary&#39;</span> api.<span class='tag'>json</span>
+</code></pre>
+<p>Expected: <code>Greet the reader.</code></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>symbol.name</code>, <code>symbol.file</code></td>
+<td>Qualified name and source path</td>
+</tr>
+<tr>
+<td><code>symbol.sig</code></td>
+<td>Signature, including declared services and failures</td>
+</tr>
+<tr>
+<td><code>symbol.doc</code></td>
+<td>Comment without <code>///</code> prefixes</td>
+</tr>
+<tr>
+<td><code>symbol.member_docs</code></td>
+<td><code>{name, ty, doc}</code> records. <code>ty</code> can be <code>null</code>.</td>
+</tr>
+<tr>
+<td><code>documentation.summary</code></td>
+<td>Prose before the first recognized tag</td>
+</tr>
+<tr>
+<td><code>documentation.tags</code></td>
+<td>Ordered <code>{kind, subject, text}</code> records</td>
+</tr>
+<tr>
+<td><code>links</code></td>
+<td><code>{label, target, status}</code> records. Only <code>resolved</code> links have a target. Other statuses: <code>missing</code>, <code>ambiguous</code>, <code>external</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id='parse-one-comment-in-blood'>Parse one comment in Blood</h2>
+<p>Download the standalone module into <code>catalog</code>:</p>
+<pre><code class="language-sh">curl -fsSL https://raw.<span class='tag'>githubusercontent</span>.<span class='tag'>com</span>/SetupCZ/bloody-docs/v0.<span class='num'>5.0</span>/src/parser.<span class='tag'>blood</span> -o parser.<span class='tag'>blood</span>
+</code></pre>
+<p>Append this test to <code>lib.blood</code> and run <code>blood test</code>:</p>
+<pre><code class="language-blood"><span class='kw'>test</span> <span class='str'>&quot;read a parameter&quot;</span> {
+    <span class='kw'>let</span> doc = bloody_docs.<span class='tag'>parser</span>.<span class='fn'>parse</span>(<span class='str'>&quot;Find a book.\n@param phrase - Literal substring.&quot;</span>)
+    <span class='kw'>assert</span> doc.<span class='tag'>summary</span> == <span class='str'>&quot;Find a book.&quot;</span>
+    <span class='kw'>assert</span> doc.<span class='tag'>tags</span>[<span class='num'>0</span>].<span class='tag'>kind</span> == <span class='str'>&quot;param&quot;</span>
+    <span class='kw'>assert</span> doc.<span class='tag'>tags</span>[<span class='num'>0</span>].<span class='tag'>subject</span> == <span class='str'>&quot;phrase&quot;</span>
+    <span class='kw'>assert</span> doc.<span class='tag'>tags</span>[<span class='num'>0</span>].<span class='tag'>text</span> == <span class='str'>&quot;Literal substring.&quot;</span>
+}
+</code></pre>
+<p><code>parse(raw: str) -&gt; Doc</code> accepts <code>symbol.doc</code>. It returns <code>summary: str</code> and <code>tags: Vec&lt;Tag&gt;</code> in source order.</p>
+<ul>
+<li><code>kind</code>: tag without <code>@</code>. Both return spellings become <code>returns</code>.</li>
+<li><code>subject</code>: name for <code>param</code>, <code>typeParam</code>, <code>needs</code>, <code>fails</code> or <code>see</code>; otherwise empty.</li>
+<li><code>text</code>: description and continuation lines, without the optional separator.</li>
+</ul>
+<p>Empty input gives an empty summary and no tags. Unknown tags and fenced lines remain text.</p>
+
+</main>
+<style id="bloody-docs-syntax">
+pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:#aab3c3;--tag:#d7adff}
+@media(prefers-color-scheme:light){
+  pre.sig{--kw:#a01a43;--type:#00645e;--fn:#214da6;--str:#396023;--num:#8c4000;--note:#525969;--tag:#70389a}
+}
+.kw{color:var(--kw)}.type{color:var(--type)}.fn{color:var(--fn)}
+.str{color:var(--str)}.num{color:var(--num)}.note{color:var(--note)}
+.tag{color:var(--tag);font-weight:600}
+@media print{pre code span{color:inherit!important}}
+</style>
+<script>
+for(const pre of document.querySelectorAll('pre')){
+  const code=pre.querySelector('code');
+  if(!code || !navigator.clipboard) continue;
+  const button=document.createElement('button');
+  button.textContent='Copy';
+  button.onclick=async()=>{
+    try { await navigator.clipboard.writeText(code.textContent);button.textContent='Copied' }
+    catch { const sel=getSelection();sel.removeAllRanges();sel.selectAllChildren(code);button.textContent='Selected' }
+    setTimeout(()=>button.textContent='Copy',1600);
+  };
+  pre.append(button);
+}
+const links=Array.from(document.querySelectorAll('nav li a'));
+function highlight(){
+  const current=links.filter(a=>document.getElementById(a.hash.slice(1))?.getBoundingClientRect().top<=100).pop();
+  for(const a of links)if(a===current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+}
+addEventListener('scroll',highlight,{passive:true});highlight();
+</script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloody Docs · Write docs in Blood</title>
+<link rel="icon" href="bloody-docs.png">
+<link rel="alternate" type="text/plain" href="llms.txt">
+<style>
+:root{color-scheme:light dark;--paper:#fcfaf6;--ink:#27242b;--muted:#655e62;--red:#9f1938;--line:#ded8ce;--soft:#f3eee6;--code:#211d26;--light:#fff6e8}
+@media(prefers-color-scheme:dark){:root{--paper:#19181d;--ink:#efebe6;--muted:#beb6b6;--red:#ff829b;--line:#3e393e;--soft:#2b272e;--code:#100f14}}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 4vw;max-width:1230px;display:grid;grid-template-columns:252px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:36px 0 42px;font-size:14px;line-height:1.45}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 0}
+nav a:hover,nav a[aria-current]{color:var(--red);text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:750;color:var(--ink);letter-spacing:-.6px}
+nav ul{margin:0;list-style:none;padding:0}nav>ul>li>a{font-weight:650;color:var(--ink);margin-top:15px}
+main{padding:48px 0 16vh;min-width:0}header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header img{width:24%;max-width:172px}small{color:var(--red);font-weight:700;letter-spacing:.1em}
+h1,h2,h3{line-height:1.17;text-wrap:balance;scroll-margin-top:20px}
+h1{font:600 clamp(38px,5vw,68px)/1.01 Georgia,serif;letter-spacing:-.05em;max-width:13ch;margin:12px 0}
+h2{border-top:1px solid var(--line);margin:52px 0 16px;padding-top:30px;font-size:32px;letter-spacing:-.035em}
+h3{margin:34px 0 10px;font-size:21px;letter-spacing:-.02em}
+p{margin:12px 0;max-width:76ch}a{color:var(--red);text-underline-offset:3px}
+.refs{display:flex;flex-wrap:wrap;gap:8px 26px;margin:18px 0 0;font-weight:600}
+code{font: .89em/1.58 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+:not(pre)>code{background:var(--soft);border-radius:4px;padding:.12em .25em}
+pre{background:var(--code);color:var(--light);padding:20px;border-radius:9px;white-space:pre-wrap;position:relative;margin:16px 0 22px}
+pre:has(button){padding-top:40px}
+button{position:absolute;right:9px;top:8px;font:500 12px system-ui;color:#eee3e7;background:#38313b;border:1px solid #60545e;border-radius:5px;padding:4px 10px;cursor:pointer}
+button:hover{background:#803149}
+table{display:block;overflow:auto;border-collapse:collapse;font-size:15px;margin:20px 0}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line);min-width:110px}
+th{background:var(--soft)}td:first-child{min-width:185px}
+@media(max-width:850px){body{display:block}main{padding-top:20px}nav{position:static;padding:16px 0;border-bottom:1px solid var(--line)}nav>ul{display:flex;gap:5px 16px;flex-wrap:wrap}nav ul ul{display:none}nav>ul>li>a{margin-top:0;font-size:13px}header img{display:none}h2{font-size:27px;margin-top:30px}pre{padding:14px;font-size:14px}}
+@media print{body{display:block}nav,button,.refs{display:none}pre{border:1px solid #aaa;color:black;background:white;break-inside:avoid}}
+</style>
+</head>
+<body>
+<nav aria-label="Contents">
+<a href="index.html" class="brand"><img src="bloody-docs.png" alt="" width="42" height="42">Bloody Docs</a>
+<ul><li><a id='toc-install-the-cli' href='#install-the-cli'>Install the CLI</a><ul><li><a id='toc-manual-setup' href='#manual-setup'>Manual setup</a></li></ul></li><li><a id='toc-read-the-docs-offline' href='#read-the-docs-offline'>Read the docs offline</a></li><li><a id='toc-generate-markdown' href='#generate-markdown'>Generate Markdown</a><ul><li><a id='toc-generate-html' href='#generate-html'>Generate HTML</a></li></ul></li><li><a id='toc-document-a-function' href='#document-a-function'>Document a function</a></li><li><a id='toc-document-services-and-failures' href='#document-services-and-failures'>Document services and failures</a><ul><li><a id='toc-catch-a-stale-comment' href='#catch-a-stale-comment'>Catch a stale comment</a></li></ul></li><li><a id='toc-write-useful-comments' href='#write-useful-comments'>Write useful comments</a><ul><li><a id='toc-what-belongs-in-the-summary' href='#what-belongs-in-the-summary'>What belongs in the summary?</a></li><li><a id='toc-type-parameters-and-arguments' href='#type-parameters-and-arguments'>Type parameters and arguments</a></li><li><a id='toc-fields-variants-and-operations' href='#fields-variants-and-operations'>Fields, variants and operations</a></li><li><a id='toc-tag-reference' href='#tag-reference'>Tag reference</a></li><li><a id='toc-links-examples-and-markdown' href='#links-examples-and-markdown'>Links, examples and Markdown</a></li></ul></li><li><a id='toc-cli-and-ci' href='#cli-and-ci'>CLI and CI</a><ul><li><a id='toc-commands-and-paths' href='#commands-and-paths'>Commands and paths</a></li><li><a id='toc-build-a-usage-guide' href='#build-a-usage-guide'>Build a usage guide</a></li><li><a id='toc-live-preview' href='#live-preview'>Live preview</a></li><li><a id='toc-check-a-package-in-ci' href='#check-a-package-in-ci'>Check a package in CI</a></li><li><a id='toc-troubleshooting' href='#troubleshooting'>Troubleshooting</a></li></ul></li><li><a id='toc-json-and-editor-integrations' href='#json-and-editor-integrations'>JSON and editor integrations</a><ul><li><a id='toc-build-a-symbol-index' href='#build-a-symbol-index'>Build a symbol index</a></li><li><a id='toc-parse-one-comment' href='#parse-one-comment'>Parse one comment</a></li></ul></li></ul>
+</nav>
+<main id="top">
+<header>
+<div><small>Bloody Docs 0.5.0 · Blood 0.0.25</small>
+<h1>Write docs in Blood</h1></div>
+<img src="bloody-docs.png" alt="">
+</header>
+<div class="refs"><a href="index.html">Handbook</a><a href="api.html">CLI and JSON</a><a href="reference.html">Blood API</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<h2 id='install-the-cli'>Install the CLI</h2>
+<p>Paste this prompt into your coding agent:</p>
+<pre><code class="language-text">Set up Bloody Docs using https://setupcz.github.io/bloody-docs/#manual-setup
+Then run `bloody-docs guide` to verify the installation.
+</code></pre>
+<h3 id='manual-setup'>Manual setup</h3>
+<pre><code class="language-sh"><span class='kw'>export</span> PATH=<span class='str'>&quot;$HOME/.local/bin:$PATH&quot;</span>
+curl -fsSL https://raw.<span class='tag'>githubusercontent</span>.<span class='tag'>com</span>/SetupCZ/bloody-docs/main/install.<span class='tag'>sh</span> | sh
+</code></pre>
+<p>Keep <code>~/.local/bin</code> on your <code>PATH</code>. Install <a href="https://github.com/anomalyco/blood#get-started">Blood</a> to document source packages.</p>
+<h2 id='read-the-docs-offline'>Read the docs offline</h2>
+<pre><code class="language-sh">bloody-docs guide list
+bloody-docs guide api/query-published-docs
+</code></pre>
+<p>Give your library the same commands with <a href="./api.html#publish-a-docs-command">a native docs reader</a>.</p>
+<h2 id='generate-markdown'>Generate Markdown</h2>
+<p>Run beside <code>package.blood</code>:</p>
+<pre><code class="language-sh">bloody-docs build --no-watch
+</code></pre>
+<p>Open <code>index.md</code>. Use <code>-o reference.md</code> to change the filename. Omit <code>--no-watch</code> to rebuild on save.</p>
+<h3 id='generate-html'>Generate HTML</h3>
+<p>Edit <code>index.md</code>, keeping <code>##</code> for symbols and <code>###</code> for sections. Then run:</p>
+<pre><code class="language-sh">bloody-docs build index.<span class='tag'>md</span> --format html --no-watch
+</code></pre>
+<p>Open <code>index.html</code> to search the reference offline.</p>
+<h2 id='document-a-function'>Document a function</h2>
+<pre><code class="language-sh">blood new bookmarks --lib
+cd bookmarks
+</code></pre>
+<p>Replace <code>lib.blood</code> with:</p>
+<pre><code class="language-blood"><span class='kw'>namespace</span> bookmarks
+
+<span class='note'>/// Read a title by its position on the shelf.</span>
+<span class='note'>/// @param titles - Books in display order.</span>
+<span class='note'>/// @param index - Zero-based position. Use `0` for the first book.</span>
+<span class='note'>/// @returns A copy of the title, preserving its original spelling.</span>
+<span class='note'>/// @fails NotFound - The shelf is empty or the index is past the last book.</span>
+<span class='note'>/// @example</span>
+<span class='note'>/// assert bookmarks.title_at([&quot;Dune&quot;, &quot;Emma&quot;], 1)? == &quot;Emma&quot;</span>
+<span class='kw'>pub</span> <span class='kw'>fn</span> <span class='fn'>title_at</span>(titles: <span class='type'>Vec</span>&lt;<span class='type'>str</span>&gt;, index: <span class='type'>u64</span>) -&gt; <span class='type'>str</span> <span class='kw'>fails</span> { <span class='type'>NotFound</span> } {
+    <span class='kw'>let</span> .<span class='type'>Some</span>(title) = titles.<span class='fn'>get_cloned</span>(index) <span class='kw'>else</span> { <span class='kw'>fail</span> <span class='type'>NotFound</span> {} }
+    title
+}
+
+<span class='kw'>test</span> <span class='str'>&quot;read the second title and handle an empty shelf&quot;</span> {
+    <span class='kw'>assert</span> <span class='fn'>title_at</span>([<span class='str'>&quot;Dune&quot;</span>, <span class='str'>&quot;Emma&quot;</span>], <span class='num'>1</span>)? == <span class='str'>&quot;Emma&quot;</span>
+    <span class='kw'>assert</span> (<span class='kw'>try</span> <span class='fn'>title_at</span>([], <span class='num'>0</span>)).<span class='fn'>is_err</span>()
+}
+</code></pre>
+<pre><code class="language-sh">blood test
+bloody-docs lint --no-watch
+bloody-docs serve
+</code></pre>
+<p>Open <a href="http://127.0.0.1:8080/">127.0.0.1:8080</a> and search for <code>zero-based</code>. Blood supplies <code>index: u64</code>. The comment tells readers where counting starts.</p>
+<h2 id='document-services-and-failures'>Document services and failures</h2>
+<p>Append this to <code>lib.blood</code> and save:</p>
+<pre><code class="language-blood"><span class='note'>/// Print one title followed by a newline.</span>
+<span class='note'>/// @remarks The title is selected with [[bookmarks.title_at]].</span>
+<span class='note'>/// @param titles - Books in display order.</span>
+<span class='note'>/// @param index - Zero-based position to print.</span>
+<span class='note'>/// @needs std.sys.Stdio - Writes to standard output.</span>
+<span class='note'>/// @fails NotFound - No book occupies this position. Nothing is written.</span>
+<span class='note'>/// @fails std.sys.IoError - The output stream refused the write.</span>
+<span class='note'>/// @example</span>
+<span class='note'>/// bookmarks.print_at([&quot;Dune&quot;, &quot;Emma&quot;], 0)?</span>
+<span class='kw'>pub</span> <span class='kw'>fn</span> <span class='fn'>print_at</span>(titles: <span class='type'>Vec</span>&lt;<span class='type'>str</span>&gt;, index: <span class='type'>u64</span>)
+    <span class='kw'>needs</span> { std.<span class='tag'>sys</span>.<span class='type'>Stdio</span> } <span class='kw'>fails</span> { <span class='type'>NotFound</span>, std.<span class='tag'>sys</span>.<span class='type'>IoError</span> } {
+    <span class='kw'>let</span> title = <span class='fn'>title_at</span>(titles, index)?
+    std.<span class='tag'>sys</span>.<span class='type'>Stdio</span>.<span class='fn'>write_out</span>(<span class='str'>&quot;$title\n&quot;</span>)?
+}
+</code></pre>
+<p>Search for <code>Stdio</code>. The signature lists both failures. The <code>@fails</code> text tells callers that a missing book leaves the output untouched.</p>
+<h3 id='catch-a-stale-comment'>Catch a stale comment</h3>
+<p>Stop the preview with Ctrl+C. Rename the first <code>@param index</code> to <code>@param position</code> and run <code>bloody-docs lint --no-watch</code>:</p>
+<pre><code class="language-text">lib.blood:5:12: @param &#39;position&#39; is not declared; declared: titles, index
+</code></pre>
+<p>Restore <code>@param index</code> and lint again.</p>
+<h2 id='write-useful-comments'>Write useful comments</h2>
+<h3 id='what-belongs-in-the-summary'>What belongs in the summary?</h3>
+<p>Describe what the caller can expect. Everything before the first recognized tag becomes the summary. Use <code>///</code> alone between paragraphs. Start each tag on a new line.</p>
+<h3 id='type-parameters-and-arguments'>Type parameters and arguments</h3>
+<p>For <code>move reading: Reading&lt;T&gt;</code>, use <code>@param reading</code> for the value and <code>@typeParam T</code> for the measurement type.</p>
+<h3 id='fields-variants-and-operations'>Fields, variants and operations</h3>
+<p>Put <code>///</code> directly above a field or variant. Its description appears under <strong>Members</strong>. Trait and service operations get separate entries. See the <a href="./features.html">Blood feature guide</a>.</p>
+<h3 id='tag-reference'>Tag reference</h3>
+<p>Tags are optional. Match names exactly, including <code>std.sys.Stdio</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>What to write</th>
+<th>Repeat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@param name - text</code></td>
+<td>Purpose, units, range or default</td>
+<td>Once per argument</td>
+</tr>
+<tr>
+<td><code>@typeParam T - text</code></td>
+<td>What a generic type represents</td>
+<td>Once per type parameter</td>
+</tr>
+<tr>
+<td><code>@returns text</code></td>
+<td>Meaning of the result, including edge cases</td>
+<td>Once</td>
+</tr>
+<tr>
+<td><code>@needs Service - text</code></td>
+<td>Why the caller must provide this service</td>
+<td>Once per service</td>
+</tr>
+<tr>
+<td><code>@fails Error - text</code></td>
+<td>When this failure occurs and what already happened</td>
+<td>Once per error</td>
+</tr>
+<tr>
+<td><code>@remarks text</code></td>
+<td>Behavior that needs more room than the summary</td>
+<td>Once</td>
+</tr>
+<tr>
+<td><code>@example code</code></td>
+<td>One call or a multiline usage example</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>@see package.symbol - text</code></td>
+<td>A related API and when to choose it</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>@since version</code></td>
+<td>First version that included the symbol</td>
+<td>Once</td>
+</tr>
+<tr>
+<td><code>@deprecated text</code></td>
+<td>Replacement and migration advice</td>
+<td>Once</td>
+</tr>
+</tbody>
+</table>
+<p><code>@return</code> aliases <code>@returns</code>. Using both is a duplicate. Unknown tags stay in the text, so lint misses typos like <code>@params</code>.</p>
+<h3 id='links-examples-and-markdown'>Links, examples and Markdown</h3>
+<p>Link to a public symbol with <code>[[bookmarks.title_at]]</code> or <code>[[title_at]]</code> if the name is unique. Lint reports missing and ambiguous local names. References to other packages, such as <code>[[std.sys.Fs]]</code>, stay unverified. Use <code>[label](https://example.org)</code> for web links.</p>
+<p>Backticks and code fences keep links literal. <code>{@link bookmarks.title_at}</code> and <code>@see bookmarks.title_at</code> still work.</p>
+<p>Run <code>bloody-docs lint --examples --no-watch</code> to test <code>@example</code> code against the public API. Include setup in each example. Use a <code>text</code> fence for illustrative snippets.</p>
+<h2 id='cli-and-ci'>CLI and CI</h2>
+<h3 id='commands-and-paths'>Commands and paths</h3>
+<p>Package commands default to the current directory. Output paths are relative to where you run the command. See <a href="./api.html#build">commands and formats</a>.</p>
+<h3 id='build-a-usage-guide'>Build a usage guide</h3>
+<p>From the Bloody Docs checkout, run <code>blood pkg fetch</code>, <code>blood build -o bloody-docs</code> and <code>./bloody-docs build --no-watch</code>. Open <code>docs/site/index.html</code>. Use a <a href="./api.html#project-build">project build</a> to publish guides alongside your <a href="./reference.html">generated API reference</a>.</p>
+<h3 id='live-preview'>Live preview</h3>
+<p><code>bloody-docs serve</code> watches source files. <code>bloody-docs serve index.md</code> watches a saved reference. A failed rebuild keeps the last working page.</p>
+<h3 id='check-a-package-in-ci'>Check a package in CI</h3>
+<pre><code class="language-sh"><span class='kw'>set</span> -eu
+blood check
+bloody-docs lint --no-watch
+mkdir -p build/docs
+bloody-docs build --format html --no-watch -o build/docs/index.<span class='tag'>html</span>
+bloody-docs build --format bundle --no-watch -o build/docs/docs.<span class='tag'>json</span>
+</code></pre>
+<p>Publish <code>build/docs/</code>. Readers can query <code>docs.json</code> without Blood.</p>
+<h3 id='troubleshooting'>Troubleshooting</h3>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>I/O error: blood</code></td>
+<td>Run <code>blood --version</code> in the same shell. Check <code>PATH</code>.</td>
+</tr>
+<tr>
+<td><code>No public symbols</code></td>
+<td>Check the package directory and <code>pub</code> declarations.</td>
+</tr>
+<tr>
+<td>Undeclared tag subject</td>
+<td>Copy the exact name from the signature.</td>
+</tr>
+<tr>
+<td>Unresolved link</td>
+<td>Use the full public name or an external URL.</td>
+</tr>
+<tr>
+<td>Output error</td>
+<td>Create the parent directory and check permissions.</td>
+</tr>
+<tr>
+<td>Unexpected or incomplete metadata</td>
+<td>Check <code>blood --json map --docs</code>. Tested with Blood 0.0.25.</td>
+</tr>
+<tr>
+<td>Truncated summary</td>
+<td>Run <code>blood show --docs bookmarks.title_at</code> for the complete comment.</td>
+</tr>
+</tbody>
+</table>
+<h2 id='json-and-editor-integrations'>JSON and editor integrations</h2>
+<h3 id='build-a-symbol-index'>Build a symbol index</h3>
+<p><code>bloody-docs build --format json --no-watch</code> writes <code>api.json</code>. Index entries by <code>symbol.name</code>. See <a href="./api.html#read-the-json">JSON fields</a>.</p>
+<h3 id='parse-one-comment'>Parse one comment</h3>
+<p>Pass <code>symbol.doc</code> to <a href="./api.html#parse-one-comment-in-blood">bloody_docs.parser.parse</a> for the summary and ordered tags.</p>
+
+</main>
+<style id="bloody-docs-syntax">
+pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:#aab3c3;--tag:#d7adff}
+@media(prefers-color-scheme:light){
+  pre.sig{--kw:#a01a43;--type:#00645e;--fn:#214da6;--str:#396023;--num:#8c4000;--note:#525969;--tag:#70389a}
+}
+.kw{color:var(--kw)}.type{color:var(--type)}.fn{color:var(--fn)}
+.str{color:var(--str)}.num{color:var(--num)}.note{color:var(--note)}
+.tag{color:var(--tag);font-weight:600}
+@media print{pre code span{color:inherit!important}}
+</style>
+<script>
+for(const pre of document.querySelectorAll('pre')){
+  const code=pre.querySelector('code');
+  if(!code || !navigator.clipboard) continue;
+  const button=document.createElement('button');
+  button.textContent='Copy';
+  button.onclick=async()=>{
+    try { await navigator.clipboard.writeText(code.textContent);button.textContent='Copied' }
+    catch { const sel=getSelection();sel.removeAllRanges();sel.selectAllChildren(code);button.textContent='Selected' }
+    setTimeout(()=>button.textContent='Copy',1600);
+  };
+  pre.append(button);
+}
+const links=Array.from(document.querySelectorAll('nav li a'));
+function highlight(){
+  const current=links.filter(a=>document.getElementById(a.hash.slice(1))?.getBoundingClientRect().top<=100).pop();
+  for(const a of links)if(a===current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+}
+addEventListener('scroll',highlight,{passive:true});highlight();
+</script>
+</body>
+</html>

@@ -7,6 +7,8 @@
 - [Handbook](https://setupcz.github.io/bloody-docs/)
 - [Public CLI and JSON contracts](https://setupcz.github.io/bloody-docs/api.md)
 - [Bloody Docs bundle](https://setupcz.github.io/bloody-docs/bloody-docs.docs.json)
+- [Bloody Docs offline queries](./bloody-docs.docs.llms.txt)
+- [Meter example library](./meter.docs.llms.txt)
 
 ## Query one topic or symbol
 

@@ -1,0 +1,27 @@
+name: Handbook review
+on:
+  push:
+    branches: [gh-pages]
+    paths: [.github/workflows/review.yml]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check published files and stage preview
+        run: |
+          mkdir site
+          for file in *.*; do
+            curl -fsSL --retry 3 "https://setupcz.github.io/bloody-docs/$file" | cmp - "$file"
+            cp "$file" site/
+          done
+          cp -R preview site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5

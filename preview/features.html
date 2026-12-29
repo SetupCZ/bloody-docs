@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloody Docs · Blood feature guide</title>
+<link rel="icon" href="bloody-docs.png">
+<link rel="alternate" type="text/plain" href="llms.txt">
+<style>
+:root{color-scheme:light dark;--paper:#fcfaf6;--ink:#27242b;--muted:#655e62;--red:#9f1938;--line:#ded8ce;--soft:#f3eee6;--code:#211d26;--light:#fff6e8}
+@media(prefers-color-scheme:dark){:root{--paper:#19181d;--ink:#efebe6;--muted:#beb6b6;--red:#ff829b;--line:#3e393e;--soft:#2b272e;--code:#100f14}}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 4vw;max-width:1230px;display:grid;grid-template-columns:252px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:36px 0 42px;font-size:14px;line-height:1.45}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 0}
+nav a:hover,nav a[aria-current]{color:var(--red);text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:750;color:var(--ink);letter-spacing:-.6px}
+nav ul{margin:0;list-style:none;padding:0}nav>ul>li>a{font-weight:650;color:var(--ink);margin-top:15px}
+main{padding:48px 0 16vh;min-width:0}header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header img{width:24%;max-width:172px}small{color:var(--red);font-weight:700;letter-spacing:.1em}
+h1,h2,h3{line-height:1.17;text-wrap:balance;scroll-margin-top:20px}
+h1{font:600 clamp(38px,5vw,68px)/1.01 Georgia,serif;letter-spacing:-.05em;max-width:13ch;margin:12px 0}
+h2{border-top:1px solid var(--line);margin:52px 0 16px;padding-top:30px;font-size:32px;letter-spacing:-.035em}
+h3{margin:34px 0 10px;font-size:21px;letter-spacing:-.02em}
+p{margin:12px 0;max-width:76ch}a{color:var(--red);text-underline-offset:3px}
+.refs{display:flex;flex-wrap:wrap;gap:8px 26px;margin:18px 0 0;font-weight:600}
+code{font: .89em/1.58 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+:not(pre)>code{background:var(--soft);border-radius:4px;padding:.12em .25em}
+pre{background:var(--code);color:var(--light);padding:20px;border-radius:9px;white-space:pre-wrap;position:relative;margin:16px 0 22px}
+pre:has(button){padding-top:40px}
+button{position:absolute;right:9px;top:8px;font:500 12px system-ui;color:#eee3e7;background:#38313b;border:1px solid #60545e;border-radius:5px;padding:4px 10px;cursor:pointer}
+button:hover{background:#803149}
+table{display:block;overflow:auto;border-collapse:collapse;font-size:15px;margin:20px 0}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line);min-width:110px}
+th{background:var(--soft)}td:first-child{min-width:185px}
+@media(max-width:850px){body{display:block}main{padding-top:20px}nav{position:static;padding:16px 0;border-bottom:1px solid var(--line)}nav>ul{display:flex;gap:5px 16px;flex-wrap:wrap}nav ul ul{display:none}nav>ul>li>a{margin-top:0;font-size:13px}header img{display:none}h2{font-size:27px;margin-top:30px}pre{padding:14px;font-size:14px}}
+@media print{body{display:block}nav,button,.refs{display:none}pre{border:1px solid #aaa;color:black;background:white;break-inside:avoid}}
+</style>
+</head>
+<body>
+<nav aria-label="Contents">
+<a href="index.html" class="brand"><img src="bloody-docs.png" alt="" width="42" height="42">Bloody Docs</a>
+<ul><li><a id='toc-documenting-blood-features' href='#documenting-blood-features'>Documenting Blood features</a><ul><li><a id='toc-start-with-one-decision' href='#start-with-one-decision'>Start with one decision</a></li><li><a id='toc-which-tags-are-worth-writing' href='#which-tags-are-worth-writing'>Which tags are worth writing?</a></li></ul></li><li><a id='toc-declarations-and-data' href='#declarations-and-data'>Declarations and data</a><ul><li><a id='toc-packages-namespaces-and-visibility' href='#packages-namespaces-and-visibility'>Packages, namespaces and visibility</a></li><li><a id='toc-structs-defaults-and-fields' href='#structs-defaults-and-fields'>Structs, defaults and fields</a></li><li><a id='toc-enums-payloads-and-patterns' href='#enums-payloads-and-patterns'>Enums, payloads and patterns</a></li><li><a id='toc-methods-constructors-and-traits' href='#methods-constructors-and-traits'>Methods, constructors and traits</a></li></ul></li><li><a id='toc-functions-and-ownership' href='#functions-and-ownership'>Functions and ownership</a><ul><li><a id='toc-arguments-generics-and-callbacks' href='#arguments-generics-and-callbacks'>Arguments, generics and callbacks</a></li><li><a id='toc-borrowing-mutation-and-transfer' href='#borrowing-mutation-and-transfer'>Borrowing, mutation and transfer</a></li><li><a id='toc-text-buffers-and-collections' href='#text-buffers-and-collections'>Text, buffers and collections</a></li></ul></li><li><a id='toc-effects-errors-and-contracts' href='#effects-errors-and-contracts'>Effects, errors and contracts</a><ul><li><a id='toc-services-layers-and-bundles' href='#services-layers-and-bundles'>Services, layers and bundles</a></li><li><a id='toc-failures-fallbacks-and-cleanup' href='#failures-fallbacks-and-cleanup'>Failures, fallbacks and cleanup</a></li><li><a id='toc-preconditions-and-postconditions' href='#preconditions-and-postconditions'>Preconditions and postconditions</a></li></ul></li><li><a id='toc-runtime-and-integration' href='#runtime-and-integration'>Runtime and integration</a><ul><li><a id='toc-concurrency-and-time' href='#concurrency-and-time'>Concurrency and time</a></li><li><a id='toc-ffi-representation-and-portability' href='#ffi-representation-and-portability'>FFI, representation and portability</a></li><li><a id='toc-numeric-behavior-and-performance' href='#numeric-behavior-and-performance'>Numeric behavior and performance</a></li></ul></li><li><a id='toc-check-the-coverage-yourself' href='#check-the-coverage-yourself'>Check the coverage yourself</a><ul><li><a id='toc-what-the-audit-found' href='#what-the-audit-found'>What the audit found</a></li></ul></li></ul>
+</nav>
+<main id="top">
+<header>
+<div><small>Bloody Docs 0.5.0 · Blood 0.0.25</small>
+<h1>Blood feature guide</h1></div>
+<img src="bloody-docs.png" alt="">
+</header>
+<div class="refs"><a href="index.html">Handbook</a><a href="api.html">CLI and JSON</a><a href="reference.html">Blood API</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<h2 id='documenting-blood-features'>Documenting Blood features</h2>
+<p><a href="https://github.com/SetupCZ/bloody-docs/blob/main/examples/meter/lib.blood">Meter</a> is a sample Blood library that reads sensor data. Compare its comments with the generated <a href="./meter.html">HTML</a>, <a href="./meter.md">Markdown</a>, <a href="./meter.json">JSON</a> or <a href="./meter.docs.json">offline bundle</a>.</p>
+<h3 id='start-with-one-decision'>Start with one decision</h3>
+<p>Should a caller retry a failed reading?</p>
+<pre><code class="language-blood"><span class='note'>/// Read a sensor once and reject invalid percentages.</span>
+<span class='note'>/// @needs Sensor - Supplies one raw reading. Provide `Fixed` for a repeatable result.</span>
+<span class='note'>/// @returns The unchanged reading, in the inclusive range `0..=100`.</span>
+<span class='note'>/// @fails OutOfRange - The reading exceeds 100. The failed sample is not retried.</span>
+<span class='note'>/// @example</span>
+<span class='note'>/// provide { meter.Fixed } {</span>
+<span class='note'>///     assert meter.sample()? == 50</span>
+<span class='note'>/// }</span>
+<span class='note'>/// @see meter.Sensor.read - Read the raw value without validation.</span>
+<span class='note'>/// @since 0.1.0</span>
+<span class='kw'>pub</span> <span class='kw'>fn</span> <span class='fn'>sample</span>() -&gt; <span class='type'>u64</span> <span class='kw'>needs</span> { <span class='type'>Sensor</span> } <span class='kw'>fails</span> { <span class='type'>OutOfRange</span> } {
+    <span class='kw'>let</span> raw = <span class='type'>Sensor</span>.<span class='fn'>read</span>()
+    <span class='kw'>if</span> raw &gt; <span class='num'>MAX</span> { <span class='kw'>fail</span> <span class='type'>OutOfRange</span> { raw } }
+    raw
+}
+</code></pre>
+<p>The signature names <code>OutOfRange</code>. The comment says the function reads once and never retries.</p>
+<h3 id='which-tags-are-worth-writing'>Which tags are worth writing?</h3>
+<p>Use <code>@needs</code> for the reason a service is required, <code>@fails</code> for the trigger and partial effects, and <code>@example</code> for setup. See <a href="./index.html#tag-reference">all ten tags</a>.</p>
+<h2 id='declarations-and-data'>Declarations and data</h2>
+<h3 id='packages-namespaces-and-visibility'>Packages, namespaces and visibility</h3>
+<table>
+<thead>
+<tr>
+<th>Declaration</th>
+<th>Document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Package or workspace</td>
+<td>Installation, dependencies, grants, namespaces and supported versions in the README</td>
+</tr>
+<tr>
+<td>Public constructor with private fields</td>
+<td>How to create a valid value and release it</td>
+</tr>
+<tr>
+<td>Constant</td>
+<td>Value, units and inclusive limits. <code>meter.MAX</code> is 100 percent.</td>
+</tr>
+<tr>
+<td>Refined type</td>
+<td>Accepted range and safe conversion. <code>Percent.check(101)</code> returns <code>.None</code>.</td>
+</tr>
+<tr>
+<td><code>main</code></td>
+<td>Arguments, output streams and exit codes</td>
+</tr>
+</tbody>
+</table>
+<h3 id='structs-defaults-and-fields'>Structs, defaults and fields</h3>
+<p>Put shared rules on the type. Describe defaults and units on each field.</p>
+<pre><code class="language-blood"><span class='note'>/// A reading paired with the label supplied by the device.</span>
+<span class='note'>/// @typeParam T - The measured value, in the device&#39;s own units.</span>
+<span class='kw'>pub</span> <span class='kw'>struct</span> <span class='type'>Reading</span>&lt;<span class='type'>T</span>&gt; {
+    <span class='note'>/// Human-readable device name. An empty name means the device is anonymous.</span>
+    <span class='kw'>pub</span> label: <span class='type'>str</span>,
+    <span class='note'>/// The original measurement, before rounding.</span>
+    <span class='kw'>pub</span> value: <span class='type'>T</span>,
+}
+</code></pre>
+<h3 id='enums-payloads-and-patterns'>Enums, payloads and patterns</h3>
+<p>Explain how absence differs from a zero reading:</p>
+<pre><code class="language-blood"><span class='note'>/// Outcome of an optional measurement.</span>
+<span class='kw'>@derive</span>(<span class='type'>Copy</span>)
+<span class='kw'>pub</span> <span class='kw'>enum</span> <span class='type'>Observation</span> {
+    <span class='note'>/// The sensor did not produce a sample.</span>
+    <span class='type'>Absent</span>,
+    <span class='note'>/// `raw` is the unvalidated integer, even if it exceeds 100.</span>
+    <span class='type'>Present</span> { raw: <span class='type'>u64</span> },
+}
+</code></pre>
+<p>Name payload fields in the variant comment. Show matching in <code>@example</code>.</p>
+<h3 id='methods-constructors-and-traits'>Methods, constructors and traits</h3>
+<p>Use the receiver’s declared name: <code>@param error</code> for <code>error.excess()</code>. Put implementer obligations on the trait and caller guidance on each operation. Document concrete behavior on the type; <code>impl</code> records have no separate entry.</p>
+<h2 id='functions-and-ownership'>Functions and ownership</h2>
+<h3 id='arguments-generics-and-callbacks'>Arguments, generics and callbacks</h3>
+<p>State units, valid ranges and defaults. For generics, explain what <code>T</code> represents. For callbacks, specify order, call count and early exits.</p>
+<pre><code class="language-blood"><span class='note'>/// Convert each measurement and return the largest converted value.</span>
+<span class='note'>/// @param values - Counts in acquisition order. Empty input is allowed.</span>
+<span class='note'>/// @param convert - Called once per count, in order, even after a tie.</span>
+<span class='note'>/// @returns The largest result, or `0` for an empty slice.</span>
+<span class='note'>/// @example assert meter.peak([2, 5]) { n =&gt; n * 2 } == 10</span>
+<span class='kw'>pub</span> <span class='kw'>fn</span> <span class='fn'>peak</span>(values: [<span class='type'>u64</span>], convert: <span class='type'>u64</span> -&gt; <span class='type'>u64</span>) -&gt; <span class='type'>u64</span> {
+    <span class='kw'>let</span> best: <span class='type'>u64</span> = <span class='num'>0</span>
+    <span class='kw'>for</span> n <span class='kw'>in</span> values {
+        <span class='kw'>let</span> next = <span class='fn'>convert</span>(n)
+        <span class='kw'>if</span> next &gt; best { best = next }
+    }
+    best
+}
+</code></pre>
+<p>Explain <code>.None</code>, <code>.Err</code> and tuple positions in <code>@returns</code>. A returned <code>.Err</code> is data, not a <code>fails</code> declaration.</p>
+<h3 id='borrowing-mutation-and-transfer'>Borrowing, mutation and transfer</h3>
+<table>
+<thead>
+<tr>
+<th>Signature</th>
+<th>What callers need to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reading: Reading&lt;T&gt;</code></td>
+<td>What must stay alive</td>
+</tr>
+<tr>
+<td><code>mut current: u64</code></td>
+<td>What changes, including on failure</td>
+</tr>
+<tr>
+<td><code>move reading: Reading&lt;T&gt;</code></td>
+<td>What gets consumed or transferred</td>
+</tr>
+<tr>
+<td><code>view str from { reading }</code></td>
+<td>How long the view lasts and when to copy it</td>
+</tr>
+<tr>
+<td><code>linear</code></td>
+<td>Who must release or consume the value exactly once</td>
+</tr>
+<tr>
+<td><code>Copy</code>, <code>.clone()</code>, arena storage</td>
+<td>Copy cost and what must outlive the scope</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-blood"><span class='note'>/// Borrow the label of a count reading.</span>
+<span class='note'>/// @param reading - Keeps the returned text alive.</span>
+<span class='note'>/// @returns A view into `reading`. Copy it to retain it independently.</span>
+<span class='kw'>pub</span> <span class='kw'>fn</span> <span class='fn'>label</span>(reading: <span class='type'>Reading</span>&lt;<span class='type'>u64</span>&gt;) -&gt; <span class='kw'>view</span> <span class='type'>str</span> <span class='kw'>from</span> { reading } {
+    reading.<span class='tag'>label</span>
+}
+</code></pre>
+<p>Show call-site syntax: <code>meter.record(mut value, 9, .Peak)</code> or <code>meter.take(move reading)</code>.</p>
+<h3 id='text-buffers-and-collections'>Text, buffers and collections</h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Specify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>str</code>, bytes</td>
+<td>Encoding, normalization, case sensitivity, byte vs character offsets</td>
+</tr>
+<tr>
+<td>Slices and views</td>
+<td>Length, index origin, end bounds and UTF-8 boundaries</td>
+</tr>
+<tr>
+<td>Buffers and streams</td>
+<td>Append vs overwrite, short reads, EOF and partial writes</td>
+</tr>
+<tr>
+<td>Maps and iterators</td>
+<td>Key equality, duplicates, traversal order and early exit</td>
+</tr>
+</tbody>
+</table>
+<h2 id='effects-errors-and-contracts'>Effects, errors and contracts</h2>
+<h3 id='services-layers-and-bundles'>Services, layers and bundles</h3>
+<p>Use the exact service or bundle name from <code>needs</code>. Explain provider setup in <code>@example</code>. Describe defaults, lifetime and concurrency on the layer.</p>
+<pre><code class="language-blood"><span class='note'>/// Services needed for a measurement session.</span>
+<span class='note'>/// @remarks Includes [[Sensor]]. Supply `Fixed` for offline tests.</span>
+<span class='kw'>pub</span> <span class='kw'>bundle</span> <span class='type'>Instruments</span> = { <span class='type'>Sensor</span> }
+
+<span class='note'>/// Read the sensor once and return `false` if the sample exceeds 100.</span>
+<span class='note'>/// This consumes the sample, so a later call to `sample` reads a new value.</span>
+<span class='kw'>pub</span> <span class='kw'>fn</span> <span class='fn'>ready</span>() -&gt; <span class='type'>bool</span> <span class='kw'>needs</span> { <span class='type'>Instruments</span> } {
+    <span class='type'>Sensor</span>.<span class='fn'>read</span>() &lt;= <span class='num'>MAX</span>
+}
+</code></pre>
+<p><code>ready</code> consumes a reading. A later <code>sample()</code> reads again.</p>
+<h3 id='failures-fallbacks-and-cleanup'>Failures, fallbacks and cleanup</h3>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>What to explain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Declared failure</td>
+<td>One <code>@fails</code> per error type. Include triggers, recovery and partial effects.</td>
+</tr>
+<tr>
+<td>Fallback</td>
+<td>Explain when zero means failure. Link to the call that preserves the error.</td>
+</tr>
+<tr>
+<td>Callback failure</td>
+<td>Whether processing stops and earlier writes remain</td>
+</tr>
+<tr>
+<td><code>defer</code>, <code>errdefer</code></td>
+<td>What gets cleaned up and who owns the result</td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>State the condition in <code>@param</code> or <code>@remarks</code>. Callers cannot catch it.</td>
+</tr>
+</tbody>
+</table>
+<h3 id='preconditions-and-postconditions'>Preconditions and postconditions</h3>
+<p>Blood 0.0.25 omits the postcondition expression from this signature. State the bounds explicitly:</p>
+<pre><code class="language-blood"><span class='note'>/// Convert an already validated percentage to basis points.</span>
+<span class='note'>/// @param percent - Must be at most `100`. Validate external input first.</span>
+<span class='note'>/// @returns An integer between 0 and 10,000, inclusive.</span>
+<span class='note'>/// @remarks A violated precondition is not a recoverable sensor failure.</span>
+<span class='kw'>pub</span> <span class='kw'>fn</span> <span class='fn'>basis_points</span>(percent: <span class='type'>u64</span>) -&gt; <span class='type'>u64</span>
+    <span class='kw'>requires</span> percent &lt;= <span class='num'>100</span>
+    <span class='kw'>ensures</span> { result =&gt; result &lt;= <span class='num'>10000</span> } {
+    percent * <span class='num'>100</span>
+}
+</code></pre>
+<h2 id='runtime-and-integration'>Runtime and integration</h2>
+<h3 id='concurrency-and-time'>Concurrency and time</h3>
+<p>For tasks, name who joins or cancels them. For races, specify first completion vs first success. For channels and locks, describe blocking, capacity, shutdown and release duties.</p>
+<pre><code class="language-blood"><span class='note'>/// @param timeout - Milliseconds for the whole batch, not per worker.</span>
+<span class='note'>/// @remarks Results follow input order. Callbacks may overlap.</span>
+<span class='note'>/// Cancellation waits for workers to finish cleanup.</span>
+</code></pre>
+<h3 id='ffi-representation-and-portability'>FFI, representation and portability</h3>
+<table>
+<thead>
+<tr>
+<th>Boundary</th>
+<th>Specify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>External functions</td>
+<td>Symbol, calling convention, supported targets, callback lifetime and error translation</td>
+</tr>
+<tr>
+<td>Pointers and slices</td>
+<td>Nullability, alignment, length units, terminators, aliasing and deallocator</td>
+</tr>
+<tr>
+<td>Shared layouts</td>
+<td>Active union member, tags, byte order, padding and version guarantees</td>
+</tr>
+<tr>
+<td>WebAssembly</td>
+<td>Host imports and allocation ownership</td>
+</tr>
+</tbody>
+</table>
+<h3 id='numeric-behavior-and-performance'>Numeric behavior and performance</h3>
+<p>State rounding, overflow, precision loss and SIMD alignment requirements. Separate guaranteed budgets from benchmarks. Include input size, target and compiler version with measurements.</p>
+<h2 id='check-the-coverage-yourself'>Check the coverage yourself</h2>
+<p>From the Bloody Docs checkout:</p>
+<pre><code class="language-sh">(cd examples/meter &amp;&amp; blood check &amp;&amp; blood test)
+bloody-docs lint examples/meter --examples --no-watch
+bloody-docs build examples/meter --format json --no-watch -o meter.<span class='tag'>json</span>
+</code></pre>
+<h3 id='what-the-audit-found'>What the audit found</h3>
+<p>On Blood 0.0.25, <code>symbol.sig</code> omits constant values, bundle members and some postconditions. Ownership modes and view origins remain visible.</p>
+<p>Lint checks names, duplicates and links. <code>--examples</code> runs the five Meter examples as Blood tests.</p>
+<p>To see two intentional errors, run <code>bloody-docs lint fixtures/contracts --no-watch</code>.</p>
+
+</main>
+<style id="bloody-docs-syntax">
+pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:#aab3c3;--tag:#d7adff}
+@media(prefers-color-scheme:light){
+  pre.sig{--kw:#a01a43;--type:#00645e;--fn:#214da6;--str:#396023;--num:#8c4000;--note:#525969;--tag:#70389a}
+}
+.kw{color:var(--kw)}.type{color:var(--type)}.fn{color:var(--fn)}
+.str{color:var(--str)}.num{color:var(--num)}.note{color:var(--note)}
+.tag{color:var(--tag);font-weight:600}
+@media print{pre code span{color:inherit!important}}
+</style>
+<script>
+for(const pre of document.querySelectorAll('pre')){
+  const code=pre.querySelector('code');
+  if(!code || !navigator.clipboard) continue;
+  const button=document.createElement('button');
+  button.textContent='Copy';
+  button.onclick=async()=>{
+    try { await navigator.clipboard.writeText(code.textContent);button.textContent='Copied' }
+    catch { const sel=getSelection();sel.removeAllRanges();sel.selectAllChildren(code);button.textContent='Selected' }
+    setTimeout(()=>button.textContent='Copy',1600);
+  };
+  pre.append(button);
+}
+const links=Array.from(document.querySelectorAll('nav li a'));
+function highlight(){
+  const current=links.filter(a=>document.getElementById(a.hash.slice(1))?.getBoundingClientRect().top<=100).pop();
+  for(const a of links)if(a===current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+}
+addEventListener('scroll',highlight,{passive:true});highlight();
+</script>
+</body>
+</html>

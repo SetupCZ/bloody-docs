@@ -11,6 +11,8 @@ bloody-docs guide list
 bloody-docs guide api/build
 ```
 
+Use `bloody-docs guide api/build --ansi` or `bloody-docs show bloody_docs.parser.parse --ansi` for formatted terminal output. The default is plain Markdown.
+
 For another library, pass its bundle name or JSON path.
 
 | Command | Result |
@@ -37,7 +39,7 @@ bloody-docs show bloody_docs.parser.parse --json
 | --- | --- |
 | List, map or search | `package`, `symbols` (count), `overview`, `results` with `kind`, `id`, `title` |
 | Topic | `id`, `file`, `title`, `text` |
-| Symbol | `package`, `symbol`, `documentation`, `parameters`, `services`, `failures` |
+| Symbol | `package`, `symbol`, `documentation`, `parameters`, `services`, `failures`, `links` |
 
 `show` extracts names from the signature. Match them to `documentation.tags` by `subject` for the author’s explanation. An empty search returns `[]` in `results`.
 
@@ -71,6 +73,12 @@ Share `docs.json`. It contains `schema` (1), `package` (name and version), `topi
 | `## Build` in that file | `api/build` |
 
 The builder skips empty sections, nested directories and files in `docs/` starting with `.` or `_`.
+
+### Agent index
+
+Bundle and CLI builds write `llms.txt` beside `docs.json` or the executable. A custom bundle such as `-o meter.docs.json` gets `meter.docs.llms.txt` so multiple packages can share a directory. Publish the index and bundle together. Run the example commands from their directory.
+
+The index uses the first short README paragraph and shows queries for the published version. Builds refresh files with the generated footer. Remove that final comment to maintain your own index, or put your own file at the output path before building.
 
 ## Try it on a package
 
@@ -119,11 +127,13 @@ printf '# Catalog\n\n## Greeting\n\nCall `catalog.greet()`.\n' > guide.md
 bloody-docs build guide.md --format html --template layout.html --no-watch
 ```
 
-`#` sets the title. `##` and `###` populate the contents. `{{syntax}}` adds code highlighting.
+`#` sets the title. `##` and `###` populate the contents. Bloody Docs highlights fenced code at build time. Use `{{syntax}}` for the default colors or supply your own CSS.
 
 ## lint
 
 `bloody-docs lint [DIR] --no-watch` checks names, duplicate tags and links. Missing comments are allowed. Use lint in CI: builds can succeed with warnings.
+
+Add `--examples` to run plain and `blood`-fenced `@example` blocks as separate Blood tests. Other fenced languages are skipped. The temporary workspace copies the package’s Blood sources and lockfile, not sibling packages or data files. Run it on trusted code.
 
 ## serve
 
@@ -159,13 +169,14 @@ Expected: `Greet the reader.`
 | `symbol.member_docs` | `{name, ty, doc}` records. `ty` can be `null`. |
 | `documentation.summary` | Prose before the first recognized tag |
 | `documentation.tags` | Ordered `{kind, subject, text}` records |
+| `links` | `{label, target, status}` records. Only `resolved` links have a target. Other statuses: `missing`, `ambiguous`, `external`. |
 
 ## Parse one comment in Blood
 
 Download the standalone module into `catalog`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.3.0/parser.blood -o parser.blood
+curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.5.0/src/parser.blood -o parser.blood
 ```
 
 Append this test to `lib.blood` and run `blood test`:

@@ -59,7 +59,7 @@ Services needed for a measurement session.
 
 ### Remarks
 
-Includes [`meter.Sensor`](#meter.Sensor). Supply `Fixed` for offline tests.
+Includes [`Sensor`](#meter.Sensor). Supply `Fixed` for offline tests.
 
 <a id="meter.MAX"></a>
 
@@ -479,5 +479,5 @@ Read the current percentage before range checking.
 
 ### Returns
 
-A raw value that may exceed [`meter.MAX`](#meter.MAX).
+A raw value that may exceed [`MAX`](#meter.MAX).
 
