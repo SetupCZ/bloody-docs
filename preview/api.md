@@ -1,6 +1,16 @@
-# Bloody Docs public API
+# Bloody Docs CLI reference
 
-Read [published docs](#query-published-docs) or [build a reference](#build) from a Blood package.
+Run `bloody-docs --help` for the command list. From a Blood package directory:
+
+| Task | Command |
+| --- | --- |
+| [Preview changes](#serve) | `bloody-docs serve` |
+| [Check documentation](#lint) | `bloody-docs lint --no-watch` |
+| [Build once](#build) | `bloody-docs build --no-watch` |
+| [Publish offline docs](#publish-a-bundle) | `bloody-docs build --format bundle --no-watch` |
+| [Ship a reader](#publish-a-docs-command) | `bloody-docs build --format cli --no-watch` |
+
+To [read published docs](#query-published-docs), you only need the CLI and a bundle.
 
 ## Query published docs
 
@@ -11,7 +21,7 @@ bloody-docs guide list
 bloody-docs guide api/build
 ```
 
-Use `bloody-docs guide api/build --ansi` or `bloody-docs show bloody_docs.parser.parse --ansi` for formatted terminal output. The default is plain Markdown.
+Add `--ansi` to `guide TOPIC` or `show SYMBOL` for terminal formatting. The default is plain Markdown.
 
 For another library, pass its bundle name or JSON path.
 
@@ -28,12 +38,14 @@ For another library, pass its bundle name or JSON path.
 
 ### Query from an agent
 
-Add `--json` to any reader command. In the Bloody Docs bundle, find the parser’s public symbols and inspect `parse`:
+Add `--json` to any reader command. Download the [Meter example bundle](./meter.docs.json) and run these commands from its directory to find a sensor function and check its requirements:
 
 ```sh
-bloody-docs map --json
-bloody-docs show bloody_docs.parser.parse --json
+bloody-docs search ./meter.docs.json sensor --json
+bloody-docs show ./meter.docs.json meter.sample --json
 ```
+
+`meter.sample` needs `Sensor` and can fail with `OutOfRange`. Look for those names in `services` and `failures`.
 
 | Query | Fields |
 | --- | --- |
@@ -127,6 +139,8 @@ Save `bloody-docs.json` beside `package.blood` and run `bloody-docs build`. Only
 
 The build checks comments and writes `reference.md`, `reference.html`, `reference.json`, a named bundle, its query index and `llms.txt`. Add installation instructions, agent guidance or examples to the Markdown `introduction` file. Bloody Docs inserts it between the generated summary and bundle links. Remove the generated footer to own the whole index.
 
+For a CLI, set `queryTopics` to guide IDs such as `["overview", "guide/install"]` to feature those commands in `llms.txt` instead of symbol lookups. The build checks that each topic exists.
+
 Guides share a template. Alongside `{{title}}` (the guide heading), use `{{package}}`, `{{version}}` and `{{blood}}` for the package name, package version and compiler version. Assets keep their filenames. List additional package directories in `examples` to include references and bundles named after each package. Use distinct filenames in a dedicated output directory. The ZIP includes only this build's files.
 
 ### Render a guide
@@ -190,28 +204,3 @@ Expected: `Greet the reader.`
 | `documentation.summary` | Prose before the first recognized tag |
 | `documentation.tags` | Ordered `{kind, subject, text}` records |
 | `links` | `{label, target, status}` records. Only `resolved` links have a target. Other statuses: `missing`, `ambiguous`, `external`. |
-
-## Parse one comment in Blood
-
-If you already have Bloody Docs JSON, read `documentation.summary` and `documentation.tags` directly.
-Use [the comment parser](./reference.html#bloody_docs.parser.parse) when you have raw `doc` text from `blood --json show --docs` and want to process it in a Blood program.
-
-Download the standalone module into your package:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.5.0/src/parser.blood -o parser.blood
-```
-
-Append this test to `lib.blood` and run `blood test`:
-
-```blood
-test "read a parameter" {
-    let doc = bloody_docs.parser.parse("Find a book.\n@param phrase - Literal substring.")
-    assert doc.summary == "Find a book."
-    assert doc.tags[0].kind == "param"
-    assert doc.tags[0].subject == "phrase"
-    assert doc.tags[0].text == "Literal substring."
-}
-```
-
-See [Doc](./reference.html#bloody_docs.parser.Doc) for the return value and [Tag](./reference.html#bloody_docs.parser.Tag) for the fields of each tag.

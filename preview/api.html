@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bloody Docs · Bloody Docs public API</title>
+<title>Bloody Docs · Bloody Docs CLI reference</title>
 <link rel="icon" href="bloody-docs.png">
 <link rel="alternate" type="text/plain" href="llms.txt">
 <style>
@@ -40,22 +40,53 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 <body>
 <nav aria-label="Contents">
 <a href="index.html" class="brand"><img src="bloody-docs.png" alt="" width="42" height="42">Bloody Docs</a>
-<ul><li><a id='toc-query-published-docs' href='#query-published-docs'>Query published docs</a><ul><li><a id='toc-query-from-an-agent' href='#query-from-an-agent'>Query from an agent</a></li></ul></li><li><a id='toc-publish-a-docs-command' href='#publish-a-docs-command'>Publish a docs command</a></li><li><a id='toc-publish-a-bundle' href='#publish-a-bundle'>Publish a bundle</a><ul><li><a id='toc-agent-index' href='#agent-index'>Agent index</a></li></ul></li><li><a id='toc-try-it-on-a-package' href='#try-it-on-a-package'>Try it on a package</a></li><li><a id='toc-build' href='#build'>build</a><ul><li><a id='toc-project-build' href='#project-build'>Project build</a></li><li><a id='toc-render-a-guide' href='#render-a-guide'>Render a guide</a></li></ul></li><li><a id='toc-lint' href='#lint'>lint</a></li><li><a id='toc-serve' href='#serve'>serve</a></li><li><a id='toc-automate-the-cli' href='#automate-the-cli'>Automate the CLI</a></li><li><a id='toc-read-the-json' href='#read-the-json'>Read the JSON</a></li><li><a id='toc-parse-one-comment-in-blood' href='#parse-one-comment-in-blood'>Parse one comment in Blood</a></li></ul>
+<ul><li><a id='toc-query-published-docs' href='#query-published-docs'>Query published docs</a><ul><li><a id='toc-query-from-an-agent' href='#query-from-an-agent'>Query from an agent</a></li></ul></li><li><a id='toc-publish-a-docs-command' href='#publish-a-docs-command'>Publish a docs command</a></li><li><a id='toc-publish-a-bundle' href='#publish-a-bundle'>Publish a bundle</a><ul><li><a id='toc-agent-index' href='#agent-index'>Agent index</a></li></ul></li><li><a id='toc-try-it-on-a-package' href='#try-it-on-a-package'>Try it on a package</a></li><li><a id='toc-build' href='#build'>build</a><ul><li><a id='toc-project-build' href='#project-build'>Project build</a></li><li><a id='toc-render-a-guide' href='#render-a-guide'>Render a guide</a></li></ul></li><li><a id='toc-lint' href='#lint'>lint</a></li><li><a id='toc-serve' href='#serve'>serve</a></li><li><a id='toc-automate-the-cli' href='#automate-the-cli'>Automate the CLI</a></li><li><a id='toc-read-the-json' href='#read-the-json'>Read the JSON</a></li></ul>
 </nav>
 <main id="top">
 <header>
 <div><small>Bloody Docs 0.5.0 · Blood 0.0.25</small>
-<h1>Bloody Docs public API</h1></div>
+<h1>Bloody Docs CLI reference</h1></div>
 <img src="bloody-docs.png" alt="">
 </header>
-<div class="refs"><a href="index.html">Handbook</a><a href="api.html">CLI and JSON</a><a href="reference.html#bloody_docs.parser.parse">Comment parser</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
-<p>Read <a href="#query-published-docs">published docs</a> or <a href="#build">build a reference</a> from a Blood package.</p>
+<div class="refs"><a href="index.html">Handbook</a><a href="api.html">CLI reference</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<p>Run <code>bloody-docs --help</code> for the command list. From a Blood package directory:</p>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#serve">Preview changes</a></td>
+<td><code>bloody-docs serve</code></td>
+</tr>
+<tr>
+<td><a href="#lint">Check documentation</a></td>
+<td><code>bloody-docs lint --no-watch</code></td>
+</tr>
+<tr>
+<td><a href="#build">Build once</a></td>
+<td><code>bloody-docs build --no-watch</code></td>
+</tr>
+<tr>
+<td><a href="#publish-a-bundle">Publish offline docs</a></td>
+<td><code>bloody-docs build --format bundle --no-watch</code></td>
+</tr>
+<tr>
+<td><a href="#publish-a-docs-command">Ship a reader</a></td>
+<td><code>bloody-docs build --format cli --no-watch</code></td>
+</tr>
+</tbody>
+</table>
+<p>To <a href="#query-published-docs">read published docs</a>, you only need the CLI and a bundle.</p>
 <h2 id='query-published-docs'>Query published docs</h2>
 <p>The installer includes the Bloody Docs handbook. List its topics and open this page’s <code>build</code> section offline:</p>
 <pre><code class="language-sh">bloody-docs guide list
 bloody-docs guide api/build
 </code></pre>
-<p>Use <code>bloody-docs guide api/build --ansi</code> or <code>bloody-docs show bloody_docs.parser.parse --ansi</code> for formatted terminal output. The default is plain Markdown.</p>
+<p>Add <code>--ansi</code> to <code>guide TOPIC</code> or <code>show SYMBOL</code> for terminal formatting. The default is plain Markdown.</p>
 <p>For another library, pass its bundle name or JSON path.</p>
 <table>
 <thead>
@@ -93,10 +124,11 @@ bloody-docs guide api/build
 </table>
 <p><code>NAME</code> looks for <code>NAME.docs.json</code>, then a matching <code>docs.json</code> in the current directory. You can also pass a JSON file path.</p>
 <h3 id='query-from-an-agent'>Query from an agent</h3>
-<p>Add <code>--json</code> to any reader command. In the Bloody Docs bundle, find the parser’s public symbols and inspect <code>parse</code>:</p>
-<pre><code class="language-sh">bloody-docs map --json
-bloody-docs show bloody_docs.<span class='tag'>parser</span>.<span class='tag'>parse</span> --json
+<p>Add <code>--json</code> to any reader command. Download the <a href="./meter.docs.json">Meter example bundle</a> and run these commands from its directory to find a sensor function and check its requirements:</p>
+<pre><code class="language-sh">bloody-docs search ./meter.<span class='tag'>docs</span>.<span class='tag'>json</span> sensor --json
+bloody-docs show ./meter.<span class='tag'>docs</span>.<span class='tag'>json</span> meter.<span class='tag'>sample</span> --json
 </code></pre>
+<p><code>meter.sample</code> needs <code>Sensor</code> and can fail with <code>OutOfRange</code>. Look for those names in <code>services</code> and <code>failures</code>.</p>
 <table>
 <thead>
 <tr>
@@ -219,6 +251,7 @@ bloody-docs build --format json --no-watch
 }
 </code></pre>
 <p>The build checks comments and writes <code>reference.md</code>, <code>reference.html</code>, <code>reference.json</code>, a named bundle, its query index and <code>llms.txt</code>. Add installation instructions, agent guidance or examples to the Markdown <code>introduction</code> file. Bloody Docs inserts it between the generated summary and bundle links. Remove the generated footer to own the whole index.</p>
+<p>For a CLI, set <code>queryTopics</code> to guide IDs such as <code>[&quot;overview&quot;, &quot;guide/install&quot;]</code> to feature those commands in <code>llms.txt</code> instead of symbol lookups. The build checks that each topic exists.</p>
 <p>Guides share a template. Alongside <code>{{title}}</code> (the guide heading), use <code>{{package}}</code>, <code>{{version}}</code> and <code>{{blood}}</code> for the package name, package version and compiler version. Assets keep their filenames. List additional package directories in <code>examples</code> to include references and bundles named after each package. Use distinct filenames in a dedicated output directory. The ZIP includes only this build&#39;s files.</p>
 <h3 id='render-a-guide'>Render a guide</h3>
 <p>Save this as <code>layout.html</code>. Only <code>{{body}}</code> is required.</p>
@@ -306,22 +339,6 @@ bloody-docs build guide.<span class='tag'>md</span> --format html --template lay
 </tr>
 </tbody>
 </table>
-<h2 id='parse-one-comment-in-blood'>Parse one comment in Blood</h2>
-<p>If you already have Bloody Docs JSON, read <code>documentation.summary</code> and <code>documentation.tags</code> directly.
-Use <a href="./reference.html#bloody_docs.parser.parse">the comment parser</a> when you have raw <code>doc</code> text from <code>blood --json show --docs</code> and want to process it in a Blood program.</p>
-<p>Download the standalone module into your package:</p>
-<pre><code class="language-sh">curl -fsSL https://raw.<span class='tag'>githubusercontent</span>.<span class='tag'>com</span>/SetupCZ/bloody-docs/v0.<span class='num'>5.0</span>/src/parser.<span class='tag'>blood</span> -o parser.<span class='tag'>blood</span>
-</code></pre>
-<p>Append this test to <code>lib.blood</code> and run <code>blood test</code>:</p>
-<pre><code class="language-blood"><span class='kw'>test</span> <span class='str'>&quot;read a parameter&quot;</span> {
-    <span class='kw'>let</span> doc = bloody_docs.<span class='tag'>parser</span>.<span class='fn'>parse</span>(<span class='str'>&quot;Find a book.\n@param phrase - Literal substring.&quot;</span>)
-    <span class='kw'>assert</span> doc.<span class='tag'>summary</span> == <span class='str'>&quot;Find a book.&quot;</span>
-    <span class='kw'>assert</span> doc.<span class='tag'>tags</span>[<span class='num'>0</span>].<span class='tag'>kind</span> == <span class='str'>&quot;param&quot;</span>
-    <span class='kw'>assert</span> doc.<span class='tag'>tags</span>[<span class='num'>0</span>].<span class='tag'>subject</span> == <span class='str'>&quot;phrase&quot;</span>
-    <span class='kw'>assert</span> doc.<span class='tag'>tags</span>[<span class='num'>0</span>].<span class='tag'>text</span> == <span class='str'>&quot;Literal substring.&quot;</span>
-}
-</code></pre>
-<p>See <a href="./reference.html#bloody_docs.parser.Doc">Doc</a> for the return value and <a href="./reference.html#bloody_docs.parser.Tag">Tag</a> for the fields of each tag.</p>
 
 </main>
 <style id="bloody-docs-syntax">
