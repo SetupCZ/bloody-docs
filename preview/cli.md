@@ -12,9 +12,9 @@ bloody-docs <COMMAND>
 | [`lint`](#lint) | Check documentation tags and links against compiler metadata. |
 | [`serve`](#serve) | Preview documentation on 127.0.0.1. Stop with Ctrl+C. |
 | [`guide`](#guide) | Read a guide. Omit the package for the installed handbook. |
-| [`map`](#map) | List public signatures, optionally filtered by name. |
-| [`show`](#show) | Read a signature, description, requirements, failures and examples. |
-| [`search`](#search) | Search guide text, signatures and comments case-insensitively. |
+| [`map`](#map) | List API signatures and CLI commands, optionally filtered by ID prefix. |
+| [`show`](#show) | Read a symbol contract or a command's usage, arguments and options. |
+| [`search`](#search) | Search guides, commands and API docs. Use -- before a flag name. |
 
 | Option | Description |
 | --- | --- |
@@ -103,7 +103,7 @@ bloody-docs guide [OPTIONS] [PACKAGE] [TOPIC]
 
 ## map
 
-List public signatures, optionally filtered by name.
+List API signatures and CLI commands, optionally filtered by ID prefix.
 
 ```usage
 bloody-docs map [OPTIONS] [PACKAGE] [PREFIX]
@@ -112,7 +112,7 @@ bloody-docs map [OPTIONS] [PACKAGE] [PREFIX]
 | Argument | Description |
 | --- | --- |
 | `[PACKAGE]` | Package name or JSON bundle path. |
-| `[PREFIX]` | Qualified name prefix. |
+| `[PREFIX]` | Symbol prefix or command prefix such as cli/. |
 
 | Option | Description |
 | --- | --- |
@@ -121,7 +121,7 @@ bloody-docs map [OPTIONS] [PACKAGE] [PREFIX]
 
 ## show
 
-Read a signature, description, requirements, failures and examples.
+Read a symbol contract or a command's usage, arguments and options.
 
 ```usage
 bloody-docs show [OPTIONS] <SYMBOL_OR_PACKAGE> [SYMBOL]
@@ -129,8 +129,8 @@ bloody-docs show [OPTIONS] <SYMBOL_OR_PACKAGE> [SYMBOL]
 
 | Argument | Description |
 | --- | --- |
-| `<SYMBOL_OR_PACKAGE>` | Qualified symbol or package name or bundle path. |
-| `[SYMBOL]` | Qualified symbol when a package was supplied. |
+| `<SYMBOL_OR_PACKAGE>` | Symbol, command ID (cli/build), package name or bundle path. |
+| `[SYMBOL]` | Symbol or command ID when a package was supplied. |
 
 | Option | Description |
 | --- | --- |
@@ -140,7 +140,7 @@ bloody-docs show [OPTIONS] <SYMBOL_OR_PACKAGE> [SYMBOL]
 
 ## search
 
-Search guide text, signatures and comments case-insensitively.
+Search guides, commands and API docs. Use -- before a flag name.
 
 ```usage
 bloody-docs search [OPTIONS] <TEXT_OR_PACKAGE> [TEXT]

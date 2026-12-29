@@ -4,7 +4,11 @@
 
 ## Documentation
 
-- [Offline bundle](./meter.docs.json): 23 public symbols and 3 guide topics.
+- [Offline bundle](./meter.docs.json): 23 public symbols, 3 guide topics.
+
+## API reference
+
+- [Public API](./meter.md) · [HTML](./meter.html) · [JSON](./meter.json)
 
 ## Offline queries
 

@@ -30,9 +30,9 @@ For another library, pass its bundle name or JSON path.
 | `guide NAME` | Version, overview and topics |
 | `guide NAME list` | Topic IDs and titles |
 | `guide NAME ID` | One topic |
-| `map NAME [PREFIX]` | Public signatures matching the prefix |
-| `show [NAME] SYMBOL` | Signature, comments, members and examples |
-| `search NAME TEXT` | Case-insensitive matches in guides and symbols |
+| `map NAME [PREFIX]` | Public signatures and commands matching the ID prefix |
+| `show [NAME] ID` | Symbol contract or command usage, arguments and options |
+| `search NAME TEXT` | Case-insensitive matches in guides, commands and symbols |
 
 `NAME` looks for `NAME.docs.json`, then a matching `docs.json` in the current directory. You can also pass a JSON file path.
 
@@ -49,7 +49,8 @@ bloody-docs show ./meter.docs.json meter.sample --json
 
 | Query | Fields |
 | --- | --- |
-| List, map or search | `package`, `symbols` (count), `overview`, `results` with `kind`, `id`, `title` |
+| List, map or search | `package`, `symbols` and `commands` (counts), `overview`, `results` with `kind`, `id`, `title` |
+| Command | `package`, `command` (the matching `cli.json` record) |
 | Topic | `id`, `file`, `title`, `text` |
 | Symbol | `package`, `symbol`, `documentation`, `parameters`, `services`, `failures`, `links` |
 
@@ -76,7 +77,7 @@ bloody-docs build --format bundle --no-watch
 bloody-docs guide docs.json list
 ```
 
-Share `docs.json`. It contains `schema` (1), `package` (name and version), `topics` and [entries](#read-the-json).
+Share `docs.json`. It contains `schema` (1), `package` (name and version), `topics`, [entries](#read-the-json) and `commands`. Older schema-1 bundles without `commands` read as API-only.
 
 | Source | Topic ID |
 | --- | --- |
@@ -139,7 +140,7 @@ Save `bloody-docs.json` beside `package.blood` and run `bloody-docs build`. Only
 
 The build checks comments and writes `reference.md`, `reference.html`, `reference.json`, a named bundle, its query index and `llms.txt`. Add installation instructions, agent guidance or examples to the Markdown `introduction` file. Bloody Docs inserts it between the generated summary and bundle links. Remove the generated footer to own the whole index.
 
-For a CLI, set `queryTopics` to guide IDs such as `["overview", "guide/install"]` to feature those commands in `llms.txt` instead of symbol lookups. The build checks that each topic exists.
+`llms.txt` links each published reference and includes runnable queries for each. Set `queryTopics` to guide IDs such as `["overview", "guide/install"]` to feature specific guides alongside those queries. The build checks that each topic exists.
 
 Guides share a template. Alongside `{{title}}` (the guide heading), use `{{package}}`, `{{version}}` and `{{blood}}` for the package name, package version and compiler version. Assets keep their filenames. List additional package directories in `examples` to include references and bundles named after each package. Use distinct filenames in a dedicated output directory. The ZIP includes only this build's files.
 
@@ -174,10 +175,17 @@ Add `bloody-docs.json` beside `package.blood`:
 
 Run `bloody-docs build --no-watch`. Open `docs/site/cli.html` or read `cli.md` for a linked command index, usage lines and tables of arguments and options. Hidden options and commands are omitted.
 
-Each `cli.json` record includes the command `path` as an array, `usage`, `description`, `sections`, `notes` and the original native `help` text. Each section has a `title` and `rows` of `label` and `description`.
+Each `cli.json` record includes the command `id`, `path` as an array, `usage`, `description`, `sections`, `notes` and the original native `help` text. Each section has a `title` and `rows` of `label` and `description`.
+
+The example publishes both references. Omit `cli` for API-only docs, or set `"api": false` alongside `cli` for CLI-only docs. These settings apply to project builds, bundles and standalone readers. A single `--format json` export still returns the API array.
+
+Use dotted names for symbols and slash-separated IDs for commands. `show cli` reads the root command. Place `--` before a flag you want to search for.
 
 ```sh
 bloody-docs guide docs/site/catalog.docs.json cli/find
+bloody-docs map docs/site/catalog.docs.json cli/
+bloody-docs show docs/site/catalog.docs.json cli/find --json
+bloody-docs search docs/site/catalog.docs.json -- --limit
 ```
 
 The root topic is `cli`. The `bundle` and `cli` export formats also include these topics. Reserve `docs/cli.md` for the generator. `--format cli` still builds a standalone documentation reader.

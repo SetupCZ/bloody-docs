@@ -132,15 +132,15 @@ bloody-docs guide api/build
 </tr>
 <tr>
 <td><code>map NAME [PREFIX]</code></td>
-<td>Public signatures matching the prefix</td>
+<td>Public signatures and commands matching the ID prefix</td>
 </tr>
 <tr>
-<td><code>show [NAME] SYMBOL</code></td>
-<td>Signature, comments, members and examples</td>
+<td><code>show [NAME] ID</code></td>
+<td>Symbol contract or command usage, arguments and options</td>
 </tr>
 <tr>
 <td><code>search NAME TEXT</code></td>
-<td>Case-insensitive matches in guides and symbols</td>
+<td>Case-insensitive matches in guides, commands and symbols</td>
 </tr>
 </tbody>
 </table>
@@ -161,7 +161,11 @@ bloody-docs show ./meter.<span class='tag'>docs</span>.<span class='tag'>json</s
 <tbody>
 <tr>
 <td>List, map or search</td>
-<td><code>package</code>, <code>symbols</code> (count), <code>overview</code>, <code>results</code> with <code>kind</code>, <code>id</code>, <code>title</code></td>
+<td><code>package</code>, <code>symbols</code> and <code>commands</code> (counts), <code>overview</code>, <code>results</code> with <code>kind</code>, <code>id</code>, <code>title</code></td>
+</tr>
+<tr>
+<td>Command</td>
+<td><code>package</code>, <code>command</code> (the matching <code>cli.json</code> record)</td>
 </tr>
 <tr>
 <td>Topic</td>
@@ -185,7 +189,7 @@ bloody-docs show ./meter.<span class='tag'>docs</span>.<span class='tag'>json</s
 <pre><code class="language-sh">bloody-docs build --format bundle --no-watch
 bloody-docs guide docs.<span class='tag'>json</span> list
 </code></pre>
-<p>Share <code>docs.json</code>. It contains <code>schema</code> (1), <code>package</code> (name and version), <code>topics</code> and <a href="#read-the-json">entries</a>.</p>
+<p>Share <code>docs.json</code>. It contains <code>schema</code> (1), <code>package</code> (name and version), <code>topics</code>, <a href="#read-the-json">entries</a> and <code>commands</code>. Older schema-1 bundles without <code>commands</code> read as API-only.</p>
 <table>
 <thead>
 <tr>
@@ -273,7 +277,7 @@ bloody-docs build --format json --no-watch
 }
 </code></pre>
 <p>The build checks comments and writes <code>reference.md</code>, <code>reference.html</code>, <code>reference.json</code>, a named bundle, its query index and <code>llms.txt</code>. Add installation instructions, agent guidance or examples to the Markdown <code>introduction</code> file. Bloody Docs inserts it between the generated summary and bundle links. Remove the generated footer to own the whole index.</p>
-<p>For a CLI, set <code>queryTopics</code> to guide IDs such as <code>[&quot;overview&quot;, &quot;guide/install&quot;]</code> to feature those commands in <code>llms.txt</code> instead of symbol lookups. The build checks that each topic exists.</p>
+<p><code>llms.txt</code> links each published reference and includes runnable queries for each. Set <code>queryTopics</code> to guide IDs such as <code>[&quot;overview&quot;, &quot;guide/install&quot;]</code> to feature specific guides alongside those queries. The build checks that each topic exists.</p>
 <p>Guides share a template. Alongside <code>{{title}}</code> (the guide heading), use <code>{{package}}</code>, <code>{{version}}</code> and <code>{{blood}}</code> for the package name, package version and compiler version. Assets keep their filenames. List additional package directories in <code>examples</code> to include references and bundles named after each package. Use distinct filenames in a dedicated output directory. The ZIP includes only this build&#39;s files.</p>
 <h3 id='generate-a-cli-reference'>Generate a CLI reference</h3>
 <p>Point <code>cli</code> at the fully qualified name of your <code>@derive(cli.Command)</code> struct or enum. For example, a package with this command:</p>
@@ -298,8 +302,13 @@ bloody-docs build --format json --no-watch
 <pre><code class="language-json">{ <span class='tag'>&quot;output&quot;</span>: <span class='str'>&quot;docs/site&quot;</span>, <span class='tag'>&quot;cli&quot;</span>: <span class='str'>&quot;catalog.Commands&quot;</span> }
 </code></pre>
 <p>Run <code>bloody-docs build --no-watch</code>. Open <code>docs/site/cli.html</code> or read <code>cli.md</code> for a linked command index, usage lines and tables of arguments and options. Hidden options and commands are omitted.</p>
-<p>Each <code>cli.json</code> record includes the command <code>path</code> as an array, <code>usage</code>, <code>description</code>, <code>sections</code>, <code>notes</code> and the original native <code>help</code> text. Each section has a <code>title</code> and <code>rows</code> of <code>label</code> and <code>description</code>.</p>
+<p>Each <code>cli.json</code> record includes the command <code>id</code>, <code>path</code> as an array, <code>usage</code>, <code>description</code>, <code>sections</code>, <code>notes</code> and the original native <code>help</code> text. Each section has a <code>title</code> and <code>rows</code> of <code>label</code> and <code>description</code>.</p>
+<p>The example publishes both references. Omit <code>cli</code> for API-only docs, or set <code>&quot;api&quot;: false</code> alongside <code>cli</code> for CLI-only docs. These settings apply to project builds, bundles and standalone readers. A single <code>--format json</code> export still returns the API array.</p>
+<p>Use dotted names for symbols and slash-separated IDs for commands. <code>show cli</code> reads the root command. Place <code>--</code> before a flag you want to search for.</p>
 <pre><code class="language-sh">bloody-docs guide docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span> cli/find
+bloody-docs map docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span> cli/
+bloody-docs show docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span> cli/find --json
+bloody-docs search docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span> -- --limit
 </code></pre>
 <p>The root topic is <code>cli</code>. The <code>bundle</code> and <code>cli</code> export formats also include these topics. Reserve <code>docs/cli.md</code> for the generator. <code>--format cli</code> still builds a standalone documentation reader.</p>
 <p>Bloody Docs compiles and runs a helper in a temporary copy of the package to inspect <code>cli.describe</code>. The helper calls the command specification, not your application&#39;s entry point. Use trusted packages with self-contained Blood sources and a lockfile for external dependencies.</p>

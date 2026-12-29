@@ -100,15 +100,15 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tr>
 <tr>
 <td><a href="#map"><code>map</code></a></td>
-<td>List public signatures, optionally filtered by name.</td>
+<td>List API signatures and CLI commands, optionally filtered by ID prefix.</td>
 </tr>
 <tr>
 <td><a href="#show"><code>show</code></a></td>
-<td>Read a signature, description, requirements, failures and examples.</td>
+<td>Read a symbol contract or a command&#39;s usage, arguments and options.</td>
 </tr>
 <tr>
 <td><a href="#search"><code>search</code></a></td>
-<td>Search guide text, signatures and comments case-insensitively.</td>
+<td>Search guides, commands and API docs. Use -- before a flag name.</td>
 </tr>
 </tbody>
 </table>
@@ -316,7 +316,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tbody>
 </table>
 <h2 id='map'>map</h2>
-<p>List public signatures, optionally filtered by name.</p>
+<p>List API signatures and CLI commands, optionally filtered by ID prefix.</p>
 <pre><code class="language-usage">bloody-docs map [OPTIONS] [PACKAGE] [PREFIX]
 </code></pre>
 <table>
@@ -333,7 +333,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tr>
 <tr>
 <td><code>[PREFIX]</code></td>
-<td>Qualified name prefix.</td>
+<td>Symbol prefix or command prefix such as cli/.</td>
 </tr>
 </tbody>
 </table>
@@ -356,7 +356,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tbody>
 </table>
 <h2 id='show'>show</h2>
-<p>Read a signature, description, requirements, failures and examples.</p>
+<p>Read a symbol contract or a command&#39;s usage, arguments and options.</p>
 <pre><code class="language-usage">bloody-docs show [OPTIONS] &lt;SYMBOL_OR_PACKAGE&gt; [SYMBOL]
 </code></pre>
 <table>
@@ -369,11 +369,11 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <tbody>
 <tr>
 <td><code>&lt;SYMBOL_OR_PACKAGE&gt;</code></td>
-<td>Qualified symbol or package name or bundle path.</td>
+<td>Symbol, command ID (cli/build), package name or bundle path.</td>
 </tr>
 <tr>
 <td><code>[SYMBOL]</code></td>
-<td>Qualified symbol when a package was supplied.</td>
+<td>Symbol or command ID when a package was supplied.</td>
 </tr>
 </tbody>
 </table>
@@ -400,7 +400,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tbody>
 </table>
 <h2 id='search'>search</h2>
-<p>Search guide text, signatures and comments case-insensitively.</p>
+<p>Search guides, commands and API docs. Use -- before a flag name.</p>
 <pre><code class="language-usage">bloody-docs search [OPTIONS] &lt;TEXT_OR_PACKAGE&gt; [TEXT]
 </code></pre>
 <table>
