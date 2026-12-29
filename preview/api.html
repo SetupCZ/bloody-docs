@@ -48,7 +48,7 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 <h1>Bloody Docs public API</h1></div>
 <img src="bloody-docs.png" alt="">
 </header>
-<div class="refs"><a href="index.html">Handbook</a><a href="api.html">CLI and JSON</a><a href="reference.html">Blood API</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<div class="refs"><a href="index.html">Handbook</a><a href="api.html">CLI and JSON</a><a href="reference.html#bloody_docs.parser.parse">Comment parser</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
 <p>Read <a href="#query-published-docs">published docs</a> or <a href="#build">build a reference</a> from a Blood package.</p>
 <h2 id='query-published-docs'>Query published docs</h2>
 <p>The installer includes the Bloody Docs handbook. List its topics and open this page’s <code>build</code> section offline:</p>
@@ -307,7 +307,9 @@ bloody-docs build guide.<span class='tag'>md</span> --format html --template lay
 </tbody>
 </table>
 <h2 id='parse-one-comment-in-blood'>Parse one comment in Blood</h2>
-<p>Download the standalone module into <code>catalog</code>:</p>
+<p>If you already have Bloody Docs JSON, read <code>documentation.summary</code> and <code>documentation.tags</code> directly.
+Use <a href="./reference.html#bloody_docs.parser.parse">the comment parser</a> when you have raw <code>doc</code> text from <code>blood --json show --docs</code> and want to process it in a Blood program.</p>
+<p>Download the standalone module into your package:</p>
 <pre><code class="language-sh">curl -fsSL https://raw.<span class='tag'>githubusercontent</span>.<span class='tag'>com</span>/SetupCZ/bloody-docs/v0.<span class='num'>5.0</span>/src/parser.<span class='tag'>blood</span> -o parser.<span class='tag'>blood</span>
 </code></pre>
 <p>Append this test to <code>lib.blood</code> and run <code>blood test</code>:</p>
@@ -319,13 +321,7 @@ bloody-docs build guide.<span class='tag'>md</span> --format html --template lay
     <span class='kw'>assert</span> doc.<span class='tag'>tags</span>[<span class='num'>0</span>].<span class='tag'>text</span> == <span class='str'>&quot;Literal substring.&quot;</span>
 }
 </code></pre>
-<p><code>parse(raw: str) -&gt; Doc</code> accepts <code>symbol.doc</code>. It returns <code>summary: str</code> and <code>tags: Vec&lt;Tag&gt;</code> in source order.</p>
-<ul>
-<li><code>kind</code>: tag without <code>@</code>. Both return spellings become <code>returns</code>.</li>
-<li><code>subject</code>: name for <code>param</code>, <code>typeParam</code>, <code>needs</code>, <code>fails</code> or <code>see</code>; otherwise empty.</li>
-<li><code>text</code>: description and continuation lines, without the optional separator.</li>
-</ul>
-<p>Empty input gives an empty summary and no tags. Unknown tags and fenced lines remain text.</p>
+<p>See <a href="./reference.html#bloody_docs.parser.Doc">Doc</a> for the return value and <a href="./reference.html#bloody_docs.parser.Tag">Tag</a> for the fields of each tag.</p>
 
 </main>
 <style id="bloody-docs-syntax">

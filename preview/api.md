@@ -193,7 +193,10 @@ Expected: `Greet the reader.`
 
 ## Parse one comment in Blood
 
-Download the standalone module into `catalog`:
+If you already have Bloody Docs JSON, read `documentation.summary` and `documentation.tags` directly.
+Use [the comment parser](./reference.html#bloody_docs.parser.parse) when you have raw `doc` text from `blood --json show --docs` and want to process it in a Blood program.
+
+Download the standalone module into your package:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/v0.5.0/src/parser.blood -o parser.blood
@@ -211,10 +214,4 @@ test "read a parameter" {
 }
 ```
 
-`parse(raw: str) -> Doc` accepts `symbol.doc`. It returns `summary: str` and `tags: Vec<Tag>` in source order.
-
-- `kind`: tag without `@`. Both return spellings become `returns`.
-- `subject`: name for `param`, `typeParam`, `needs`, `fails` or `see`; otherwise empty.
-- `text`: description and continuation lines, without the optional separator.
-
-Empty input gives an empty summary and no tags. Unknown tags and fenced lines remain text.
+See [Doc](./reference.html#bloody_docs.parser.Doc) for the return value and [Tag](./reference.html#bloody_docs.parser.Tag) for the fields of each tag.

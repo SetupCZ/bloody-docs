@@ -10,7 +10,8 @@ Building from source requires the [Blood compiler](https://github.com/anomalyco/
 
 ## Working with an agent
 
-Start with the [CLI and JSON guide](./api.md) or the [Blood API](./reference.md).
+Use the [CLI and JSON guide](./api.md) to query packages. Use the
+[Bloody Docs comment parser](./reference.md#bloody_docs.parser.parse) for raw compiler comments.
 Check `package.version` before using a signature. Read `symbol.sig` for required
 services and failures, then match `@needs` and `@fails` by name for explanations.
 Missing comments do not imply missing requirements.

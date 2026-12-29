@@ -2,7 +2,7 @@ name: Handbook review
 on:
   push:
     branches: [gh-pages]
-    paths: [.github/workflows/review.yml]
+    paths: [preview/**]
 permissions:
   contents: read
   pages: write

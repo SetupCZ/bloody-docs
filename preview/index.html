@@ -48,7 +48,7 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 <h1>Write docs in Blood</h1></div>
 <img src="bloody-docs.png" alt="">
 </header>
-<div class="refs"><a href="index.html">Handbook</a><a href="api.html">CLI and JSON</a><a href="reference.html">Blood API</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<div class="refs"><a href="index.html">Handbook</a><a href="api.html">CLI and JSON</a><a href="reference.html#bloody_docs.parser.parse">Comment parser</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
 <h2 id='install-the-cli'>Install the CLI</h2>
 <p>Paste this prompt into your coding agent:</p>
 <pre><code class="language-text">Set up Bloody Docs using https://setupcz.github.io/bloody-docs/#manual-setup
@@ -260,7 +260,7 @@ bloody-docs build --format bundle --no-watch -o build/docs/docs.<span class='tag
 <h3 id='build-a-symbol-index'>Build a symbol index</h3>
 <p><code>bloody-docs build --format json --no-watch</code> writes <code>api.json</code>. Index entries by <code>symbol.name</code>. See <a href="./api.html#read-the-json">JSON fields</a>.</p>
 <h3 id='parse-one-comment'>Parse one comment</h3>
-<p>Pass <code>symbol.doc</code> to <a href="./api.html#parse-one-comment-in-blood">bloody_docs.parser.parse</a> for the summary and ordered tags.</p>
+<p>Bloody Docs JSON already contains <code>documentation.summary</code> and <code>documentation.tags</code>. If you work directly with compiler comments, <a href="./api.html#parse-one-comment-in-blood">add the standalone parser</a> and call <a href="./reference.html#bloody_docs.parser.parse"><code>bloody_docs.parser.parse</code></a>.</p>
 
 </main>
 <style id="bloody-docs-syntax">

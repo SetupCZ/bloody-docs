@@ -27,13 +27,12 @@ pre{background:#242635;color:#f5f2e9;border-radius:8px;padding:15px 18px;white-s
 <main><h1>Bloody Docs</h1><small>API reference · 4 public symbols</small>
 <article id='bloody_docs.main'><header><h2><a href='#bloody_docs.main'>bloody_docs.main</a></h2><small>src/cli.blood</small></header><pre class='sig'><code class="language-blood"><span class='kw'>pub</span> <span class='kw'>fn</span> <span class='fn'>main</span>() -&gt; <span class='type'>u8</span>
 </code></pre>
-<p>Read published docs or build, lint and preview a Blood package.</p>
-<h3>Remarks</h3><p>Use <code>--no-watch</code> for a single build or lint pass. The preview
-server keeps serving the last successful page when a rebuild fails.</p>
+<p>Command-line entry point for <code>bloody-docs</code>. Run the executable to build or query a package.</p>
+<h3>Remarks</h3><p>For a Blood program that needs to read a single comment, call <a href="#bloody_docs.parser.parse"><code>bloody_docs.parser.parse</code></a>.
+For a package index, run <code>bloody-docs build --format json --no-watch</code> and read <code>api.json</code>.</p>
 <h3>Returns</h3><p><code>0</code> on success, <code>1</code> for lint or processing errors, <code>2</code> for invalid arguments.</p>
-<h3>Examples</h3><pre><code class="language-sh">bloody-docs build --no-watch
-bloody-docs lint --no-watch
-bloody-docs serve --port <span class='num'>8080</span>
+<h3>Examples</h3><pre><code class="language-sh">bloody-docs guide list
+bloody-docs show bloody_docs.<span class='tag'>parser</span>.<span class='tag'>parse</span> --json
 </code></pre>
 <h3>See also</h3><p><a href="#bloody_docs.parser.parse"><code>bloody_docs.parser.parse</code></a> Parse one comment directly in Blood.</p>
 </article>
@@ -59,15 +58,21 @@ bloody-docs serve --port <span class='num'>8080</span>
 </article>
 <article id='bloody_docs.parser.parse'><header><h2><a href='#bloody_docs.parser.parse'>bloody_docs.parser.parse</a></h2><small>src/parser.blood</small></header><pre class='sig'><code class="language-blood"><span class='kw'>pub</span> <span class='kw'>fn</span> <span class='fn'>parse</span>(raw: <span class='type'>str</span>) -&gt; <span class='type'>Doc</span>
 </code></pre>
-<p>Split one compiler comment into a summary and tags.</p>
-<h3>Remarks</h3><p>A recognized tag starts a block at the beginning of a trimmed line.
+<p>Extract a summary and ordered tags from one raw <code>doc</code> string returned by <code>blood --json show --docs</code>.</p>
+<h3>Remarks</h3><p>Copy <code>src/parser.blood</code> into your Blood package to use this function offline.
+If you already have Bloody Docs JSON, read <code>documentation.summary</code> and <code>documentation.tags</code> directly.</p>
+<p>A recognized tag starts a block at the beginning of a trimmed line.
 Unknown tags stay in the current block. Triple-backtick fences protect
 lines that would otherwise start a tag. Parsing requires no package or I/O.</p>
 <h3>Parameters</h3><div class='row'><code>raw</code><div><p>The compiler&#39;s <code>doc</code> string, without <code>///</code> prefixes.</p>
 </div></div><h3>Returns</h3><p>A <a href="#bloody_docs.parser.Doc"><code>Doc</code></a> with tags in source order.</p>
-<h3>Examples</h3><pre><code class="language-blood"><span class='kw'>let</span> doc = bloody_docs.<span class='tag'>parser</span>.<span class='fn'>parse</span>(<span class='str'>&quot;Read a page.\n@param index - Zero-based page number.&quot;</span>)
+<h3>Examples</h3><pre><code class="language-blood"><span class='kw'>let</span> raw = <span class='str'>&quot;Read a page.\n@param index - Zero-based page number.\n@returns The page title.&quot;</span>
+<span class='kw'>let</span> doc = bloody_docs.<span class='tag'>parser</span>.<span class='fn'>parse</span>(raw)
 <span class='kw'>assert</span> doc.<span class='tag'>summary</span> == <span class='str'>&quot;Read a page.&quot;</span>
-<span class='kw'>assert</span> doc.<span class='tag'>tags</span>[<span class='num'>0</span>].<span class='tag'>subject</span> == <span class='str'>&quot;index&quot;</span>
+<span class='kw'>let</span> help = <span class='kw'>for</span> tag <span class='kw'>in</span> doc.<span class='tag'>tags</span> {
+    <span class='kw'>if</span> tag.<span class='tag'>kind</span> == <span class='str'>&quot;param&quot;</span> &amp;&amp; tag.<span class='tag'>subject</span> == <span class='str'>&quot;index&quot;</span> { <span class='kw'>break</span> tag.<span class='tag'>text</span>.<span class='fn'>clone</span>() }
+} <span class='kw'>else</span> { <span class='str'>&quot;&quot;</span> }
+<span class='kw'>assert</span> help == <span class='str'>&quot;Zero-based page number.&quot;</span>
 </code></pre>
 <h3>See also</h3><p><a href="#bloody_docs.parser.Tag"><code>bloody_docs.parser.Tag</code></a> How to interpret a tag&#39;s fields.</p>
 <h3>Since</h3><p>0.1.0</p>

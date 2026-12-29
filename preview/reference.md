@@ -10,12 +10,12 @@ Source: `src/cli.blood`
 pub fn main() -> u8
 ```
 
-Read published docs or build, lint and preview a Blood package.
+Command-line entry point for `bloody-docs`. Run the executable to build or query a package.
 
 ### Remarks
 
-Use `--no-watch` for a single build or lint pass. The preview
-server keeps serving the last successful page when a rebuild fails.
+For a Blood program that needs to read a single comment, call [`bloody_docs.parser.parse`](#bloody_docs.parser.parse).
+For a package index, run `bloody-docs build --format json --no-watch` and read `api.json`.
 
 ### Returns
 
@@ -24,9 +24,8 @@ server keeps serving the last successful page when a rebuild fails.
 ### Examples
 
 ```sh
-bloody-docs build --no-watch
-bloody-docs lint --no-watch
-bloody-docs serve --port 8080
+bloody-docs guide list
+bloody-docs show bloody_docs.parser.parse --json
 ```
 
 ### See also
@@ -103,9 +102,12 @@ Source: `src/parser.blood`
 pub fn parse(raw: str) -> Doc
 ```
 
-Split one compiler comment into a summary and tags.
+Extract a summary and ordered tags from one raw `doc` string returned by `blood --json show --docs`.
 
 ### Remarks
+
+Copy `src/parser.blood` into your Blood package to use this function offline.
+If you already have Bloody Docs JSON, read `documentation.summary` and `documentation.tags` directly.
 
 A recognized tag starts a block at the beginning of a trimmed line.
 Unknown tags stay in the current block. Triple-backtick fences protect
@@ -122,9 +124,13 @@ A [`Doc`](#bloody_docs.parser.Doc) with tags in source order.
 ### Examples
 
 ```blood
-let doc = bloody_docs.parser.parse("Read a page.\n@param index - Zero-based page number.")
+let raw = "Read a page.\n@param index - Zero-based page number.\n@returns The page title."
+let doc = bloody_docs.parser.parse(raw)
 assert doc.summary == "Read a page."
-assert doc.tags[0].subject == "index"
+let help = for tag in doc.tags {
+    if tag.kind == "param" && tag.subject == "index" { break tag.text.clone() }
+} else { "" }
+assert help == "Zero-based page number."
 ```
 
 ### See also
