@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloody Docs · bloody-docs CLI reference</title>
+<link rel="icon" href="bloody-docs.png">
+<link rel="alternate" type="text/plain" href="llms.txt">
+<style>
+:root{color-scheme:light dark;--paper:#fcfaf6;--ink:#27242b;--muted:#655e62;--red:#9f1938;--line:#ded8ce;--soft:#f3eee6;--code:#211d26;--light:#fff6e8}
+@media(prefers-color-scheme:dark){:root{--paper:#19181d;--ink:#efebe6;--muted:#beb6b6;--red:#ff829b;--line:#3e393e;--soft:#2b272e;--code:#100f14}}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 4vw;max-width:1230px;display:grid;grid-template-columns:252px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:36px 0 42px;font-size:14px;line-height:1.45}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 0}
+nav a:hover,nav a[aria-current]{color:var(--red);text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:750;color:var(--ink);letter-spacing:-.6px}
+nav ul{margin:0;list-style:none;padding:0}nav>ul>li>a{font-weight:650;color:var(--ink);margin-top:15px}
+main{padding:48px 0 16vh;min-width:0}header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header img{width:24%;max-width:172px}small{color:var(--red);font-weight:700;letter-spacing:.1em}
+h1,h2,h3{line-height:1.17;text-wrap:balance;scroll-margin-top:20px}
+h1{font:600 clamp(38px,5vw,68px)/1.01 Georgia,serif;letter-spacing:-.05em;max-width:13ch;margin:12px 0}
+h2{border-top:1px solid var(--line);margin:52px 0 16px;padding-top:30px;font-size:32px;letter-spacing:-.035em}
+h3{margin:34px 0 10px;font-size:21px;letter-spacing:-.02em}
+p{margin:12px 0;max-width:76ch}a{color:var(--red);text-underline-offset:3px}
+.refs{display:flex;flex-wrap:wrap;gap:8px 26px;margin:18px 0 0;font-weight:600}
+code{font: .89em/1.58 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+:not(pre)>code{background:var(--soft);border-radius:4px;padding:.12em .25em}
+pre{background:var(--code);color:var(--light);padding:20px;border-radius:9px;white-space:pre-wrap;position:relative;margin:16px 0 22px}
+pre:has(button){padding-top:40px}
+button{position:absolute;right:9px;top:8px;font:500 12px system-ui;color:#eee3e7;background:#38313b;border:1px solid #60545e;border-radius:5px;padding:4px 10px;cursor:pointer}
+button:hover{background:#803149}
+table{display:block;overflow:auto;border-collapse:collapse;font-size:15px;margin:20px 0}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line);min-width:110px}
+th{background:var(--soft)}td:first-child{min-width:185px}
+main:has(.language-usage){--mono:ui-monospace,Menlo,monospace}
+main:has(.language-usage) h1{max-width:18ch;font-size:clamp(36px,4vw,56px)}
+main:has(.language-usage) .refs{margin-bottom:32px}
+main:has(.language-usage) h2{font:650 26px/1.3 var(--mono);letter-spacing:-.04em;color:var(--red);margin:42px 0 6px;padding-top:26px}
+main:has(.language-usage) h2+p{margin:6px 0 14px}
+pre:has(.language-usage){padding:14px 74px 14px 18px;border-radius:7px;line-height:1.45;margin:14px 0 20px}
+pre:has(.language-usage) button{top:12px;right:12px}
+main:has(.language-usage) table{display:table;width:100%;margin:12px 0 22px;table-layout:fixed;line-height:1.5}
+main:has(.language-usage) :is(td,th){min-width:0;padding:10px 12px;overflow-wrap:anywhere}
+main:has(.language-usage) th{font-size:13px;font-weight:650;color:var(--muted)}
+main:has(.language-usage) :is(th,td):first-child{width:37%}
+main:has(.language-usage) table:has(td:first-child a) :is(th,td):first-child{width:23%}
+main:has(.language-usage) td:first-child code{padding:0;background:none;color:var(--red);font-weight:600}
+main:has(.language-usage) td a{text-decoration:none}
+main:has(.language-usage) td a:hover{text-decoration:underline}
+main:has(.language-usage) tbody tr:hover{background:var(--soft)}
+@media(max-width:600px){
+  main:has(.language-usage) :is(table,tbody,thead,tr,th,td){display:block;width:100%!important}
+  main:has(.language-usage) th+th{display:none}
+  main:has(.language-usage) td:first-child{border:0;padding-bottom:0}
+  main:has(.language-usage) td+td{padding-top:3px}
+}
+@media(max-width:850px){body{display:block}main{padding-top:20px}nav{position:static;padding:16px 0;border-bottom:1px solid var(--line)}nav>ul{display:flex;gap:5px 16px;flex-wrap:wrap}nav ul ul{display:none}nav>ul>li>a{margin-top:0;font-size:13px}header img{display:none}h2{font-size:27px;margin-top:30px}pre{padding:14px;font-size:14px}}
+@media print{body{display:block}nav,button,.refs{display:none}pre{border:1px solid #aaa;color:black;background:white;break-inside:avoid}}
+</style>
+</head>
+<body>
+<nav aria-label="Contents">
+<a href="index.html" class="brand"><img src="bloody-docs.png" alt="" width="42" height="42">Bloody Docs</a>
+<ul><li><a id='toc-build' href='#build'>build</a></li><li><a id='toc-lint' href='#lint'>lint</a></li><li><a id='toc-serve' href='#serve'>serve</a></li><li><a id='toc-guide' href='#guide'>guide</a></li><li><a id='toc-map' href='#map'>map</a></li><li><a id='toc-show' href='#show'>show</a></li><li><a id='toc-search' href='#search'>search</a></li></ul>
+</nav>
+<main id="top">
+<header>
+<div><small>Bloody Docs 0.6.0 · Blood 0.0.25</small>
+<h1>bloody-docs CLI reference</h1></div>
+<img src="bloody-docs.png" alt="">
+</header>
+<div class="refs"><a href="index.html">Handbook</a><a href="cli.html">CLI reference</a><a href="api.html">Workflows and JSON</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<p>Publish and query Blood package documentation.</p>
+<pre><code class="language-usage">bloody-docs &lt;COMMAND&gt;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#build"><code>build</code></a></td>
+<td>Discover and document the package&#39;s CLI, public API or both.</td>
+</tr>
+<tr>
+<td><a href="#lint"><code>lint</code></a></td>
+<td>Check documentation tags and links against compiler metadata.</td>
+</tr>
+<tr>
+<td><a href="#serve"><code>serve</code></a></td>
+<td>Preview documentation on 127.0.0.1. Stop with Ctrl+C.</td>
+</tr>
+<tr>
+<td><a href="#guide"><code>guide</code></a></td>
+<td>Read a complete guide or one section of the installed handbook.</td>
+</tr>
+<tr>
+<td><a href="#map"><code>map</code></a></td>
+<td>List API signatures and CLI commands, optionally filtered by ID prefix.</td>
+</tr>
+<tr>
+<td><a href="#show"><code>show</code></a></td>
+<td>Read a symbol contract or a command&#39;s usage, arguments and options.</td>
+</tr>
+<tr>
+<td><a href="#search"><code>search</code></a></td>
+<td>Search guides, commands and API docs. Use -- before a flag name.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-h, --help</code></td>
+<td>Print help</td>
+</tr>
+</tbody>
+</table>
+<p>Run bloody-docs COMMAND --help for options. Start with bloody-docs guide list.</p>
+<h2 id='build'>build</h2>
+<p>Discover and document the package&#39;s CLI, public API or both.</p>
+<pre><code class="language-usage">bloody-docs build [OPTIONS] [INPUT]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[INPUT]</code></td>
+<td>Package directory (default: .) or Markdown file for HTML.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--target &lt;TARGET&gt;</code></td>
+<td>Select api, cli or both. Default: auto-detect.</td>
+</tr>
+<tr>
+<td><code>--format &lt;FORMAT&gt;</code></td>
+<td>Select md, html or json. Directory builds always include JSON and the offline bundle.</td>
+</tr>
+<tr>
+<td><code>--bundle</code></td>
+<td>Export a portable offline bundle (docs.json).</td>
+</tr>
+<tr>
+<td><code>--reader</code></td>
+<td>Export a standalone documentation reader and bundle (dist/).</td>
+</tr>
+<tr>
+<td><code>-o, --output &lt;OUTPUT&gt;</code></td>
+<td>Destination directory (default: docs/site) or single output file.</td>
+</tr>
+<tr>
+<td><code>--template &lt;TEMPLATE&gt;</code></td>
+<td>HTML layout for a Markdown guide.</td>
+</tr>
+<tr>
+<td><code>--watch</code></td>
+<td>Rebuild on changes until Ctrl+C.</td>
+</tr>
+<tr>
+<td><code>--no-watch</code></td>
+<td>Build once and exit (default).</td>
+</tr>
+<tr>
+<td><code>-h, --help</code></td>
+<td>Print help</td>
+</tr>
+</tbody>
+</table>
+<h2 id='lint'>lint</h2>
+<p>Check documentation tags and links against compiler metadata.</p>
+<pre><code class="language-usage">bloody-docs lint [OPTIONS] [DIR]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[DIR]</code></td>
+<td>Package directory (default: .).</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--examples</code></td>
+<td>Run trusted Blood examples as tests in a temporary workspace.</td>
+</tr>
+<tr>
+<td><code>--watch</code></td>
+<td>Check again on changes until Ctrl+C.</td>
+</tr>
+<tr>
+<td><code>--no-watch</code></td>
+<td>Check once and exit (default).</td>
+</tr>
+<tr>
+<td><code>-h, --help</code></td>
+<td>Print help</td>
+</tr>
+</tbody>
+</table>
+<h2 id='serve'>serve</h2>
+<p>Preview documentation on 127.0.0.1. Stop with Ctrl+C.</p>
+<pre><code class="language-usage">bloody-docs serve [OPTIONS] [INPUT]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[INPUT]</code></td>
+<td>Package directory (default: .) or Markdown file for HTML.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--port &lt;PORT&gt;</code></td>
+<td>HTTP port. Default: <code>8080</code></td>
+</tr>
+<tr>
+<td><code>--template &lt;TEMPLATE&gt;</code></td>
+<td>HTML layout for a Markdown guide.</td>
+</tr>
+<tr>
+<td><code>--watch</code></td>
+<td>Watch for changes (default).</td>
+</tr>
+<tr>
+<td><code>--no-watch</code></td>
+<td>Serve a fixed preview without live reload.</td>
+</tr>
+<tr>
+<td><code>-h, --help</code></td>
+<td>Print help</td>
+</tr>
+</tbody>
+</table>
+<h2 id='guide'>guide</h2>
+<p>Read a complete guide or one section of the installed handbook.</p>
+<pre><code class="language-usage">bloody-docs guide [OPTIONS] [TOPIC]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[TOPIC]</code></td>
+<td>Guide ID (api), section (api/build), or list. Omit for the full topic index.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--bundle &lt;BUNDLE&gt;</code></td>
+<td>Read a JSON bundle file instead of the installed handbook.</td>
+</tr>
+<tr>
+<td><code>--format &lt;FORMAT&gt;</code></td>
+<td>Output: tty (default), md or json.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Shorthand for --format=json.</td>
+</tr>
+<tr>
+<td><code>-h, --help</code></td>
+<td>Print help</td>
+</tr>
+</tbody>
+</table>
+<h2 id='map'>map</h2>
+<p>List API signatures and CLI commands, optionally filtered by ID prefix.</p>
+<pre><code class="language-usage">bloody-docs map [OPTIONS] [PACKAGE] [PREFIX]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[PACKAGE]</code></td>
+<td>Package name or JSON bundle path.</td>
+</tr>
+<tr>
+<td><code>[PREFIX]</code></td>
+<td>Symbol prefix or command prefix such as cli/.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--format &lt;FORMAT&gt;</code></td>
+<td>Output: tty (default), md or json.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Shorthand for --format=json.</td>
+</tr>
+<tr>
+<td><code>-h, --help</code></td>
+<td>Print help</td>
+</tr>
+</tbody>
+</table>
+<h2 id='show'>show</h2>
+<p>Read a symbol contract or a command&#39;s usage, arguments and options.</p>
+<pre><code class="language-usage">bloody-docs show [OPTIONS] &lt;SYMBOL_OR_PACKAGE&gt; [SYMBOL]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;SYMBOL_OR_PACKAGE&gt;</code></td>
+<td>Symbol, command ID (cli/build), package name or bundle path.</td>
+</tr>
+<tr>
+<td><code>[SYMBOL]</code></td>
+<td>Symbol or command ID when a package was supplied.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--format &lt;FORMAT&gt;</code></td>
+<td>Output: tty (default), md or json.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Shorthand for --format=json.</td>
+</tr>
+<tr>
+<td><code>-h, --help</code></td>
+<td>Print help</td>
+</tr>
+</tbody>
+</table>
+<h2 id='search'>search</h2>
+<p>Search guides, commands and API docs. Use -- before a flag name.</p>
+<pre><code class="language-usage">bloody-docs search [OPTIONS] &lt;TEXT_OR_PACKAGE&gt; [TEXT]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;TEXT_OR_PACKAGE&gt;</code></td>
+<td>Search text or package name or bundle path.</td>
+</tr>
+<tr>
+<td><code>[TEXT]</code></td>
+<td>Search text when a package was supplied.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--format &lt;FORMAT&gt;</code></td>
+<td>Output: tty (default), md or json.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Shorthand for --format=json.</td>
+</tr>
+<tr>
+<td><code>-h, --help</code></td>
+<td>Print help</td>
+</tr>
+</tbody>
+</table>
+
+</main>
+<style id="bloody-docs-syntax">
+pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:#aab3c3;--tag:#d7adff}
+@media(prefers-color-scheme:light){
+  pre.sig{--kw:#a01a43;--type:#00645e;--fn:#214da6;--str:#396023;--num:#8c4000;--note:#525969;--tag:#70389a}
+}
+.kw{color:var(--kw)}.type{color:var(--type)}.fn{color:var(--fn)}
+.str{color:var(--str)}.num{color:var(--num)}.note{color:var(--note)}
+.tag{color:var(--tag);font-weight:600}
+@media print{pre code span{color:inherit!important}}
+</style>
+<script>
+for(const pre of document.querySelectorAll('pre')){
+  const code=pre.querySelector('code');
+  if(!code || !navigator.clipboard) continue;
+  const button=document.createElement('button');
+  button.textContent='Copy';
+  button.onclick=async()=>{
+    try { await navigator.clipboard.writeText(code.textContent);button.textContent='Copied' }
+    catch { const sel=getSelection();sel.removeAllRanges();sel.selectAllChildren(code);button.textContent='Selected' }
+    setTimeout(()=>button.textContent='Copy',1600);
+  };
+  pre.append(button);
+}
+const links=Array.from(document.querySelectorAll('nav li a'));
+function highlight(){
+  const current=links.filter(a=>document.getElementById(a.hash.slice(1))?.getBoundingClientRect().top<=100).pop();
+  for(const a of links)if(a===current)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+}
+addEventListener('scroll',highlight,{passive:true});highlight();
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bloody Docs · Write docs in Blood</title>
 <link rel="icon" href="bloody-docs.png">
+<link rel="alternate" type="text/plain" href="llms.txt">
 <style>
 :root{color-scheme:light dark;--paper:#fcfaf6;--ink:#27242b;--muted:#655e62;--red:#9f1938;--line:#ded8ce;--soft:#f3eee6;--code:#211d26;--light:#fff6e8}
 @media(prefers-color-scheme:dark){:root{--paper:#19181d;--ink:#efebe6;--muted:#beb6b6;--red:#ff829b;--line:#3e393e;--soft:#2b272e;--code:#100f14}}
@@ -32,6 +33,28 @@ button:hover{background:#803149}
 table{display:block;overflow:auto;border-collapse:collapse;font-size:15px;margin:20px 0}
 th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line);min-width:110px}
 th{background:var(--soft)}td:first-child{min-width:185px}
+main:has(.language-usage){--mono:ui-monospace,Menlo,monospace}
+main:has(.language-usage) h1{max-width:18ch;font-size:clamp(36px,4vw,56px)}
+main:has(.language-usage) .refs{margin-bottom:32px}
+main:has(.language-usage) h2{font:650 26px/1.3 var(--mono);letter-spacing:-.04em;color:var(--red);margin:42px 0 6px;padding-top:26px}
+main:has(.language-usage) h2+p{margin:6px 0 14px}
+pre:has(.language-usage){padding:14px 74px 14px 18px;border-radius:7px;line-height:1.45;margin:14px 0 20px}
+pre:has(.language-usage) button{top:12px;right:12px}
+main:has(.language-usage) table{display:table;width:100%;margin:12px 0 22px;table-layout:fixed;line-height:1.5}
+main:has(.language-usage) :is(td,th){min-width:0;padding:10px 12px;overflow-wrap:anywhere}
+main:has(.language-usage) th{font-size:13px;font-weight:650;color:var(--muted)}
+main:has(.language-usage) :is(th,td):first-child{width:37%}
+main:has(.language-usage) table:has(td:first-child a) :is(th,td):first-child{width:23%}
+main:has(.language-usage) td:first-child code{padding:0;background:none;color:var(--red);font-weight:600}
+main:has(.language-usage) td a{text-decoration:none}
+main:has(.language-usage) td a:hover{text-decoration:underline}
+main:has(.language-usage) tbody tr:hover{background:var(--soft)}
+@media(max-width:600px){
+  main:has(.language-usage) :is(table,tbody,thead,tr,th,td){display:block;width:100%!important}
+  main:has(.language-usage) th+th{display:none}
+  main:has(.language-usage) td:first-child{border:0;padding-bottom:0}
+  main:has(.language-usage) td+td{padding-top:3px}
+}
 @media(max-width:850px){body{display:block}main{padding-top:20px}nav{position:static;padding:16px 0;border-bottom:1px solid var(--line)}nav>ul{display:flex;gap:5px 16px;flex-wrap:wrap}nav ul ul{display:none}nav>ul>li>a{margin-top:0;font-size:13px}header img{display:none}h2{font-size:27px;margin-top:30px}pre{padding:14px;font-size:14px}}
 @media print{body{display:block}nav,button,.refs{display:none}pre{border:1px solid #aaa;color:black;background:white;break-inside:avoid}}
 </style>
@@ -39,15 +62,15 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 <body>
 <nav aria-label="Contents">
 <a href="index.html" class="brand"><img src="bloody-docs.png" alt="" width="42" height="42">Bloody Docs</a>
-<ul><li><a id='toc-install-the-cli' href='#install-the-cli'>Install the CLI</a><ul><li><a id='toc-manual-setup' href='#manual-setup'>Manual setup</a></li></ul></li><li><a id='toc-read-the-docs-offline' href='#read-the-docs-offline'>Read the docs offline</a></li><li><a id='toc-generate-markdown' href='#generate-markdown'>Generate Markdown</a><ul><li><a id='toc-generate-html' href='#generate-html'>Generate HTML</a></li></ul></li><li><a id='toc-document-a-function' href='#document-a-function'>Document a function</a></li><li><a id='toc-document-services-and-failures' href='#document-services-and-failures'>Document services and failures</a><ul><li><a id='toc-catch-a-stale-comment' href='#catch-a-stale-comment'>Catch a stale comment</a></li></ul></li><li><a id='toc-write-useful-comments' href='#write-useful-comments'>Write useful comments</a><ul><li><a id='toc-what-belongs-in-the-summary' href='#what-belongs-in-the-summary'>What belongs in the summary?</a></li><li><a id='toc-type-parameters-and-arguments' href='#type-parameters-and-arguments'>Type parameters and arguments</a></li><li><a id='toc-fields-variants-and-operations' href='#fields-variants-and-operations'>Fields, variants and operations</a></li><li><a id='toc-tag-reference' href='#tag-reference'>Tag reference</a></li><li><a id='toc-links-examples-and-markdown' href='#links-examples-and-markdown'>Links, examples and Markdown</a></li></ul></li><li><a id='toc-cli-and-ci' href='#cli-and-ci'>CLI and CI</a><ul><li><a id='toc-commands-and-paths' href='#commands-and-paths'>Commands and paths</a></li><li><a id='toc-build-a-usage-guide' href='#build-a-usage-guide'>Build a usage guide</a></li><li><a id='toc-live-preview' href='#live-preview'>Live preview</a></li><li><a id='toc-check-a-package-in-ci' href='#check-a-package-in-ci'>Check a package in CI</a></li><li><a id='toc-troubleshooting' href='#troubleshooting'>Troubleshooting</a></li></ul></li><li><a id='toc-json-and-editor-integrations' href='#json-and-editor-integrations'>JSON and editor integrations</a><ul><li><a id='toc-build-a-symbol-index' href='#build-a-symbol-index'>Build a symbol index</a></li><li><a id='toc-parse-one-comment' href='#parse-one-comment'>Parse one comment</a></li></ul></li></ul>
+<ul><li><a id='toc-install-the-cli' href='#install-the-cli'>Install the CLI</a><ul><li><a id='toc-manual-setup' href='#manual-setup'>Manual setup</a></li></ul></li><li><a id='toc-read-the-docs-offline' href='#read-the-docs-offline'>Read the docs offline</a></li><li><a id='toc-generate-markdown' href='#generate-markdown'>Generate Markdown</a><ul><li><a id='toc-generate-html' href='#generate-html'>Generate HTML</a></li></ul></li><li><a id='toc-document-a-function' href='#document-a-function'>Document a function</a></li><li><a id='toc-document-services-and-failures' href='#document-services-and-failures'>Document services and failures</a><ul><li><a id='toc-catch-a-stale-comment' href='#catch-a-stale-comment'>Catch a stale comment</a></li></ul></li><li><a id='toc-write-useful-comments' href='#write-useful-comments'>Write useful comments</a><ul><li><a id='toc-what-belongs-in-the-summary' href='#what-belongs-in-the-summary'>What belongs in the summary?</a></li><li><a id='toc-type-parameters-and-arguments' href='#type-parameters-and-arguments'>Type parameters and arguments</a></li><li><a id='toc-fields-variants-and-operations' href='#fields-variants-and-operations'>Fields, variants and operations</a></li><li><a id='toc-tag-reference' href='#tag-reference'>Tag reference</a></li><li><a id='toc-links-examples-and-markdown' href='#links-examples-and-markdown'>Links, examples and Markdown</a></li></ul></li><li><a id='toc-cli-and-ci' href='#cli-and-ci'>CLI and CI</a><ul><li><a id='toc-commands-and-paths' href='#commands-and-paths'>Commands and paths</a></li><li><a id='toc-build-a-usage-guide' href='#build-a-usage-guide'>Build a usage guide</a></li><li><a id='toc-live-preview' href='#live-preview'>Live preview</a></li><li><a id='toc-check-a-package-in-ci' href='#check-a-package-in-ci'>Check a package in CI</a></li><li><a id='toc-troubleshooting' href='#troubleshooting'>Troubleshooting</a></li></ul></li><li><a id='toc-json-and-editor-integrations' href='#json-and-editor-integrations'>JSON and editor integrations</a><ul><li><a id='toc-build-a-symbol-index' href='#build-a-symbol-index'>Build a symbol index</a></li><li><a id='toc-inspect-one-symbol' href='#inspect-one-symbol'>Inspect one symbol</a></li></ul></li></ul>
 </nav>
 <main id="top">
 <header>
-<div><small>Bloody Docs 0.5.0 · Blood 0.0.25</small>
+<div><small>Bloody Docs 0.6.0 · Blood 0.0.25</small>
 <h1>Write docs in Blood</h1></div>
 <img src="bloody-docs.png" alt="">
 </header>
-<div class="refs"><a href="index.html">Handbook</a><a href="api.html">Public API</a><a href="features.html">Blood feature guide</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<div class="refs"><a href="index.html">Handbook</a><a href="cli.html">CLI reference</a><a href="api.html">Workflows and JSON</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
 <h2 id='install-the-cli'>Install the CLI</h2>
 <p>Paste this prompt into your coding agent:</p>
 <pre><code class="language-text">Set up Bloody Docs using https://setupcz.github.io/bloody-docs/#manual-setup
@@ -60,17 +83,19 @@ curl -fsSL https://raw.<span class='tag'>githubusercontent</span>.<span class='t
 <p>Keep <code>~/.local/bin</code> on your <code>PATH</code>. Install <a href="https://github.com/anomalyco/blood#get-started">Blood</a> to document source packages.</p>
 <h2 id='read-the-docs-offline'>Read the docs offline</h2>
 <pre><code class="language-sh">bloody-docs guide list
+bloody-docs guide api
 bloody-docs guide api/query-published-docs
+bloody-docs guide api --format=md &gt; workflows.<span class='tag'>md</span>
 </code></pre>
-<p>Give your library the same commands with <a href="https://setupcz.github.io/bloody-docs/api.html#publish-a-docs-command">a native docs reader</a>.</p>
+<p><code>guide api</code> reads the whole workflow guide. <code>guide api/query-published-docs</code> reads just one section. Run <code>bloody-docs guide</code> to see all section IDs. Give your library the same commands with <a href="https://setupcz.github.io/bloody-docs/api.html#publish-a-docs-command">a native docs reader</a>.</p>
 <h2 id='generate-markdown'>Generate Markdown</h2>
 <p>Run beside <code>package.blood</code>:</p>
-<pre><code class="language-sh">bloody-docs build --no-watch
+<pre><code class="language-sh">bloody-docs build
 </code></pre>
-<p>Open <code>index.md</code>. Use <code>-o reference.md</code> to change the filename. Omit <code>--no-watch</code> to rebuild on save.</p>
+<p>Open <code>docs/site/reference.md</code> for the API or <code>docs/site/cli.md</code> for commands. A package with both gets both references. Add <code>--watch</code> to rebuild on save.</p>
 <h3 id='generate-html'>Generate HTML</h3>
-<p>Edit <code>index.md</code>, keeping <code>##</code> for symbols and <code>###</code> for sections. Then run:</p>
-<pre><code class="language-sh">bloody-docs build index.<span class='tag'>md</span> --format html --no-watch
+<p>Edit <code>docs/site/reference.md</code>, keeping <code>##</code> for symbols and <code>###</code> for sections. Then run:</p>
+<pre><code class="language-sh">bloody-docs build docs/site/reference.<span class='tag'>md</span> --format html
 </code></pre>
 <p>Open <code>index.html</code> to search the reference offline.</p>
 <h2 id='document-a-function'>Document a function</h2>
@@ -98,7 +123,7 @@ cd bookmarks
 }
 </code></pre>
 <pre><code class="language-sh">blood test
-bloody-docs lint --no-watch
+bloody-docs lint
 bloody-docs serve
 </code></pre>
 <p>Open <a href="http://127.0.0.1:8080/">127.0.0.1:8080</a> and search for <code>zero-based</code>. Blood supplies <code>index: u64</code>. The comment tells readers where counting starts.</p>
@@ -121,7 +146,7 @@ bloody-docs serve
 </code></pre>
 <p>Search for <code>Stdio</code>. The signature lists both failures. The <code>@fails</code> text tells callers that a missing book leaves the output untouched.</p>
 <h3 id='catch-a-stale-comment'>Catch a stale comment</h3>
-<p>Stop the preview with Ctrl+C. Rename the first <code>@param index</code> to <code>@param position</code> and run <code>bloody-docs lint --no-watch</code>:</p>
+<p>Stop the preview with Ctrl+C. Rename the first <code>@param index</code> to <code>@param position</code> and run <code>bloody-docs lint</code>:</p>
 <pre><code class="language-text">lib.blood:5:12: @param &#39;position&#39; is not declared; declared: titles, index
 </code></pre>
 <p>Restore <code>@param index</code> and lint again.</p>
@@ -199,23 +224,21 @@ bloody-docs serve
 <h3 id='links-examples-and-markdown'>Links, examples and Markdown</h3>
 <p>Link to a public symbol with <code>[[bookmarks.title_at]]</code> or <code>[[title_at]]</code> if the name is unique. Lint reports missing and ambiguous local names. References to other packages, such as <code>[[std.sys.Fs]]</code>, stay unverified. Use <code>[label](https://example.org)</code> for web links.</p>
 <p>Backticks and code fences keep links literal. <code>{@link bookmarks.title_at}</code> and <code>@see bookmarks.title_at</code> still work.</p>
-<p>Run <code>bloody-docs lint --examples --no-watch</code> to test <code>@example</code> code against the public API. Include setup in each example. Use a <code>text</code> fence for illustrative snippets.</p>
+<p>Run <code>bloody-docs lint --examples</code> to test <code>@example</code> code against the public API. Include setup in each example. Use a <code>text</code> fence for illustrative snippets.</p>
 <h2 id='cli-and-ci'>CLI and CI</h2>
 <h3 id='commands-and-paths'>Commands and paths</h3>
 <p>Package commands default to the current directory. Output paths are relative to where you run the command. See <a href="https://setupcz.github.io/bloody-docs/api.html#build">commands and formats</a>.</p>
 <h3 id='build-a-usage-guide'>Build a usage guide</h3>
-<p>From the Bloody Docs checkout, run <code>sh docs/build.sh</code> and open <code>docs/site/index.html</code>. For your own Markdown, use an <a href="https://setupcz.github.io/bloody-docs/api.html#render-a-guide">HTML template</a>.</p>
+<p>Use a <a href="./api.html#project-build">project build</a> to publish Markdown guides alongside your library’s generated reference. If your app uses <code>cli.Command</code>, <a href="./api.html#generate-a-cli-reference">generate a CLI reference</a> from the same definitions as <code>--help</code>. See <a href="./cli.html">Bloody Docs’ own commands</a>.</p>
 <h3 id='live-preview'>Live preview</h3>
-<p><code>bloody-docs serve</code> watches source files. <code>bloody-docs serve index.md</code> watches a saved reference. A failed rebuild keeps the last working page.</p>
+<p><code>bloody-docs serve</code> watches source files. <code>bloody-docs serve docs/site/reference.md</code> watches a saved reference. A failed rebuild keeps the last working page.</p>
 <h3 id='check-a-package-in-ci'>Check a package in CI</h3>
 <pre><code class="language-sh"><span class='kw'>set</span> -eu
 blood check
-bloody-docs lint --no-watch
-mkdir -p build/docs
-bloody-docs build --format html --no-watch -o build/docs/index.<span class='tag'>html</span>
-bloody-docs build --format bundle --no-watch -o build/docs/docs.<span class='tag'>json</span>
+bloody-docs lint
+bloody-docs build -o build/docs
 </code></pre>
-<p>Publish <code>build/docs/</code>. Readers can query <code>docs.json</code> without Blood.</p>
+<p>Publish <code>build/docs/</code>. Readers can query the named <code>.docs.json</code> bundle without Blood.</p>
 <h3 id='troubleshooting'>Troubleshooting</h3>
 <table>
 <thead>
@@ -257,9 +280,9 @@ bloody-docs build --format bundle --no-watch -o build/docs/docs.<span class='tag
 </table>
 <h2 id='json-and-editor-integrations'>JSON and editor integrations</h2>
 <h3 id='build-a-symbol-index'>Build a symbol index</h3>
-<p><code>bloody-docs build --format json --no-watch</code> writes <code>api.json</code>. Index entries by <code>symbol.name</code>. See <a href="https://setupcz.github.io/bloody-docs/api.html#read-the-json">JSON fields</a>.</p>
-<h3 id='parse-one-comment'>Parse one comment</h3>
-<p>Pass <code>symbol.doc</code> to <a href="https://setupcz.github.io/bloody-docs/api.html#parse-one-comment-in-blood">bloody_docs.parser.parse</a> for the summary and ordered tags.</p>
+<p><code>bloody-docs build --format json</code> writes <code>docs/site/reference.json</code> for a library. Index entries by <code>symbol.name</code>. See <a href="https://setupcz.github.io/bloody-docs/api.html#read-the-json">JSON fields</a>.</p>
+<h3 id='inspect-one-symbol'>Inspect one symbol</h3>
+<p>Run <code>bloody-docs show ./meter.docs.json meter.sample --json</code> with the <a href="./meter.docs.json">Meter example bundle</a>. Read <code>documentation.summary</code> for the description and <code>documentation.tags</code> for examples and explanations.</p>
 
 </main>
 <style id="bloody-docs-syntax">

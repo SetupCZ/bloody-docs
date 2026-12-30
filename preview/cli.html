@@ -62,18 +62,17 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <body>
 <nav aria-label="Contents">
 <a href="index.html" class="brand"><img src="bloody-docs.png" alt="" width="42" height="42">Bloody Docs</a>
-<ul><li><a id='toc-build' href='#build'>build</a></li><li><a id='toc-lint' href='#lint'>lint</a></li><li><a id='toc-serve' href='#serve'>serve</a></li><li><a id='toc-guide' href='#guide'>guide</a></li><li><a id='toc-map' href='#map'>map</a></li><li><a id='toc-show' href='#show'>show</a></li><li><a id='toc-search' href='#search'>search</a></li></ul>
+<ul><li><a id='toc-build' href='#build'>build</a></li><li><a id='toc-lint' href='#lint'>lint</a></li><li><a id='toc-serve' href='#serve'>serve</a></li></ul>
 </nav>
 <main id="top">
 <header>
-<div><small>Bloody Docs 0.5.0 · Blood 0.0.25</small>
+<div><small>Bloody Docs 0.7.0 · Blood 0.0.25</small>
 <h1>bloody-docs CLI reference</h1></div>
 <img src="bloody-docs.png" alt="">
 </header>
 <div class="refs"><a href="index.html">Handbook</a><a href="cli.html">CLI reference</a><a href="api.html">Workflows and JSON</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
-<p>Publish and query Blood package documentation.</p>
-<pre><code class="language-usage">bloody-docs &lt;COMMAND&gt;
-</code></pre>
+<p>Publish Blood packages and Markdown guides.</p>
+<pre><code class="language-usage">bloody-docs &lt;COMMAND&gt;</code></pre>
 <table>
 <thead>
 <tr>
@@ -84,7 +83,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <tbody>
 <tr>
 <td><a href="#build"><code>build</code></a></td>
-<td>Discover and document the package&#39;s CLI, public API or both.</td>
+<td>Build documentation once from a Blood package or Markdown.</td>
 </tr>
 <tr>
 <td><a href="#lint"><code>lint</code></a></td>
@@ -92,23 +91,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tr>
 <tr>
 <td><a href="#serve"><code>serve</code></a></td>
-<td>Preview documentation on 127.0.0.1. Stop with Ctrl+C.</td>
-</tr>
-<tr>
-<td><a href="#guide"><code>guide</code></a></td>
-<td>Read a complete guide or one section of the installed handbook.</td>
-</tr>
-<tr>
-<td><a href="#map"><code>map</code></a></td>
-<td>List API signatures and CLI commands, optionally filtered by ID prefix.</td>
-</tr>
-<tr>
-<td><a href="#show"><code>show</code></a></td>
-<td>Read a symbol contract or a command&#39;s usage, arguments and options.</td>
-</tr>
-<tr>
-<td><a href="#search"><code>search</code></a></td>
-<td>Search guides, commands and API docs. Use -- before a flag name.</td>
+<td>Open a local preview and reload on changes. Stop with Ctrl+C.</td>
 </tr>
 </tbody>
 </table>
@@ -126,11 +109,10 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tr>
 </tbody>
 </table>
-<p>Run bloody-docs COMMAND --help for options. Start with bloody-docs guide list.</p>
+<p>Run bloody-docs COMMAND --help for options. Read documentation with bloody-reader guide list.</p>
 <h2 id='build'>build</h2>
-<p>Discover and document the package&#39;s CLI, public API or both.</p>
-<pre><code class="language-usage">bloody-docs build [OPTIONS] [INPUT]
-</code></pre>
+<p>Build documentation once from a Blood package or Markdown.</p>
+<pre><code class="language-usage">bloody-docs build [OPTIONS] [INPUT]</code></pre>
 <table>
 <thead>
 <tr>
@@ -141,7 +123,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <tbody>
 <tr>
 <td><code>[INPUT]</code></td>
-<td>Package directory (default: .) or Markdown file for HTML.</td>
+<td>Package, Markdown directory (default: .), or Markdown file.</td>
 </tr>
 </tbody>
 </table>
@@ -155,7 +137,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <tbody>
 <tr>
 <td><code>--target &lt;TARGET&gt;</code></td>
-<td>Select api, cli or both. Default: auto-detect.</td>
+<td>Select api, cli, both or guides. Default: auto-detect.</td>
 </tr>
 <tr>
 <td><code>--format &lt;FORMAT&gt;</code></td>
@@ -182,19 +164,15 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <td>Rebuild on changes until Ctrl+C.</td>
 </tr>
 <tr>
-<td><code>--no-watch</code></td>
-<td>Build once and exit (default).</td>
-</tr>
-<tr>
 <td><code>-h, --help</code></td>
 <td>Print help</td>
 </tr>
 </tbody>
 </table>
+<p>Run &#39;bloody-docs build --help-all&#39; to include hidden options.</p>
 <h2 id='lint'>lint</h2>
 <p>Check documentation tags and links against compiler metadata.</p>
-<pre><code class="language-usage">bloody-docs lint [OPTIONS] [DIR]
-</code></pre>
+<pre><code class="language-usage">bloody-docs lint [OPTIONS] [DIR]</code></pre>
 <table>
 <thead>
 <tr>
@@ -226,19 +204,15 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <td>Check again on changes until Ctrl+C.</td>
 </tr>
 <tr>
-<td><code>--no-watch</code></td>
-<td>Check once and exit (default).</td>
-</tr>
-<tr>
 <td><code>-h, --help</code></td>
 <td>Print help</td>
 </tr>
 </tbody>
 </table>
+<p>Run &#39;bloody-docs lint --help-all&#39; to include hidden options.</p>
 <h2 id='serve'>serve</h2>
-<p>Preview documentation on 127.0.0.1. Stop with Ctrl+C.</p>
-<pre><code class="language-usage">bloody-docs serve [OPTIONS] [INPUT]
-</code></pre>
+<p>Open a local preview and reload on changes. Stop with Ctrl+C.</p>
+<pre><code class="language-usage">bloody-docs serve [OPTIONS] [INPUT]</code></pre>
 <table>
 <thead>
 <tr>
@@ -249,7 +223,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <tbody>
 <tr>
 <td><code>[INPUT]</code></td>
-<td>Package directory (default: .) or Markdown file for HTML.</td>
+<td>Package or Markdown directory (default: .), Markdown file or HTML file.</td>
 </tr>
 </tbody>
 </table>
@@ -266,199 +240,20 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <td>HTTP port. Default: <code>8080</code></td>
 </tr>
 <tr>
+<td><code>--auto-open &lt;AUTO_OPEN&gt;</code></td>
+<td>Open the preview in the default browser. Use --auto-open=disable to skip. Default: <code>enable</code></td>
+</tr>
+<tr>
 <td><code>--template &lt;TEMPLATE&gt;</code></td>
 <td>HTML layout for a Markdown guide.</td>
 </tr>
 <tr>
-<td><code>--watch</code></td>
-<td>Watch for changes (default).</td>
-</tr>
-<tr>
-<td><code>--no-watch</code></td>
-<td>Serve a fixed preview without live reload.</td>
-</tr>
-<tr>
 <td><code>-h, --help</code></td>
 <td>Print help</td>
 </tr>
 </tbody>
 </table>
-<h2 id='guide'>guide</h2>
-<p>Read a complete guide or one section of the installed handbook.</p>
-<pre><code class="language-usage">bloody-docs guide [OPTIONS] [TOPIC]
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Argument</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>[TOPIC]</code></td>
-<td>Guide ID (api), section (api/build), or list. Omit for the full topic index.</td>
-</tr>
-</tbody>
-</table>
-<table>
-<thead>
-<tr>
-<th>Option</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>--bundle &lt;BUNDLE&gt;</code></td>
-<td>Read a JSON bundle file instead of the installed handbook.</td>
-</tr>
-<tr>
-<td><code>--format &lt;FORMAT&gt;</code></td>
-<td>Output: tty (default), md or json.</td>
-</tr>
-<tr>
-<td><code>--json</code></td>
-<td>Shorthand for --format=json.</td>
-</tr>
-<tr>
-<td><code>-h, --help</code></td>
-<td>Print help</td>
-</tr>
-</tbody>
-</table>
-<h2 id='map'>map</h2>
-<p>List API signatures and CLI commands, optionally filtered by ID prefix.</p>
-<pre><code class="language-usage">bloody-docs map [OPTIONS] [PACKAGE] [PREFIX]
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Argument</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>[PACKAGE]</code></td>
-<td>Package name or JSON bundle path.</td>
-</tr>
-<tr>
-<td><code>[PREFIX]</code></td>
-<td>Symbol prefix or command prefix such as cli/.</td>
-</tr>
-</tbody>
-</table>
-<table>
-<thead>
-<tr>
-<th>Option</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>--format &lt;FORMAT&gt;</code></td>
-<td>Output: tty (default), md or json.</td>
-</tr>
-<tr>
-<td><code>--json</code></td>
-<td>Shorthand for --format=json.</td>
-</tr>
-<tr>
-<td><code>-h, --help</code></td>
-<td>Print help</td>
-</tr>
-</tbody>
-</table>
-<h2 id='show'>show</h2>
-<p>Read a symbol contract or a command&#39;s usage, arguments and options.</p>
-<pre><code class="language-usage">bloody-docs show [OPTIONS] &lt;SYMBOL_OR_PACKAGE&gt; [SYMBOL]
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Argument</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>&lt;SYMBOL_OR_PACKAGE&gt;</code></td>
-<td>Symbol, command ID (cli/build), package name or bundle path.</td>
-</tr>
-<tr>
-<td><code>[SYMBOL]</code></td>
-<td>Symbol or command ID when a package was supplied.</td>
-</tr>
-</tbody>
-</table>
-<table>
-<thead>
-<tr>
-<th>Option</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>--format &lt;FORMAT&gt;</code></td>
-<td>Output: tty (default), md or json.</td>
-</tr>
-<tr>
-<td><code>--json</code></td>
-<td>Shorthand for --format=json.</td>
-</tr>
-<tr>
-<td><code>-h, --help</code></td>
-<td>Print help</td>
-</tr>
-</tbody>
-</table>
-<h2 id='search'>search</h2>
-<p>Search guides, commands and API docs. Use -- before a flag name.</p>
-<pre><code class="language-usage">bloody-docs search [OPTIONS] &lt;TEXT_OR_PACKAGE&gt; [TEXT]
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Argument</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>&lt;TEXT_OR_PACKAGE&gt;</code></td>
-<td>Search text or package name or bundle path.</td>
-</tr>
-<tr>
-<td><code>[TEXT]</code></td>
-<td>Search text when a package was supplied.</td>
-</tr>
-</tbody>
-</table>
-<table>
-<thead>
-<tr>
-<th>Option</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>--format &lt;FORMAT&gt;</code></td>
-<td>Output: tty (default), md or json.</td>
-</tr>
-<tr>
-<td><code>--json</code></td>
-<td>Shorthand for --format=json.</td>
-</tr>
-<tr>
-<td><code>-h, --help</code></td>
-<td>Print help</td>
-</tr>
-</tbody>
-</table>
+<p>Run &#39;bloody-docs serve --help-all&#39; to include hidden options.</p>
 
 </main>
 <style id="bloody-docs-syntax">
@@ -469,6 +264,7 @@ pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:
 .kw{color:var(--kw)}.type{color:var(--type)}.fn{color:var(--fn)}
 .str{color:var(--str)}.num{color:var(--num)}.note{color:var(--note)}
 .tag{color:var(--tag);font-weight:600}
+.add{color:var(--str)}.del{color:var(--kw)}.info{color:var(--fn)}
 @media print{pre code span{color:inherit!important}}
 </style>
 <script>

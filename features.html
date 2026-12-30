@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bloody Docs · Blood feature guide</title>
 <link rel="icon" href="bloody-docs.png">
+<link rel="alternate" type="text/plain" href="llms.txt">
 <style>
 :root{color-scheme:light dark;--paper:#fcfaf6;--ink:#27242b;--muted:#655e62;--red:#9f1938;--line:#ded8ce;--soft:#f3eee6;--code:#211d26;--light:#fff6e8}
 @media(prefers-color-scheme:dark){:root{--paper:#19181d;--ink:#efebe6;--muted:#beb6b6;--red:#ff829b;--line:#3e393e;--soft:#2b272e;--code:#100f14}}
@@ -32,6 +33,28 @@ button:hover{background:#803149}
 table{display:block;overflow:auto;border-collapse:collapse;font-size:15px;margin:20px 0}
 th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line);min-width:110px}
 th{background:var(--soft)}td:first-child{min-width:185px}
+main:has(.language-usage){--mono:ui-monospace,Menlo,monospace}
+main:has(.language-usage) h1{max-width:18ch;font-size:clamp(36px,4vw,56px)}
+main:has(.language-usage) .refs{margin-bottom:32px}
+main:has(.language-usage) h2{font:650 26px/1.3 var(--mono);letter-spacing:-.04em;color:var(--red);margin:42px 0 6px;padding-top:26px}
+main:has(.language-usage) h2+p{margin:6px 0 14px}
+pre:has(.language-usage){padding:14px 74px 14px 18px;border-radius:7px;line-height:1.45;margin:14px 0 20px}
+pre:has(.language-usage) button{top:12px;right:12px}
+main:has(.language-usage) table{display:table;width:100%;margin:12px 0 22px;table-layout:fixed;line-height:1.5}
+main:has(.language-usage) :is(td,th){min-width:0;padding:10px 12px;overflow-wrap:anywhere}
+main:has(.language-usage) th{font-size:13px;font-weight:650;color:var(--muted)}
+main:has(.language-usage) :is(th,td):first-child{width:37%}
+main:has(.language-usage) table:has(td:first-child a) :is(th,td):first-child{width:23%}
+main:has(.language-usage) td:first-child code{padding:0;background:none;color:var(--red);font-weight:600}
+main:has(.language-usage) td a{text-decoration:none}
+main:has(.language-usage) td a:hover{text-decoration:underline}
+main:has(.language-usage) tbody tr:hover{background:var(--soft)}
+@media(max-width:600px){
+  main:has(.language-usage) :is(table,tbody,thead,tr,th,td){display:block;width:100%!important}
+  main:has(.language-usage) th+th{display:none}
+  main:has(.language-usage) td:first-child{border:0;padding-bottom:0}
+  main:has(.language-usage) td+td{padding-top:3px}
+}
 @media(max-width:850px){body{display:block}main{padding-top:20px}nav{position:static;padding:16px 0;border-bottom:1px solid var(--line)}nav>ul{display:flex;gap:5px 16px;flex-wrap:wrap}nav ul ul{display:none}nav>ul>li>a{margin-top:0;font-size:13px}header img{display:none}h2{font-size:27px;margin-top:30px}pre{padding:14px;font-size:14px}}
 @media print{body{display:block}nav,button,.refs{display:none}pre{border:1px solid #aaa;color:black;background:white;break-inside:avoid}}
 </style>
@@ -43,11 +66,11 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 </nav>
 <main id="top">
 <header>
-<div><small>Bloody Docs 0.5.0 · Blood 0.0.25</small>
+<div><small>Bloody Docs 0.6.0 · Blood 0.0.25</small>
 <h1>Blood feature guide</h1></div>
 <img src="bloody-docs.png" alt="">
 </header>
-<div class="refs"><a href="index.html">Handbook</a><a href="api.html">Public API</a><a href="features.html">Blood feature guide</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
+<div class="refs"><a href="index.html">Handbook</a><a href="cli.html">CLI reference</a><a href="api.html">Workflows and JSON</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
 <h2 id='documenting-blood-features'>Documenting Blood features</h2>
 <p><a href="https://github.com/SetupCZ/bloody-docs/blob/main/examples/meter/lib.blood">Meter</a> is a sample Blood library that reads sensor data. Compare its comments with the generated <a href="https://setupcz.github.io/bloody-docs/meter.html">HTML</a>, <a href="https://setupcz.github.io/bloody-docs/meter.md">Markdown</a>, <a href="https://setupcz.github.io/bloody-docs/meter.json">JSON</a> or <a href="https://setupcz.github.io/bloody-docs/meter.docs.json">offline bundle</a>.</p>
 <h3 id='start-with-one-decision'>Start with one decision</h3>
@@ -312,13 +335,13 @@ th{background:var(--soft)}td:first-child{min-width:185px}
 <h2 id='check-the-coverage-yourself'>Check the coverage yourself</h2>
 <p>From the Bloody Docs checkout:</p>
 <pre><code class="language-sh">(cd examples/meter &amp;&amp; blood check &amp;&amp; blood test)
-bloody-docs lint examples/meter --examples --no-watch
-bloody-docs build examples/meter --format json --no-watch -o meter.<span class='tag'>json</span>
+bloody-docs lint examples/meter --examples
+bloody-docs build examples/meter --format json -o meter.<span class='tag'>json</span>
 </code></pre>
 <h3 id='what-the-audit-found'>What the audit found</h3>
 <p>On Blood 0.0.25, <code>symbol.sig</code> omits constant values, bundle members and some postconditions. Ownership modes and view origins remain visible.</p>
 <p>Lint checks names, duplicates and links. <code>--examples</code> runs the five Meter examples as Blood tests.</p>
-<p>To see two intentional errors, run <code>bloody-docs lint fixtures/contracts --no-watch</code>.</p>
+<p>To see two intentional errors, run <code>bloody-docs lint fixtures/contracts</code>.</p>
 
 </main>
 <style id="bloody-docs-syntax">

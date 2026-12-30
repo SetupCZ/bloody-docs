@@ -1,27 +1,57 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>meter · API reference</title>
+<style id="bloody-docs-theme">
+:root{color-scheme:light dark;--paper:rgb(244 247 251);--soft:rgb(235 239 244);
+--pane:rgb(255 255 255);--rule:rgb(212 219 229);
+--ink:rgb(30 34 39);--dim:rgb(78 83 89);
+--accent:rgb(197 43 48);--link:rgb(33 93 165);
+--ok:rgb(32 107 56);--warn:rgb(126 79 4);
+--danger:rgb(142 62 58);
+--pad:16.0px;--gap:24.0px;--radius:8.0px}
+@media(prefers-color-scheme:dark){:root{--paper:rgb(15 18 22);--soft:rgb(21 25 30);
+--pane:rgb(8 11 15);--rule:rgb(35 41 48);
+--ink:rgb(222 226 231);--dim:rgb(154 159 166);
+--accent:rgb(232 96 91);--link:rgb(147 186 237);
+--ok:rgb(124 205 142);--warn:rgb(224 174 87);
+--danger:rgb(251 152 144);}}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1504px;padding:0 clamp(16px,3vw,48px);display:grid;grid-template-columns:clamp(210px,19vw,268px) minmax(0,1fr);gap:clamp(24px,3vw,48px);background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px var(--pad) 48px 0}
+nav a{display:block;color:var(--dim);text-decoration:none;overflow-wrap:anywhere}
+nav a:hover,nav a:focus-visible,nav a:target{color:var(--accent)}
+main{min-width:0;padding:42px 0 15vh;overflow-wrap:anywhere}
+h1{font-size:clamp(32px,4vw,48px);letter-spacing:-.04em;line-height:1.15;margin:0 0 var(--gap)}
+h2,h3,article{scroll-margin-top:var(--gap)}
+a{color:var(--link);text-underline-offset:.18em}
+img{max-width:100%;height:auto}
+code{font: .9em/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+:not(pre)>code{background:var(--soft);border-radius:4px;padding:.13em .32em}
+pre{background:var(--pane);color:var(--ink);border:1px solid var(--rule);border-radius:var(--radius);padding:var(--pad);overflow:auto;tab-size:4;line-height:1.6}
+pre code{font-size:14px}
+pre .kw{color:var(--link);font-weight:650}pre .type,pre .info{color:var(--link)}
+pre .fn,pre .tag{color:var(--accent)}pre .str,pre .add{color:var(--ok)}
+pre .num{color:var(--warn)}pre .note{color:var(--dim);font-style:italic}pre .del{color:var(--danger)}
+@media(max-width:760px){body{display:block;padding:0 var(--pad)}nav{position:static;max-height:35vh;padding:var(--gap) 0;border-bottom:1px solid var(--rule)}main{padding-top:var(--gap)}}
+@media print{body{display:block;background:white;color:black}nav{display:none}pre{white-space:pre-wrap}}
+</style>
 <style>
-:root{color-scheme:light dark;--paper:#fcfbf8;--ink:#252831;--dim:#636776;--accent:#a72c47;--rule:#deddd9;--soft:#f3efeb}
-@media(prefers-color-scheme:dark){:root{--paper:#191a20;--ink:#eeeef3;--dim:#adaebb;--accent:#ff97ab;--rule:#393942;--soft:#26262e}}
-*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:0 4%;display:grid;grid-template-columns:230px minmax(0,1fr);gap:6%;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
-nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px 0}
 b,h3{color:var(--accent);font-size:12px;letter-spacing:.12em}h3{text-transform:uppercase}
 nav a{display:block;padding:6px 0;font:14px/1.6 monospace;overflow-wrap:anywhere}
 a{color:inherit;text-decoration:none}a:hover,article:target h2{color:var(--accent)}
 article a:not(h2 a){color:var(--accent);text-decoration:underline}
 input{width:100%;margin:12px 0;padding:10px;border:1px solid var(--rule);border-radius:6px;color:inherit;background:var(--soft)}
 [hidden]{display:none!important}.row p{margin:0}
-main{padding:42px 0 15vh}h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.05em;line-height:1.15;margin:0 0 10px}
+h1{margin-bottom:10px}
 small{color:var(--dim)}article{border-top:1px solid var(--rule);padding:36px 0;margin-top:30px}
 header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
 h2{font:600 23px/1.4 monospace;margin:0;overflow-wrap:anywhere}h3{margin:24px 0 6px}
 p,.row div{white-space:pre-wrap;overflow-wrap:anywhere}p{margin:6px 0}
 .row{display:grid;grid-template-columns:minmax(135px,28%) 1fr;gap:14px;border-bottom:1px solid var(--rule);padding:9px 0}
 code{font:14px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
-pre{background:#242635;color:#f5f2e9;border-radius:8px;padding:15px 18px;white-space:pre-wrap;margin:10px 0}
+pre{white-space:pre-wrap;margin:10px 0}
 .sig{background:var(--soft);color:var(--ink);border-left:3px solid var(--accent);margin:18px 0}
-@media(max-width:760px){body{display:block}nav{position:static;padding:24px 0}main{padding-top:0}.row{display:block}}
+@media(max-width:760px){.row{display:block}}
 </style>
 <nav aria-label="Public symbols"><b>meter</b><input type="search" aria-label="Search API" placeholder="Search API…"><a href='#meter.Counted'>meter.Counted</a><a href='#meter.Fixed'>meter.Fixed</a><a href='#meter.Instruments'>meter.Instruments</a><a href='#meter.MAX'>meter.MAX</a><a href='#meter.Observation'>meter.Observation</a><a href='#meter.OutOfRange'>meter.OutOfRange</a><a href='#meter.OutOfRange.excess'>meter.OutOfRange.excess</a><a href='#meter.Percent'>meter.Percent</a><a href='#meter.Policy'>meter.Policy</a><a href='#meter.Reading'>meter.Reading</a><a href='#meter.Sensor'>meter.Sensor</a><a href='#meter.Ticket'>meter.Ticket</a><a href='#meter.acknowledge'>meter.acknowledge</a><a href='#meter.basis_points'>meter.basis_points</a><a href='#meter.label'>meter.label</a><a href='#meter.peak'>meter.peak</a><a href='#meter.ready'>meter.ready</a><a href='#meter.record'>meter.record</a><a href='#meter.sample'>meter.sample</a><a href='#meter.sample_or_zero'>meter.sample_or_zero</a><a href='#meter.take'>meter.take</a><a href='#meter.Counted.count'>meter.Counted.count</a><a href='#meter.Sensor.read'>meter.Sensor.read</a></nav>
 <main><h1>meter</h1><small>API reference · 23 public symbols</small>
@@ -182,16 +212,6 @@ meter.<span class='fn'>record</span>(<span class='kw'>mut</span> value, <span cl
 <h3>Returns</h3><p>A raw value that may exceed <a href="#meter.MAX"><code>MAX</code></a>.</p>
 </article>
 </main>
-<style id="bloody-docs-syntax">
-pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:#aab3c3;--tag:#d7adff}
-@media(prefers-color-scheme:light){
-  pre.sig{--kw:#a01a43;--type:#00645e;--fn:#214da6;--str:#396023;--num:#8c4000;--note:#525969;--tag:#70389a}
-}
-.kw{color:var(--kw)}.type{color:var(--type)}.fn{color:var(--fn)}
-.str{color:var(--str)}.num{color:var(--num)}.note{color:var(--note)}
-.tag{color:var(--tag);font-weight:600}
-@media print{pre code span{color:inherit!important}}
-</style>
 <script>
 const searchBox=document.querySelector('input');
 const entries=Array.from(document.querySelectorAll('article'));
