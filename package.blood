@@ -1,6 +1,6 @@
 Package {
     name: "bloody_docs"
-    version: "0.5.0"
+    version: "0.6.0"
     entry: "bloody_docs.main"
     deps: [
         Dep { name: "md", source: .Blood }
