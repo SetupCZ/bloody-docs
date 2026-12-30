@@ -8,6 +8,7 @@
 *.obj
 /bloody-docs
 /screenshots/
+/icons/
 /*.html
 /index.md
 /sample.md
