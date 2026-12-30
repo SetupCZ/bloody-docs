@@ -90,10 +90,10 @@ bloody-docs guide api/query-published-docs
 <p>Run beside <code>package.blood</code>:</p>
 <pre><code class="language-sh">bloody-docs build --no-watch
 </code></pre>
-<p>Open <code>index.md</code>. Use <code>-o reference.md</code> to change the filename. Omit <code>--no-watch</code> to rebuild on save.</p>
+<p>Open <code>docs/site/reference.md</code> for the API or <code>docs/site/cli.md</code> for commands. A package with both gets both references. Omit <code>--no-watch</code> to rebuild on save.</p>
 <h3 id='generate-html'>Generate HTML</h3>
-<p>Edit <code>index.md</code>, keeping <code>##</code> for symbols and <code>###</code> for sections. Then run:</p>
-<pre><code class="language-sh">bloody-docs build index.<span class='tag'>md</span> --format html --no-watch
+<p>Edit <code>docs/site/reference.md</code>, keeping <code>##</code> for symbols and <code>###</code> for sections. Then run:</p>
+<pre><code class="language-sh">bloody-docs build docs/site/reference.<span class='tag'>md</span> --format html --no-watch
 </code></pre>
 <p>Open <code>index.html</code> to search the reference offline.</p>
 <h2 id='document-a-function'>Document a function</h2>
@@ -229,16 +229,14 @@ bloody-docs serve
 <h3 id='build-a-usage-guide'>Build a usage guide</h3>
 <p>Use a <a href="./api.html#project-build">project build</a> to publish Markdown guides alongside your library’s generated reference. If your app uses <code>cli.Command</code>, <a href="./api.html#generate-a-cli-reference">generate a CLI reference</a> from the same definitions as <code>--help</code>. See <a href="./cli.html">Bloody Docs’ own commands</a>.</p>
 <h3 id='live-preview'>Live preview</h3>
-<p><code>bloody-docs serve</code> watches source files. <code>bloody-docs serve index.md</code> watches a saved reference. A failed rebuild keeps the last working page.</p>
+<p><code>bloody-docs serve</code> watches source files. <code>bloody-docs serve docs/site/reference.md</code> watches a saved reference. A failed rebuild keeps the last working page.</p>
 <h3 id='check-a-package-in-ci'>Check a package in CI</h3>
 <pre><code class="language-sh"><span class='kw'>set</span> -eu
 blood check
 bloody-docs lint --no-watch
-mkdir -p build/docs
-bloody-docs build --format html --no-watch -o build/docs/index.<span class='tag'>html</span>
-bloody-docs build --format bundle --no-watch -o build/docs/docs.<span class='tag'>json</span>
+bloody-docs build --no-watch -o build/docs
 </code></pre>
-<p>Publish <code>build/docs/</code>. Readers can query <code>docs.json</code> without Blood.</p>
+<p>Publish <code>build/docs/</code>. Readers can query the named <code>.docs.json</code> bundle without Blood.</p>
 <h3 id='troubleshooting'>Troubleshooting</h3>
 <table>
 <thead>
@@ -280,7 +278,7 @@ bloody-docs build --format bundle --no-watch -o build/docs/docs.<span class='tag
 </table>
 <h2 id='json-and-editor-integrations'>JSON and editor integrations</h2>
 <h3 id='build-a-symbol-index'>Build a symbol index</h3>
-<p><code>bloody-docs build --format json --no-watch</code> writes <code>api.json</code>. Index entries by <code>symbol.name</code>. See <a href="./api.html#read-the-json">JSON fields</a>.</p>
+<p><code>bloody-docs build --format json --no-watch</code> writes <code>docs/site/reference.json</code> for a library. Index entries by <code>symbol.name</code>. See <a href="./api.html#read-the-json">JSON fields</a>.</p>
 <h3 id='inspect-one-symbol'>Inspect one symbol</h3>
 <p>Run <code>bloody-docs show ./meter.docs.json meter.sample --json</code> with the <a href="./meter.docs.json">Meter example bundle</a>. Read <code>documentation.summary</code> for the description and <code>documentation.tags</code> for examples and explanations.</p>
 

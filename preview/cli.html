@@ -84,7 +84,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <tbody>
 <tr>
 <td><a href="#build"><code>build</code></a></td>
-<td>Generate docs. Without --format or -o, use bloody-docs.json if present.</td>
+<td>Discover and document the package&#39;s CLI, public API or both.</td>
 </tr>
 <tr>
 <td><a href="#lint"><code>lint</code></a></td>
@@ -128,7 +128,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </table>
 <p>Run bloody-docs COMMAND --help for options. Start with bloody-docs guide list.</p>
 <h2 id='build'>build</h2>
-<p>Generate docs. Without --format or -o, use bloody-docs.json if present.</p>
+<p>Discover and document the package&#39;s CLI, public API or both.</p>
 <pre><code class="language-usage">bloody-docs build [OPTIONS] [INPUT]
 </code></pre>
 <table>
@@ -154,12 +154,24 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </thead>
 <tbody>
 <tr>
+<td><code>--target &lt;TARGET&gt;</code></td>
+<td>Select api, cli or both. Default: auto-detect.</td>
+</tr>
+<tr>
 <td><code>--format &lt;FORMAT&gt;</code></td>
-<td>md, html, json, bundle or cli. Default: md for a single export.</td>
+<td>Write only md, html or json. Default: all formats and offline docs.</td>
+</tr>
+<tr>
+<td><code>--bundle</code></td>
+<td>Export a portable offline bundle (docs.json).</td>
+</tr>
+<tr>
+<td><code>--reader</code></td>
+<td>Export a standalone documentation reader and bundle (dist/).</td>
 </tr>
 <tr>
 <td><code>-o, --output &lt;OUTPUT&gt;</code></td>
-<td>Destination file or CLI directory. Defaults: index.md, index.html, api.json, docs.json, dist/.</td>
+<td>Destination directory (default: docs/site) or single output file.</td>
 </tr>
 <tr>
 <td><code>--template &lt;TEMPLATE&gt;</code></td>

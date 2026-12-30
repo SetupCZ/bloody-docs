@@ -7,8 +7,8 @@ See the [generated CLI reference](./cli.html) for flags and defaults. From a Blo
 | [Preview changes](#serve) | `bloody-docs serve` |
 | [Check documentation](#lint) | `bloody-docs lint --no-watch` |
 | [Build once](#build) | `bloody-docs build --no-watch` |
-| [Publish offline docs](#publish-a-bundle) | `bloody-docs build --format bundle --no-watch` |
-| [Ship a reader](#publish-a-docs-command) | `bloody-docs build --format cli --no-watch` |
+| [Publish offline docs](#publish-a-bundle) | `bloody-docs build --bundle --no-watch` |
+| [Ship a reader](#publish-a-docs-command) | `bloody-docs build --reader --no-watch` |
 
 To [read published docs](#query-published-docs), you only need the CLI and a bundle.
 
@@ -61,7 +61,7 @@ bloody-docs show ./meter.docs.json meter.sample --json
 From a library root, run:
 
 ```sh
-bloody-docs build --format cli --no-watch
+bloody-docs build --reader --no-watch
 ```
 
 Ship `dist/NAME` and `dist/NAME.docs.json` together. `NAME` comes from `package.blood`. Use `-o DIR` to choose another directory. Build once per target platform.
@@ -73,7 +73,7 @@ This creates a separate executable. If your application already uses that comman
 ## Publish a bundle
 
 ```sh
-bloody-docs build --format bundle --no-watch
+bloody-docs build --bundle --no-watch
 bloody-docs guide docs.json list
 ```
 
@@ -89,7 +89,7 @@ The builder skips empty sections, nested directories and files in `docs/` starti
 
 ### Agent index
 
-Bundle and CLI builds write `llms.txt` beside `docs.json` or the executable. A custom bundle such as `-o meter.docs.json` gets `meter.docs.llms.txt` so multiple packages can share a directory. Publish the index and bundle together. Run the example commands from their directory.
+Bundle and reader builds write `llms.txt` beside `docs.json` or the executable. A custom bundle such as `-o meter.docs.json` gets `meter.docs.llms.txt` so multiple packages can share a directory. Publish the index and bundle together. Run the example commands from their directory.
 
 The index uses the first short README paragraph and shows queries for the published version. Builds refresh files with the generated footer. Remove that final comment to maintain your own index, or put your own file at the output path before building.
 
@@ -106,25 +106,28 @@ Add `/// Greet the reader.` above `pub fn greet()` in `lib.blood`.
 
 ## build
 
+Run `bloody-docs build` beside `package.blood`. It watches for changes and writes Markdown, HTML, JSON, an offline bundle and `llms.txt` to `docs/site/`. Use `--no-watch` for a single build.
+
+| Package contains | References |
+| --- | --- |
+| Public API | `reference.md`, `reference.html`, `reference.json` |
+| A `cli.Command` implementation | `cli.md`, `cli.html`, `cli.json` |
+| Both | Both sets of files, one bundle and one discovery index |
+
+`--target` selects what to document. `--format` selects how to write it. Both are optional.
+
 ```sh
-bloody-docs build --no-watch -o reference.md
-bloody-docs build reference.md --format html --no-watch
-bloody-docs build --format json --no-watch
+bloody-docs build --no-watch
+bloody-docs build --format html --no-watch
+bloody-docs build --target cli --format json --no-watch
+bloody-docs build --target api -o reference.md --no-watch
 ```
 
-`bloody-docs build [DIR]` reads `bloody-docs.json` in the package directory when present. Without a build definition it writes Markdown. Pass `--format` or `-o FILE` to build one format instead. Create parent directories first for single files.
-
-| Format | Default output | Contents |
-| --- | --- | --- |
-| `md` (default) | `index.md` | API reference |
-| `html` | `index.html` | Searchable reference from source or saved Markdown |
-| `json` | `api.json` | Public symbols and parsed comments |
-| `bundle` | `docs.json` | Versioned API and guides for offline queries |
-| `cli` | `dist/` | Native reader and matching bundle |
+Use `-o DIR` to change the destination, or `-o FILE.md`, `-o FILE.html` or `-o FILE.json` for a single reference. A format filter writes just the selected reference files. Use `--bundle` for a portable `docs.json` or `--reader` for a standalone reader in `dist/`.
 
 ### Project build
 
-Save `bloody-docs.json` beside `package.blood` and run `bloody-docs build`. Only `output` is required. Paths are relative to the package directory.
+To customize the build, save `bloody-docs.json` beside `package.blood`. All fields are optional. Paths are relative to the package directory.
 
 ```json
 {
@@ -138,7 +141,7 @@ Save `bloody-docs.json` beside `package.blood` and run `bloody-docs build`. Only
 }
 ```
 
-The build checks comments and writes `reference.md`, `reference.html`, `reference.json`, a named bundle, its query index and `llms.txt`. Add installation instructions, agent guidance or examples to the Markdown `introduction` file. Bloody Docs inserts it between the generated summary and bundle links. Remove the generated footer to own the whole index.
+Add installation instructions, agent guidance or examples to the Markdown `introduction` file. Bloody Docs inserts it between the generated summary and bundle links. Remove the generated footer to own the whole index.
 
 `llms.txt` links each published reference and includes runnable queries for each. Set `queryTopics` to guide IDs such as `["overview", "guide/install"]` to feature specific guides alongside those queries. The build checks that each topic exists.
 
@@ -146,7 +149,7 @@ Guides share a template. Alongside `{{title}}` (the guide heading), use `{{packa
 
 ### Generate a CLI reference
 
-Point `cli` at the fully qualified name of your `@derive(cli.Command)` struct or enum. For example, a package with this command:
+Bloody Docs finds `@derive(cli.Command)` through the compiler, including private structs and enums. For example:
 
 ```blood
 namespace catalog
@@ -167,17 +170,17 @@ priv enum Commands {
 }
 ```
 
-Add `bloody-docs.json` beside `package.blood`:
+With one command type, no configuration is needed. If multiple types implement `cli.Command`, select the root in `bloody-docs.json`:
 
 ```json
-{ "output": "docs/site", "cli": "catalog.Commands" }
+{ "cli": "catalog.Commands" }
 ```
 
 Run `bloody-docs build --no-watch`. Open `docs/site/cli.html` or read `cli.md` for a linked command index, usage lines and tables of arguments and options. Hidden options and commands are omitted.
 
 Each `cli.json` record includes the command `id`, `path` as an array, `usage`, `description`, `sections`, `notes` and the original native `help` text. Each section has a `title` and `rows` of `label` and `description`.
 
-The example publishes both references. Omit `cli` for API-only docs, or set `"api": false` alongside `cli` for CLI-only docs. These settings apply to project builds, bundles and standalone readers. A single `--format json` export still returns the API array.
+Automatic discovery excludes the CLI root type and package entry point when looking for a library API. Other public declarations produce an API reference alongside the commands. Override discovery with `--target api`, `--target cli` or `--target both`, or set `"target"` in the project file. The same selection applies to bundles and readers.
 
 Use dotted names for symbols and slash-separated IDs for commands. `show cli` reads the root command. Place `--` before a flag you want to search for.
 
@@ -188,7 +191,7 @@ bloody-docs show docs/site/catalog.docs.json cli/find --json
 bloody-docs search docs/site/catalog.docs.json -- --limit
 ```
 
-The root topic is `cli`. The `bundle` and `cli` export formats also include these topics. Reserve `docs/cli.md` for the generator. `--format cli` still builds a standalone documentation reader.
+The root topic is `cli`. Both `--bundle` and `--reader` include these topics. Reserve `docs/cli.md` for the generator.
 
 Bloody Docs compiles and runs a helper in a temporary copy of the package to inspect `cli.describe`. The helper calls the command specification, not your application's entry point. Use trusted packages with self-contained Blood sources and a lockfile for external dependencies.
 
@@ -236,10 +239,10 @@ Diagnostics go to stderr. The lint summary goes to stdout.
 
 ## Read the JSON
 
-`api.json` and bundle `entries` use the same array format. Look up symbols by name:
+`reference.json` and bundle `entries` use the same array format. Look up symbols by name:
 
 ```sh
-jq -r '.[] | select(.symbol.name == "catalog.greet") | .documentation.summary' api.json
+jq -r '.[] | select(.symbol.name == "catalog.greet") | .documentation.summary' docs/site/reference.json
 ```
 
 Expected: `Greet the reader.`

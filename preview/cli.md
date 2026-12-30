@@ -8,7 +8,7 @@ bloody-docs <COMMAND>
 
 | Command | Description |
 | --- | --- |
-| [`build`](#build) | Generate docs. Without --format or -o, use bloody-docs.json if present. |
+| [`build`](#build) | Discover and document the package's CLI, public API or both. |
 | [`lint`](#lint) | Check documentation tags and links against compiler metadata. |
 | [`serve`](#serve) | Preview documentation on 127.0.0.1. Stop with Ctrl+C. |
 | [`guide`](#guide) | Read a guide. Omit the package for the installed handbook. |
@@ -24,7 +24,7 @@ Run bloody-docs COMMAND --help for options. Start with bloody-docs guide list.
 
 ## build
 
-Generate docs. Without --format or -o, use bloody-docs.json if present.
+Discover and document the package's CLI, public API or both.
 
 ```usage
 bloody-docs build [OPTIONS] [INPUT]
@@ -36,8 +36,11 @@ bloody-docs build [OPTIONS] [INPUT]
 
 | Option | Description |
 | --- | --- |
-| `--format <FORMAT>` | md, html, json, bundle or cli. Default: md for a single export. |
-| `-o, --output <OUTPUT>` | Destination file or CLI directory. Defaults: index.md, index.html, api.json, docs.json, dist/. |
+| `--target <TARGET>` | Select api, cli or both. Default: auto-detect. |
+| `--format <FORMAT>` | Write only md, html or json. Default: all formats and offline docs. |
+| `--bundle` | Export a portable offline bundle (docs.json). |
+| `--reader` | Export a standalone documentation reader and bundle (dist/). |
+| `-o, --output <OUTPUT>` | Destination directory (default: docs/site) or single output file. |
 | `--template <TEMPLATE>` | HTML layout for a Markdown guide. |
 | `--watch` | Watch for changes (default). |
 | `--no-watch` | Disable watching. Build and lint exit after one pass. |
