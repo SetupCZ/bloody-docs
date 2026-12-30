@@ -1,5 +1,7 @@
 name: Release binaries
-on: workflow_dispatch
+on:
+  workflow_call:
+  workflow_dispatch:
 permissions:
   contents: read
 
@@ -35,6 +37,7 @@ jobs:
         run: |
           blood pkg fetch
           blood check
+          blood lint
           blood test
           blood build --release --opt z --lto full -o bloody-docs
           blood build bloody_reader.main --release --opt z --lto full -o bloody-reader

@@ -1,4 +1,4 @@
-name: Documentation
+name: Check, deploy and release
 
 on:
   push:
@@ -16,8 +16,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      changed: ${{ steps.version.outputs.changed }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Install Blood 0.0.25
         working-directory: ${{ runner.temp }}
         run: |
@@ -30,8 +36,16 @@ jobs:
         run: |
           blood pkg fetch
           blood check
+          blood lint
           blood test
           (cd examples/meter && blood test)
+      - name: Check the package version
+        id: version
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: |
+          version=$(blood --json pkg info bloody_docs | jq -er .version)
+          python3 .github/scripts/version.py "$BASE" "$version" >> "$GITHUB_OUTPUT"
       - name: Build and verify the handbook
         run: |
           blood build --release --opt z --lto full -o bloody-docs
@@ -224,14 +238,101 @@ jobs:
           sed 's/assert reading.value == 50/assert reading.value == 51/' examples/meter/lib.blood > "$fixture/lib.blood"
           if ./bloody-docs lint "$fixture" --examples 2> error.log; then exit 1; fi
           grep -F 'meter.Fixed example' error.log
+      - name: Stage portable release assets
+        if: steps.version.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          mkdir release-docs
+          ./bloody-docs build --bundle -o release-docs/bloody-docs.docs.json
+          ./bloody-docs build examples/meter --bundle -o release-docs/meter.docs.json
+          for name in bloody-docs meter; do
+            cmp "docs/site/$name.docs.json" "release-docs/$name.docs.json"
+          done
+          cp docs/site/{cli.md,cli.json,bloody-docs-handbook.zip} release-docs/
+      - uses: actions/upload-artifact@v6
+        if: steps.version.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        with:
+          name: bloody-handbook
+          path: release-docs/
+          if-no-files-found: error
+      - name: Include published handbook versions
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_VERSION: ${{ steps.version.outputs.changed == 'true' && steps.version.outputs.version || '' }}
+        run: python3 .github/scripts/versions.py
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: docs/site
 
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+  binaries:
     needs: build
+    if: needs.build.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/binaries.yml
+
+  package:
+    needs: [build, binaries]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: bloody-*
+          merge-multiple: true
+          path: release
+      - name: Check assets, generate checksums and test installation
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: bash .github/scripts/package.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: distribution
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    needs: [build, package]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: distribution
+          path: release
+      - name: Publish the tested commit and generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: bash .github/scripts/publish.sh
+      - name: Verify the public installer
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          for delay in 0 5 15 30; do
+            sleep "$delay"
+            if BLOODY_DOCS_BIN_DIR="$RUNNER_TEMP/bin" sh install.sh &&
+               "$RUNNER_TEMP/bin/bloody-reader" map --json | jq -e --arg v "$VERSION" '.package.version == $v' &&
+               cmp release/bloody-docs-linux-x86_64 "$RUNNER_TEMP/bin/bloody-docs" &&
+               cmp release/bloody-reader-linux-x86_64 "$RUNNER_TEMP/bin/bloody-reader"; then
+              exit 0
+            fi
+          done
+          exit 1
+
+  deploy:
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      needs.build.result == 'success' &&
+      (needs.publish.result == 'success' || (needs.build.outputs.changed == 'false' &&
+      (needs.package.result == 'success' || needs.package.result == 'skipped')))
+    needs: [build, package, publish]
     runs-on: ubuntu-24.04
     permissions:
       pages: write
