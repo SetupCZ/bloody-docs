@@ -1,0 +1,8 @@
+Package {
+    name: "release"
+    entry: "release.main"
+    deps: [
+        Dep { name: "semver", source: .Blood }
+        Dep { name: "zip", source: .Blood }
+    ]
+}

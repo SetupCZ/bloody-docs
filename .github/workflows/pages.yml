@@ -39,13 +39,25 @@ jobs:
           blood lint
           blood test
           (cd examples/meter && blood test)
+      - name: Test and build release tooling
+        working-directory: .github/release
+        run: |
+          blood pkg fetch
+          blood check
+          blood lint
+          blood test
+          blood build -o "$RUNNER_TEMP/release"
       - name: Check the package version
         id: version
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
         run: |
-          version=$(blood --json pkg info bloody_docs | jq -er .version)
-          python3 .github/scripts/version.py "$BASE" "$version" >> "$GITHUB_OUTPUT"
+          previous=$(mktemp -d)
+          git show "$BASE:package.blood" > "$previous/package.blood"
+          version() { blood --json pkg info bloody_docs | jq -er .version; }
+          base_version=$(cd "$previous" && version)
+          current_version=$(version)
+          "$RUNNER_TEMP/release" compare "$base_version" "$current_version" >> "$GITHUB_OUTPUT"
       - name: Build and verify the handbook
         run: |
           blood build --release --opt z --lto full -o bloody-docs
@@ -255,11 +267,13 @@ jobs:
           path: release-docs/
           if-no-files-found: error
       - name: Include published handbook versions
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           NEW_VERSION: ${{ steps.version.outputs.changed == 'true' && steps.version.outputs.version || '' }}
-        run: python3 .github/scripts/versions.py
+        run: |
+          downloads=$(mktemp -d)
+          "$RUNNER_TEMP/release" archive docs/site "$downloads" "$NEW_VERSION"
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
