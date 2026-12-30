@@ -37,7 +37,7 @@ bloody-docs build [OPTIONS] [INPUT]
 | Option | Description |
 | --- | --- |
 | `--target <TARGET>` | Select api, cli or both. Default: auto-detect. |
-| `--format <FORMAT>` | Write only md, html or json. Default: all formats and offline docs. |
+| `--format <FORMAT>` | Select md, html or json. Directory builds always include JSON and the offline bundle. |
 | `--bundle` | Export a portable offline bundle (docs.json). |
 | `--reader` | Export a standalone documentation reader and bundle (dist/). |
 | `-o, --output <OUTPUT>` | Destination directory (default: docs/site) or single output file. |
@@ -100,8 +100,8 @@ bloody-docs guide [OPTIONS] [TOPIC]
 | Option | Description |
 | --- | --- |
 | `--bundle <BUNDLE>` | Read a JSON bundle file instead of the installed handbook. |
-| `--json` | Return structured JSON. |
-| `--ansi` | Format the guide or section for the terminal. |
+| `--format <FORMAT>` | Output: tty (default), md or json. |
+| `--json` | Shorthand for --format=json. |
 | `-h, --help` | Print help |
 
 ## map
@@ -119,7 +119,8 @@ bloody-docs map [OPTIONS] [PACKAGE] [PREFIX]
 
 | Option | Description |
 | --- | --- |
-| `--json` | Return structured JSON. |
+| `--format <FORMAT>` | Output: tty (default), md or json. |
+| `--json` | Shorthand for --format=json. |
 | `-h, --help` | Print help |
 
 ## show
@@ -137,8 +138,8 @@ bloody-docs show [OPTIONS] <SYMBOL_OR_PACKAGE> [SYMBOL]
 
 | Option | Description |
 | --- | --- |
-| `--json` | Return structured JSON. |
-| `--ansi` | Format a single topic or symbol for the terminal. |
+| `--format <FORMAT>` | Output: tty (default), md or json. |
+| `--json` | Shorthand for --format=json. |
 | `-h, --help` | Print help |
 
 ## search
@@ -156,6 +157,7 @@ bloody-docs search [OPTIONS] <TEXT_OR_PACKAGE> [TEXT]
 
 | Option | Description |
 | --- | --- |
-| `--json` | Return structured JSON. |
+| `--format <FORMAT>` | Output: tty (default), md or json. |
+| `--json` | Shorthand for --format=json. |
 | `-h, --help` | Print help |
 

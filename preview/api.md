@@ -20,10 +20,11 @@ The installed handbook works offline. Start with a whole guide when learning a w
 bloody-docs guide list
 bloody-docs guide api
 bloody-docs guide api/build
-bloody-docs guide cli/serve --ansi
+bloody-docs guide cli/serve --format=tty
+bloody-docs guide api --format=md > workflows.md
 ```
 
-Add `--ansi` to `guide TOPIC` or `show SYMBOL` for terminal formatting. The default is plain Markdown.
+`guide`, `map`, `show` and `search` default to `--format=tty` for terminal reading. Choose `--format=md` when saving or piping Markdown, and `--format=json` or `--json` for scripts. Standalone readers accept the same formats.
 
 `guide` takes one topic, never a package name. To read another handbook, pass its file with `--bundle`. For example, `bloody-docs guide validation --bundle ./meter.docs.json` explains how to distinguish a failed sensor reading from a valid zero.
 
@@ -155,7 +156,9 @@ bloody-docs build --target cli --format json
 bloody-docs build --target api -o reference.md
 ```
 
-Use `-o DIR` to change the destination, or `-o FILE.md`, `-o FILE.html` or `-o FILE.json` for a single reference. A format filter writes just the selected reference files. Use `--bundle` for a portable `docs.json` or `--reader` for a standalone reader in `dist/`.
+Use `-o DIR` to change the destination. Directory builds always include JSON references, the named `.docs.json` bundle and `llms.txt`. `--format=html` adds HTML, `--format=md` adds Markdown and `--format=json` skips both. Omit the filter to get both presentations and the configured project extras.
+
+The CLI reads the bundle for `guide`, `map`, `show` and `search`. A single reference JSON array lacks the package metadata and guides. Use `--bundle` for a portable `docs.json` or `--reader` for a standalone reader in `dist/`. To export just one file, specify its name with `-o FILE.md`, `-o FILE.html` or `-o FILE.json`.
 
 ### Project build
 

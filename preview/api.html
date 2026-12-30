@@ -108,9 +108,10 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <pre><code class="language-sh">bloody-docs guide list
 bloody-docs guide api
 bloody-docs guide api/build
-bloody-docs guide cli/serve --ansi
+bloody-docs guide cli/serve --format=tty
+bloody-docs guide api --format=md &gt; workflows.<span class='tag'>md</span>
 </code></pre>
-<p>Add <code>--ansi</code> to <code>guide TOPIC</code> or <code>show SYMBOL</code> for terminal formatting. The default is plain Markdown.</p>
+<p><code>guide</code>, <code>map</code>, <code>show</code> and <code>search</code> default to <code>--format=tty</code> for terminal reading. Choose <code>--format=md</code> when saving or piping Markdown, and <code>--format=json</code> or <code>--json</code> for scripts. Standalone readers accept the same formats.</p>
 <p><code>guide</code> takes one topic, never a package name. To read another handbook, pass its file with <code>--bundle</code>. For example, <code>bloody-docs guide validation --bundle ./meter.docs.json</code> explains how to distinguish a failed sensor reading from a valid zero.</p>
 <table>
 <thead>
@@ -287,7 +288,8 @@ bloody-docs build --format html
 bloody-docs build --target cli --format json
 bloody-docs build --target api -o reference.<span class='tag'>md</span>
 </code></pre>
-<p>Use <code>-o DIR</code> to change the destination, or <code>-o FILE.md</code>, <code>-o FILE.html</code> or <code>-o FILE.json</code> for a single reference. A format filter writes just the selected reference files. Use <code>--bundle</code> for a portable <code>docs.json</code> or <code>--reader</code> for a standalone reader in <code>dist/</code>.</p>
+<p>Use <code>-o DIR</code> to change the destination. Directory builds always include JSON references, the named <code>.docs.json</code> bundle and <code>llms.txt</code>. <code>--format=html</code> adds HTML, <code>--format=md</code> adds Markdown and <code>--format=json</code> skips both. Omit the filter to get both presentations and the configured project extras.</p>
+<p>The CLI reads the bundle for <code>guide</code>, <code>map</code>, <code>show</code> and <code>search</code>. A single reference JSON array lacks the package metadata and guides. Use <code>--bundle</code> for a portable <code>docs.json</code> or <code>--reader</code> for a standalone reader in <code>dist/</code>. To export just one file, specify its name with <code>-o FILE.md</code>, <code>-o FILE.html</code> or <code>-o FILE.json</code>.</p>
 <h3 id='project-build'>Project build</h3>
 <p>To customize the build, save <code>bloody-docs.json</code> beside <code>package.blood</code>. All fields are optional. Paths are relative to the package directory.</p>
 <pre><code class="language-json">{
