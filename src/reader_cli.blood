@@ -1,0 +1,144 @@
+namespace bloody_docs
+
+/// Query a documentation bundle offline.
+@derive(cli.Command)
+@cli.Command(name: "bloody-reader")
+priv enum ReaderCommands {
+    /// Print a shell script for live topic, command and symbol completion.
+    Completion {
+        /// Shell: bash or zsh.
+        @cli.Command(positional: true)
+        shell: str,
+    },
+    /// Read a complete guide or one section of the installed handbook.
+    Guide {
+        /// Guide ID (api), section (api/build), or list. Omit for the full topic index.
+        @cli.Command(positional: true)
+        topic: Option<str>,
+        /// Read a JSON bundle file instead of the installed handbook.
+        bundle: Option<str>,
+        /// Output: tty (default), md or json.
+        format: Option<str>,
+        /// Shorthand for --format=json.
+        @cli.Command(count: true)
+        json: u64,
+    },
+    /// Explore guides, commands and symbols. Use a guide ID to list its sections.
+    Map {
+        /// Package name, JSON bundle path or installed guide prefix.
+        @cli.Command(positional: true)
+        package: Option<str>,
+        /// Guide, symbol or command prefix such as cli/.
+        @cli.Command(positional: true)
+        prefix: Option<str>,
+        /// Output: tty (default), md or json.
+        format: Option<str>,
+        /// Shorthand for --format=json.
+        @cli.Command(count: true)
+        json: u64,
+    },
+    /// Read a guide, section, symbol contract or command by exact ID.
+    Show {
+        /// Documentation ID, package name or bundle path.
+        @cli.Command(positional: true)
+        symbol_or_package: str,
+        /// Documentation ID when a package was supplied.
+        @cli.Command(positional: true)
+        symbol: Option<str>,
+        /// Output: tty (default), md or json.
+        format: Option<str>,
+        /// Shorthand for --format=json.
+        @cli.Command(count: true)
+        json: u64,
+    },
+    /// Search guides, commands and API docs. Use -- before a flag name.
+    Search {
+        /// Search text or package name or bundle path.
+        @cli.Command(positional: true)
+        text_or_package: str,
+        /// Search text when a package was supplied.
+        @cli.Command(positional: true)
+        text: Option<str>,
+        /// Output: tty (default), md or json.
+        format: Option<str>,
+        /// Shorthand for --format=json.
+        @cli.Command(count: true)
+        json: u64,
+    },
+}
+
+@derive(std.Eq, Copy)
+priv enum ReaderFormat { Tty, Markdown, Json }
+
+priv struct ReaderArgs { command: str, parts: Vec<str>, format: ReaderFormat, bundle: Option<str> }
+
+priv fn reader_parts(command: str, first: Option<str>, second: Option<str>, bundle: Option<str>, json: u64, format: Option<str>) -> Option<ReaderArgs> {
+    if json > 1 || (json == 1 && format.is_some()) { return .None }
+    let output = match format ?? "tty" {
+        "tty" => if json == 1 { ReaderFormat.Json } else { ReaderFormat.Tty },
+        "md" => ReaderFormat.Markdown,
+        "json" => ReaderFormat.Json,
+        _ => { return .None },
+    }
+    let parts: Vec<str> = []
+    if first is .Some(a) { parts.push(a.clone()) }
+    if second is .Some(b) { parts.push(b.clone()) }
+    .Some(ReaderArgs { command: command.clone(), parts, format: output, bundle: bundle.clone() })
+}
+
+priv fn command_index(args: Vec<str>) -> u64 {
+    if args.len() > 2 && args[0] == "--format" { return 2 }
+    if args.len() > 1 && (args[0] == "--json" || args[0].starts_with("--format=")) { return 1 }
+    0
+}
+
+priv fn reader_args(args: Vec<str>) -> Option<ReaderArgs> {
+    let words = args.clone()
+    let index = command_index(args)
+    if index > 0 {
+        words[0] = args[index].clone()
+        for i in 0..index { words[i + 1] = args[i].clone() }
+    }
+    let parsed = cli.parse<ReaderCommands>(words) ?? { return .None }
+    match parsed {
+        .Completion { .. } => .None,
+        .Guide { topic, bundle, json, format } => reader_parts("guide", topic, .None, bundle, json, format),
+        .Map { package, prefix, json, format } => reader_parts("map", package, prefix, .None, json, format),
+        .Show { symbol_or_package, symbol, json, format } => reader_parts("show", .Some(symbol_or_package), symbol, .None, json, format),
+        .Search { text_or_package, text, json, format } => reader_parts("search", .Some(text_or_package), text, .None, json, format),
+    }
+}
+
+/// Run the offline command parser and query the selected bundle.
+pub fn run_reader() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let args = std.os.args()
+    let exe = executable()
+    let name = std.path.file_name(exe) ?? "bloody-reader"
+    let dedicated = name != "bloody-reader"
+    let sidecar = if dedicated { "$exe.docs.json" }
+        else { std.path.join(std.path.parent(exe) ?? ".", "bloody-docs.docs.json") }
+    if !args.is_empty() && args[0] == "--complete" {
+        return complete_reader(args.slice(1, args.len()), sidecar, dedicated) ?? 1
+    }
+    let index = command_index(args)
+    let cmd = if args.is_empty() { "" } else { args[index].clone() }
+    let help = args.is_empty()
+    for arg in args {
+        if arg == "--" && cmd == "search" { break }
+        if arg == "--help" || arg == "-h" { help = true; break }
+    }
+    let status = if help { 0 } else if cmd == "completion" {
+        if args.len() != 2 { 2 } else { install_completion(name, args[1]) ?? 1 }
+    } else {
+        read_docs(args, sidecar, dedicated) ?? { std.sys.Stdio.eprintln("Cannot write output"); return 1 }
+    }
+    if help || status == 2 {
+        if dedicated {
+            std.sys.Stdio.eprintln("$name guide [TOPIC|list]\n$name map [PREFIX]\n$name show ID\n$name search TEXT\n$name completion bash|zsh\nOutput: --format=tty (default), --format=md or --format=json (alias --json).")
+        } else {
+            let spec = cli.describe<ReaderCommands>("")
+            std.sys.Stdio.eprintln(cli.help(spec, spec.find_child(cli.ROOT_CMD, cmd) ?? cli.ROOT_CMD, .Long))
+        }
+    }
+    status
+}

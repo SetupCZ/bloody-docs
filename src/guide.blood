@@ -90,3 +90,50 @@ test "guide navigation ignores fenced headings and escapes table cells" {
     assert html.replace("\n", "").contains("<td><code>-o</code></td><td>&lt;file&gt;</td>")
     assert html.contains("{{title}}")
 }
+
+priv fn default_layout() -> str {
+    """
+    <!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{title}}</title>
+    ${default_theme()}
+    <style>
+    nav{font-size:14px;line-height:1.45}
+    nav ul{list-style:none;margin:0;padding:0}
+    nav a{padding:5px 0}
+    nav>ul>li>a{color:var(--ink);font-weight:600;margin-top:8px}
+    nav ul ul{padding-left:var(--pad);border-left:1px solid var(--rule)}
+    nav b{color:var(--accent);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+    h2{margin:2em 0 .6em;border-top:1px solid var(--rule);padding-top:var(--gap);font-size:1.55em;line-height:1.3;letter-spacing:-.025em}
+    h3{margin:1.6em 0 .4em;font-size:1.15em}
+    :is(h2,h3):target{color:var(--accent)}
+    blockquote{margin:var(--gap) 0;padding-left:var(--pad);border-left:3px solid var(--accent);color:var(--dim)}
+    table{width:100%;border-collapse:collapse;margin:var(--gap) 0;font-size:.94em}
+    th{background:var(--soft)}
+    th,td{text-align:left;vertical-align:top;padding:.6rem;border-bottom:1px solid var(--rule)}
+    body:has(nav>ul:empty){display:block;max-width:1120px}nav:has(>ul:empty){display:none}
+    </style>
+    <nav aria-label="Contents"><b>Contents</b>{{toc}}</nav><main><h1>{{title}}</h1>{{body}}</main></html>
+    """
+}
+
+// A portable, single-page handbook. Shift headings using parser offsets so
+// heading-like text inside fenced examples stays byte-for-byte intact.
+priv fn handbook_markdown(title: str, documents: Vec<Document>) -> str {
+    let md = "# $title\n\n"
+    for doc in documents {
+        let source = doc.source
+        let sections = headings(source)
+        let cursor: u64 = 0
+        if sections.is_empty() || sections[0].level != 1 { md.push("## ${doc.id}\n\n") }
+        for h in sections {
+            md.push(source[cursor..h.start])
+            let level = std.num.min(h.level + 1, 6)
+            md.push("${"######"[0..level]} ${h.title}")
+            cursor = h.end
+        }
+        md.push(source[cursor..source.len()])
+        md.push("\n\n")
+    }
+    md
+}

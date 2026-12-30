@@ -36,22 +36,31 @@ jobs:
           blood pkg fetch
           blood check
           blood test
-          blood build -o "bloody-docs-$PLATFORM"
-          "./bloody-docs-$PLATFORM" build examples/meter
+          blood build --release --opt z --lto full -o bloody-docs
+          blood build bloody_reader.main --release --opt z --lto full -o bloody-reader
+          ./bloody-docs build examples/meter
           grep -Fxq '## meter.sample' examples/meter/docs/site/reference.md
-          "./bloody-docs-$PLATFORM" build examples/meter --bundle -o meter.docs.json
-          PATH=/usr/bin:/bin "./bloody-docs-$PLATFORM" guide validation --format=md --bundle meter.docs.json | grep -q 'Zero is a valid reading'
-          PATH=/usr/bin:/bin "./bloody-docs-$PLATFORM" show meter.ready --json | grep -Fq '"services":["Instruments"]'
-          "./bloody-docs-$PLATFORM" build examples/meter --reader
-          "./bloody-docs-$PLATFORM" build --bundle -o dist/bloody-docs.docs.json
-          cp "bloody-docs-$PLATFORM" dist/bloody-docs
+          ./bloody-docs build examples/meter --bundle -o meter.docs.json
+          PATH=/usr/bin:/bin ./bloody-reader guide validation --format=md --bundle meter.docs.json | grep -q 'Zero is a valid reading'
+          PATH=/usr/bin:/bin ./bloody-reader show meter.ready --json | grep -Fq '"services":["Instruments"]'
+          ./bloody-docs build examples/meter --reader
+          cmp bloody-reader dist/meter
+          ./bloody-docs build --bundle -o dist/bloody-docs.docs.json
+          cp bloody-reader dist/bloody-reader
+          mv bloody-reader "bloody-reader-$PLATFORM"
+          mv bloody-docs "bloody-docs-$PLATFORM"
           export PATH="$PWD/dist:/usr/bin:/bin"
           cd "$RUNNER_TEMP"
-          bloody-docs guide api/build --format=md | grep -q 'format html'
+          bloody-reader guide api/build --format=md | grep -q 'format html'
           meter guide validation --format=md | grep -q 'Zero is a valid reading'
           meter --json show meter.sample | grep -Fq '"failures":["OutOfRange"]'
       - uses: actions/upload-artifact@v6
         with:
           name: bloody-docs-${{ matrix.platform }}
           path: bloody-docs-${{ matrix.platform }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bloody-reader-${{ matrix.platform }}
+          path: bloody-reader-${{ matrix.platform }}
           if-no-files-found: error

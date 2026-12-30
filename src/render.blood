@@ -1,0 +1,38 @@
+namespace bloody_docs
+
+@derive(Copy)
+priv struct Outputs { md: bool = true, html: bool = true, json: bool = true, bundle: bool = true }
+
+// These renderers only need a snapshot. Preview and disk exports use the
+// same Markdown, and structured JSON never needs to parse rendered text.
+priv fn api_files(book: Bundle, display: str, reference: str, outputs: Outputs, mut files: Vec<Artifact>) {
+    if !book.entries.is_empty() {
+        if outputs.md || outputs.html {
+            let md = api_markdown(display, book.entries)
+            if outputs.md { files.push(document("$reference.md", md)) }
+            if outputs.html { files.push(document("$reference.html", render_reference(md))) }
+        }
+        if outputs.json { files.push(document("$reference.json", std.json.encode(book.entries))) }
+    }
+}
+
+priv fn render_pages(snapshot: Publication, display: str, layout: str, outputs: Outputs) -> Vec<Artifact> {
+    let files: Vec<Artifact> = []
+    let book = snapshot.book
+    api_files(book, display, "reference", outputs, mut files)
+    if !snapshot.guides.is_empty() {
+        if outputs.md || outputs.html {
+            let md = handbook_markdown(display, snapshot.guides)
+            if outputs.md { files.push(document("guides.md", md)) }
+            if outputs.html { files.push(document("index.html", project_guide(md, layout, book.package, snapshot.blood))) }
+        }
+        if outputs.json { files.push(document("guides.json", std.json.encode(book.topics))) }
+    }
+    if !book.commands.is_empty() {
+        let md = snapshot.cli_markdown
+        if outputs.md { files.push(document("cli.md", md)) }
+        if outputs.html { files.push(document("cli.html", project_guide(md, layout, book.package, snapshot.blood))) }
+        if outputs.json { files.push(document("cli.json", std.json.encode(book.commands))) }
+    }
+    files
+}

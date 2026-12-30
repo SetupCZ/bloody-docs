@@ -1,0 +1,46 @@
+namespace bloody_docs
+
+// Use the UI kit's precomputed sRGB values, so the exported page needs no runtime.
+priv fn css_rgb(rgb: u32) -> str {
+    "rgb(${rgb >> 16} ${(rgb >> 8) & 255} ${rgb & 255})"
+}
+
+priv fn palette(theme: ui.tokens.Theme) -> str {
+    """
+    --paper:${css_rgb(theme.tone(.Base).rgb)};--soft:${css_rgb(theme.tone(.Raised).rgb)};
+    --pane:${css_rgb(theme.tone(.Sunken).rgb)};--rule:${css_rgb(theme.tone(.Selected).rgb)};
+    --ink:${css_rgb(theme.ink(.Text).rgb)};--dim:${css_rgb(theme.ink(.Quiet).rgb)};
+    --accent:${css_rgb(theme.ink(.Accent).rgb)};--link:${css_rgb(theme.ink(.Link).rgb)};
+    --ok:${css_rgb(theme.ink(.Ok).rgb)};--warn:${css_rgb(theme.ink(.Warn).rgb)};
+    --danger:${css_rgb(theme.ink(.Danger).rgb)};
+    """
+}
+
+priv fn default_theme() -> str {
+    """
+    <style id="bloody-docs-theme">
+    :root{color-scheme:light dark;${palette(.Light)}
+    --pad:${ui.tokens.SPACE_LG}px;--gap:${ui.tokens.SPACE_XL}px;--radius:${ui.tokens.RADIUS_LG}px}
+    @media(prefers-color-scheme:dark){:root{${palette(.Dark)}}}
+    *{box-sizing:border-box}
+    body{margin:auto;max-width:1504px;padding:0 clamp(16px,3vw,48px);display:grid;grid-template-columns:clamp(210px,19vw,268px) minmax(0,1fr);gap:clamp(24px,3vw,48px);background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+    nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:48px var(--pad) 48px 0}
+    nav a{display:block;color:var(--dim);text-decoration:none;overflow-wrap:anywhere}
+    nav a:hover,nav a:focus-visible,nav a:target{color:var(--accent)}
+    main{min-width:0;padding:42px 0 15vh;overflow-wrap:anywhere}
+    h1{font-size:clamp(32px,4vw,48px);letter-spacing:-.04em;line-height:1.15;margin:0 0 var(--gap)}
+    h2,h3,article{scroll-margin-top:var(--gap)}
+    a{color:var(--link);text-underline-offset:.18em}
+    img{max-width:100%;height:auto}
+    code{font: .9em/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+    :not(pre)>code{background:var(--soft);border-radius:4px;padding:.13em .32em}
+    pre{background:var(--pane);color:var(--ink);border:1px solid var(--rule);border-radius:var(--radius);padding:var(--pad);overflow:auto;tab-size:4;line-height:1.6}
+    pre code{font-size:14px}
+    pre .kw{color:var(--link);font-weight:650}pre .type,pre .info{color:var(--link)}
+    pre .fn,pre .tag{color:var(--accent)}pre .str,pre .add{color:var(--ok)}
+    pre .num{color:var(--warn)}pre .note{color:var(--dim);font-style:italic}pre .del{color:var(--danger)}
+    @media(max-width:760px){body{display:block;padding:0 var(--pad)}nav{position:static;max-height:35vh;padding:var(--gap) 0;border-bottom:1px solid var(--rule)}main{padding-top:var(--gap)}}
+    @media print{body{display:block;background:white;color:black}nav{display:none}pre{white-space:pre-wrap}}
+    </style>
+    """
+}

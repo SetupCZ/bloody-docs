@@ -1,6 +1,10 @@
 # <img src="docs/assets/bloody-docs.png" width="48" alt=""> Bloody Docs
 
-Turn Blood signatures and `///` comments into searchable HTML, Markdown and offline docs for developers and agents.
+Turn a Markdown folder or a Blood package into a searchable offline CLI, HTML and JSON.
+
+Use `bloody-docs` to build, lint and serve documentation. Use `bloody-reader` to read guides, browse IDs and search offline. A library can ship the reader under its own name.
+
+**Upgrading from 0.6?** Move `guide`, `map`, `show` and `search` to `bloody-reader`. Keep the same arguments.
 
 ## Install
 
@@ -8,7 +12,7 @@ Paste this prompt into your coding agent:
 
 ```text
 Set up Bloody Docs using https://setupcz.github.io/bloody-docs/#manual-setup
-Then run `bloody-docs guide` to verify the installation.
+Then run `bloody-reader guide` to verify the installation.
 ```
 
 [Manual setup](https://setupcz.github.io/bloody-docs/#manual-setup) · macOS (Apple silicon) and Linux (x86-64, ARM64)
@@ -18,13 +22,33 @@ Then run `bloody-docs guide` to verify the installation.
 Bloody Docs includes its own offline handbook. Try it without the Blood compiler:
 
 ```sh
-bloody-docs guide
-bloody-docs guide api
-bloody-docs guide cli/build
-bloody-docs search "examples" --json
+bloody-reader guide
+bloody-reader guide api
+bloody-reader guide cli/build
+bloody-reader search "examples" --json
 ```
 
 Reader commands default to terminal output (`--format=tty`). Use `--format=md` for Markdown or `--json` (short for `--format=json`) for structured output.
+
+## Turn Markdown into a CLI
+
+Given `manual/setup/install.md` with a `## Linux` section:
+
+```sh
+bloody-docs build manual --reader
+./dist/manual guide list
+./dist/manual map setup
+./dist/manual show setup/install/linux
+./dist/manual guide setup/install
+./dist/manual guide setup/install/linux
+./dist/manual search linux --json
+```
+
+Ship `dist/manual` and `dist/manual.docs.json` together. Building and reading Markdown guides works without the Blood compiler. [Guide IDs and exports](docs/api.md#build-from-markdown)
+
+At an npm package root, `bloody-docs build` reads `README.md` and Markdown under `docs/`. To use TypeDoc output instead, run `bloody-docs build build/docs`.
+
+For [Tab completion](docs/api.md#tab-completion) of topics and symbols, put `dist/` on `PATH` and run `eval "$(manual completion zsh)"` or `eval "$(manual completion bash)"`.
 
 ## Quickstart
 
@@ -34,7 +58,7 @@ With [Blood](https://github.com/anomalyco/blood#get-started) on your `PATH`, run
 bloody-docs serve
 ```
 
-Open [127.0.0.1:8080](http://127.0.0.1:8080/). Save a `.blood` file to refresh. Press Ctrl+C to stop.
+The preview opens at [127.0.0.1:8080](http://127.0.0.1:8080/). Use `--auto-open=disable` to skip opening the browser. Save a `.blood` file to refresh. Press Ctrl+C to stop.
 
 ### Write docs
 
@@ -65,7 +89,7 @@ The executable targets the build machine’s OS and architecture. For a portable
 
 ```sh
 bloody-docs build --bundle
-bloody-docs guide list --bundle docs.json
+bloody-reader guide list --bundle docs.json
 ```
 
 Share `docs.json` and `llms.txt` with your release. The bundle includes the public API, README and top-level `docs/*.md` guides. Prefix drafts with `_`.
@@ -75,6 +99,8 @@ Bundle and reader builds generate `llms.txt` with a link to the bundle and offli
 ### Build documentation
 
 Run `bloody-docs build` to generate Markdown, HTML, JSON, an offline bundle and `llms.txt` in `docs/site/`. Bloody Docs discovers the public API, the CLI or both. Add `--watch` to rebuild on save.
+
+Default HTML pages follow your system’s light or dark theme. Label fenced code blocks with a language such as `ts`, `blood` or `json` for offline syntax highlighting.
 
 Use `--target api` or `--target cli` to narrow the content. Directory builds keep the JSON references, offline bundle and `llms.txt` even with `--format=md` or `--format=html`. [See the CLI example](docs/api.md#generate-a-cli-reference).
 
@@ -89,9 +115,10 @@ Example output for [Meter](examples/meter/lib.blood), a sample Blood library tha
 <details>
 <summary>Install options and development</summary>
 
-- Rerun the installer to update. Remove `bloody-docs` and `bloody-docs.docs.json` from `~/.local/bin` to uninstall.
+- Rerun the installer to update. Remove `bloody-docs`, `bloody-reader` and `bloody-docs.docs.json` from `~/.local/bin` to uninstall.
 - Set `BLOODY_DOCS_BIN_DIR` to change the destination. Add it to your shell’s `PATH`.
 - From a checkout: `sh install.sh --local` builds from source. Run `blood test` to test.
+- For local `--reader` exports, build the reader alongside the author tool with `blood build bloody_reader.main --release --opt z --lto full -o bloody-reader`.
 - Run `blood pkg fetch`, `blood build -o bloody-docs`, then `./bloody-docs build` to build this handbook at `docs/site/index.html`. See the [build definition](bloody-docs.json) and [CLI reference](https://setupcz.github.io/bloody-docs/cli.html).
 
 </details>

@@ -10,8 +10,17 @@ priv fn executable() -> str needs { std.sys.Env, std.sys.Fs } {
 priv fn publish_reader(dir: str, book: Bundle) -> u8
     needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
     let name = book.package.name.clone()
+    if name == "bloody-docs" || name == "bloody-reader" || name == "llms.txt" {
+        std.sys.Stdio.eprintln("Reserved reader name '$name'. Choose another name in bloody-docs.json.")
+        return 1
+    }
     let path = std.path.join(dir, name)
-    let source = std.sys.Fs.resolve(executable())?
+    let author = std.sys.Fs.resolve(executable())?
+    let source = std.path.join(std.path.parent(author) ?? ".", "bloody-reader")
+    if !std.sys.Fs.exists(source)? {
+        std.sys.Stdio.eprintln("Missing $source. Install bloody-reader beside bloody-docs to export a reader.")
+        return 1
+    }
     std.sys.Fs.make_dir_all(dir)?
     if std.sys.Fs.exists(path)? {
         if !std.bytes.eq(std.sys.Fs.read(source)?, std.sys.Fs.read(path)?) {

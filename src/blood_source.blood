@@ -1,0 +1,111 @@
+namespace bloody_docs
+
+@derive(std.Json)
+priv struct Toolchain { version: str }
+
+priv fn blood_publication(dir: str, plan: Project, lint: bool) -> Option<Publication>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
+    if !valid_target(plan.target) {
+        std.sys.Stdio.eprintln("Expected target: auto, api, cli or both")
+        return .None
+    }
+    let .Some(meta) = package_info(dir)? else { return .None }
+    let info = PackageInfo { name: meta.name.clone(), version: meta.version.clone() }
+    let .Some(index) = compiler_index(dir)? else { return .None }
+    let roots: Vec<str> = []
+    let prefix = "impl cli.Command for "
+    for sym in index.sigs {
+        if sym.kind == "impl" && !sym.file.starts_with(".blood/pkgs/") && sym.sig.starts_with(prefix) {
+            roots.push(sym.sig[prefix.len()..sym.sig.len()].trim())
+        }
+    }
+    let cli = ""
+    if plan.target != "api" {
+        if !plan.cli.is_empty() { cli = plan.cli.clone() }
+        else if roots.len() == 1 { cli = roots[0].clone() }
+        else if roots.len() > 1 {
+            std.sys.Stdio.eprintln("Multiple CLI types. Set cli in bloody-docs.json to one of: ${std.text.join(roots, ", ")}")
+            return .None
+        } else if plan.target != "auto" {
+            std.sys.Stdio.eprintln("No cli.Command implementation found in $dir")
+            return .None
+        }
+    }
+    let entries: Vec<Entry> = []
+    if plan.target != "cli" {
+        let exclude: Vec<str> = if plan.target == "auto" && !cli.is_empty() { [meta.entry.clone(), cli.clone()] } else { [] }
+        entries = collect_entries(dir, index, exclude)? ?? { return .None }
+        if entries.is_empty() && (cli.is_empty() || plan.target == "both") {
+            std.sys.Stdio.eprintln("No public symbols in $dir")
+            return .None
+        }
+        if validate_entries(dir, mut entries, lint) != 0 && lint { return .None }
+    }
+    let topics = read_topics(dir)?
+    let .Some(commands) = add_commands(dir, cli, mut topics)? else { return .None }
+    let book = Bundle { schema: 1, package: move info, topics: move topics, entries: move entries, commands: move commands.pages }
+    let version = if !plan.guides.is_empty() || !cli.is_empty() {
+        std.json.decode<Toolchain>(compiler(dir, ["--json", "--version"])?)?.version
+    } else { "" }
+    .Some(Publication { book: move book, cli_markdown: move commands.markdown, blood: version })
+}
+
+priv fn validate_entries(dir: str, mut entries: Vec<Entry>, lint: bool) -> u64
+    needs { std.sys.Fs, std.sys.Stdio } {
+    let links = entry_links(entries)
+    let warnings: u64 = 0
+    for i in 0..entries.len() {
+        let entry = entries[i]
+        links.references = []
+        links.warnings = validate(entry.symbol.sig, entry.documentation)
+        check_links(entry, mut links)
+        warnings += links.warnings.len()
+        report(dir, entry.symbol, links.warnings, lint)
+        entries[i].links = std.mem.take(mut links.references)
+    }
+    warnings
+}
+
+// Keep publication opt-in: no recursive crawl of generated sites or nested packages.
+priv fn guide_files(dir: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let files: Vec<str> = []
+    let docs = std.path.join(dir, "docs")
+    if std.sys.Fs.exists(docs)? {
+        for file in std.sys.Fs.list(docs)? {
+            if file.kind == .File && file.name.ends_with(".md") && !file.name.starts_with(".") && !file.name.starts_with("_") {
+                files.push("docs/${file.name}")
+            }
+        }
+    }
+    files.sort()
+    if std.sys.Fs.exists(std.path.join(dir, "README.md"))? {
+        let all: Vec<str> = ["README.md"]
+        for file in files { all.push(file.clone()) }
+        return all
+    }
+    files
+}
+
+priv fn read_topics(dir: str) -> Vec<Topic> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let topics: Vec<Topic> = []
+    for file in guide_files(dir)? {
+        split_topics(file, std.sys.Fs.read_text(std.path.join(dir, file))?, mut topics)
+    }
+    topics
+}
+
+priv fn lint_package(dir: str, examples: bool) -> u8
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
+    let .Some(index) = compiler_index(dir)? else { return 1 }
+    let .Some(entries) = collect_entries(dir, index, [])? else { return 1 }
+    if entries.is_empty() { std.sys.Stdio.eprintln("No public symbols in $dir"); return 1 }
+    let count = entries.len()
+    let warnings = validate_entries(dir, mut entries, true)
+    let noun = if warnings == 1 { "error" } else { "errors" }
+    std.sys.Stdio.write_out("Checked $count symbols: $warnings $noun\n")?
+    if warnings > 0 { return 1 }
+    if examples { return verify_examples(dir, entries)? }
+    0
+}

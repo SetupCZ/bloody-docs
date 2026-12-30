@@ -1,0 +1,65 @@
+namespace bloody_docs
+
+// Shells pass completed words only. Keep document IDs as data, never shell code.
+priv fn complete_reader(words: Vec<str>, sidecar: str, dedicated: bool) -> u8
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let cmd = ""
+    let source = ""
+    let value = ""
+    for word in words {
+        if value == "--format" { value = ""; continue }
+        if value == "--bundle" { source = word.clone(); value = ""; continue }
+        if word == "--format" || word == "--bundle" { value = word.clone(); continue }
+        if word == "--json" || word.starts_with("--format=") { continue }
+        if word.starts_with("--bundle=") { source = word[9..word.len()].clone(); continue }
+        if cmd.is_empty() { cmd = word.clone(); continue }
+        if dedicated || cmd == "guide" || !source.is_empty() { return 0 }
+        source = word.clone()
+    }
+    if value == "--format" { std.sys.Stdio.write_out("tty\nmd\njson\n")?; return 0 }
+    if !value.is_empty() { return 0 }
+    if cmd.is_empty() { std.sys.Stdio.write_out("guide\nmap\nshow\nsearch\ncompletion\n")?; return 0 }
+    if cmd == "completion" { std.sys.Stdio.write_out("bash\nzsh\n")?; return 0 }
+    if cmd != "guide" && cmd != "show" && cmd != "map" { return 0 }
+    if dedicated && !source.is_empty() { return 0 }
+    let path = if cmd == "guide" && !source.is_empty() { source.clone() } else { sidecar.clone() }
+    let parts: Vec<str> = if cmd != "guide" && !source.is_empty() { [source.clone(), ""] } else { [] }
+    let .Some(resolved) = resolve_reader(cmd, parts, path, dedicated) else { return 1 }
+    let ids: Set<str> = Set.new()
+    if cmd == "guide" { let _ = ids.insert("list") }
+    for topic in resolved.book.topics { let _ = ids.insert(topic.id.clone()) }
+    if cmd != "guide" {
+        for page in resolved.book.commands { let _ = ids.insert(page.id.clone()) }
+        for entry in resolved.book.entries { let _ = ids.insert(entry.symbol.name.clone()) }
+    }
+    let out = ""
+    for id in ids.items_view() {
+        if !id.contains("\n") && !id.contains("\r") { out.push("$id\n") }
+    }
+    std.sys.Stdio.write_out(out)?
+    0
+}
+
+priv fn install_completion(name: str, shell: str) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let script = match shell {
+        "zsh" => r#"_bloody_reader() {
+    local -a candidates
+    candidates=("${(@f)$("${words[1]}" --complete "${(@)words[2,CURRENT-1]}" 2>/dev/null)}")
+    compadd -a candidates
+}
+compdef _bloody_reader "#,
+        "bash" => r#"_bloody_reader() {
+    local id quoted cur="${COMP_WORDS[COMP_CWORD]}"
+    COMPREPLY=()
+    while IFS= read -r id; do
+        [[ $id == "$cur"* ]] || continue
+        printf -v quoted '%q' "$id"
+        COMPREPLY+=("$quoted")
+    done < <("${COMP_WORDS[0]}" --complete "${COMP_WORDS[@]:1:COMP_CWORD-1}" 2>/dev/null)
+}
+complete -F _bloody_reader -- "#,
+        _ => { return 2 },
+    }
+    std.sys.Stdio.write_out("$script${std.os.shell_quote(name)}\n")?
+    0
+}

@@ -17,10 +17,11 @@ priv fn index_text(book: Bundle, file: str, dedicated: bool, title: str, extra: 
     let name = book.package.name.clone()
     let url = ""
     std.url.encode_component(mut url, file)
-    let reader = if dedicated { std.os.shell_quote("./$name") } else { "bloody-docs" }
+    let reader = if dedicated { std.os.shell_quote("./$name") } else { "bloody-reader" }
     let arg = if dedicated { "" } else { " ${std.os.shell_quote("./$file")}" }
     let guide = if dedicated { "$reader guide" } else { "$reader guide --bundle$arg" }
-    let text = "# $title ${book.package.version}\n\n"
+    let heading = "$title ${book.package.version}".trim()
+    let text = "# $heading\n\n"
     let summary = ""
     for topic in book.topics {
         if topic.id != "overview" { continue }
@@ -28,11 +29,19 @@ priv fn index_text(book: Bundle, file: str, dedicated: bool, title: str, extra: 
         if intro.len() <= 400 && !intro.starts_with("```") && !intro.starts_with("![") { summary = intro }
         break
     }
-    if summary.is_empty() { summary = "Documentation for the $name Blood package." }
+    if summary.is_empty() {
+        summary = if book.entries.is_empty() && book.commands.is_empty() { "Guides for $title." }
+            else { "Documentation for the $name Blood package." }
+    }
     text.push("> $summary\n\n")
     if !extra.is_empty() { text.push("${extra.trim()}\n\n") }
     text.push("## Documentation\n\n")
     text.push("- [Offline bundle](./$url): ${inventory(book)}.\n")
+    if book.entries.is_empty() && book.commands.is_empty() && !reference.is_empty() {
+        if outputs.md { text.push("- [Guides](./guides.md)\n") }
+        if outputs.html { text.push("- [HTML handbook](./index.html)\n") }
+        if outputs.json { text.push("- [Guide topics](./guides.json)\n") }
+    }
     if !book.entries.is_empty() {
         text.push("\n## API reference\n\n")
         if !reference.is_empty() { text.push(reference_links("Public API", reference, outputs)) }
@@ -44,7 +53,7 @@ priv fn index_text(book: Bundle, file: str, dedicated: bool, title: str, extra: 
         else { text.push("Read `commands` in the bundle or use `show` with a command ID.\n") }
     }
     text.push("\n## Offline queries\n\nRun from this directory")
-    if !dedicated { text.push(" with `bloody-docs` on PATH") }
+    if !dedicated { text.push(" with `bloody-reader` on PATH") }
     text.push(":\n\n```sh\n$guide list --json\n")
     if !queries.is_empty() {
         for id in queries { text.push("$guide ${std.os.shell_quote(id)} --json\n") }
@@ -56,6 +65,9 @@ priv fn index_text(book: Bundle, file: str, dedicated: bool, title: str, extra: 
         }
     }
     text.push("$reader map$arg --json\n")
+    if book.entries.is_empty() && book.commands.is_empty() && !book.topics.is_empty() {
+        text.push("$reader show$arg ${std.os.shell_quote(book.topics[0].id)} --json\n")
+    }
     if !book.entries.is_empty() {
         let symbol = book.entries[0].symbol.name.clone()
         let first = summary.len() + 2

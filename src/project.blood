@@ -8,6 +8,8 @@ priv struct Project {
     output: str = "docs/site",
     target: str = "auto",
     title: str = "",
+    name: str = "",
+    version: str = "",
     template: str = "",
     cli: str = "",
     guides: Vec<GuidePage> = [],
@@ -18,18 +20,11 @@ priv struct Project {
     archive: str = "",
 }
 
-@derive(std.Json)
-priv struct Toolchain { version: str }
-
-priv struct Artifact { name: str, data: Vec<u8>, marker: str = "", preserve: bool = false }
-
-priv fn index_file(name: str, file: str, text: str) -> Artifact {
-    let marker = index_marker(file)
-    Artifact { name: name.clone(), data: std.bytes.of_str("$text$marker"), marker }
-}
-
-priv fn document(name: str, text: str) -> Artifact {
-    Artifact { name: name.clone(), data: std.bytes.of_str(text) }
+priv struct Publication {
+    book: Bundle,
+    cli_markdown: str = "",
+    blood: str = "",
+    guides: Vec<Document> = [],
 }
 
 priv fn local_path(path: str) -> bool {
@@ -42,81 +37,22 @@ priv fn project_error(message: str) -> u8 needs { std.sys.Stdio } {
     1
 }
 
-// Collect the public surface once. All exports describe that same snapshot.
-priv struct Publication { book: Bundle, markdown: str }
-
-priv fn publication(dir: str, plan: Project, lint: bool) -> Option<Publication>
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
-    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
-    if !valid_target(plan.target) {
-        std.sys.Stdio.eprintln("Expected target: auto, api, cli or both")
-        return .None
-    }
-    let .Some(meta) = package_info(dir)? else { return .None }
-    let info = PackageInfo { name: meta.name.clone(), version: meta.version.clone() }
-    let .Some(index) = compiler_index(dir)? else { return .None }
-    let roots: Vec<str> = []
-    let prefix = "impl cli.Command for "
-    for sym in index.sigs {
-        if sym.kind == "impl" && !sym.file.starts_with(".blood/pkgs/") && sym.sig.starts_with(prefix) {
-            roots.push(sym.sig[prefix.len()..sym.sig.len()].trim())
-        }
-    }
-    let cli = ""
-    if plan.target != "api" {
-        if !plan.cli.is_empty() { cli = plan.cli.clone() }
-        else if roots.len() == 1 { cli = roots[0].clone() }
-        else if roots.len() > 1 {
-            std.sys.Stdio.eprintln("Multiple CLI types. Set cli in bloody-docs.json to one of: ${std.text.join(roots, ", ")}")
-            return .None
-        } else if plan.target != "auto" {
-            std.sys.Stdio.eprintln("No cli.Command implementation found in $dir")
-            return .None
-        }
-    }
-    let entries: Vec<Entry> = []
-    if plan.target != "cli" {
-        let exclude: Vec<str> = if plan.target == "auto" && !cli.is_empty() { [meta.entry.clone(), cli.clone()] } else { [] }
-        entries = collect_entries(dir, index, exclude)? ?? { return .None }
-        if entries.is_empty() && (cli.is_empty() || plan.target == "both") {
-            std.sys.Stdio.eprintln("No public symbols in $dir")
-            return .None
-        }
-        let unused = ""
-        if prepare(dir, mut entries, lint, false, mut unused) != 0 && lint { return .None }
-    }
-    let topics = read_topics(dir)?
-    let .Some(commands) = add_commands(dir, cli, mut topics)? else { return .None }
-    let book = Bundle { schema: 1, package: move info, topics: move topics, entries: move entries, commands: move commands.pages }
-    .Some(Publication { book: move book, markdown: move commands.markdown })
-}
-
-@derive(Copy)
-priv struct Outputs { md: bool = true, html: bool = true, json: bool = true, bundle: bool = true }
-
-priv fn project_package(book: Bundle, primary: bool, title: str, extra: str, queries: Vec<str>, outputs: Outputs, mut files: Vec<Artifact>)
+priv fn bundle_files(book: Bundle, primary: bool, title: str, extra: str, queries: Vec<str>, outputs: Outputs, mut files: Vec<Artifact>)
     -> bool needs { std.sys.Stdio } {
     let info = book.package
     let display = if title.is_empty() { info.name.clone() } else { title.clone() }
     let slug = info.name.replace("_", "-")
     let reference = if primary { "reference" } else { slug.clone() }
-    if !book.entries.is_empty() {
-        if outputs.md || outputs.html {
-            let md = "# $display\n\n"
-            let links = entry_links(book.entries)
-            for entry in book.entries { append_reference(entry, mut md, mut links) }
-            if outputs.md { files.push(document("$reference.md", md)) }
-            if outputs.html { files.push(document("$reference.html", render_reference(md))) }
-        }
-        if outputs.json { files.push(document("$reference.json", std.json.encode(book.entries))) }
-    }
     if !outputs.bundle { return true }
     let file = "$slug.docs.json"
     files.push(document(file, std.json.encode(book)))
     files.push(index_file("$slug.docs.llms.txt", file, index_text(book, file, false, display, "", [], reference, outputs)))
     if primary {
         for id in queries {
-            if id.is_empty() || id.starts_with("-") || id.contains("\n") || id == "list" || lookup(book, "guide", id, false).is_none() {
+            let found = for topic in book.topics {
+                if topic.id == id { break true }
+            } else { false }
+            if id.is_empty() || id.starts_with("-") || id.contains("\n") || id == "list" || !found {
                 std.sys.Stdio.eprintln("bloody-docs.json: Invalid guide topic '$id'")
                 return false
             }
@@ -126,13 +62,27 @@ priv fn project_package(book: Bundle, primary: bool, title: str, extra: str, que
     true
 }
 
-priv fn build_project(opt: Options, move plan: Project, snapshot: Publication) -> u8
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
-    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
+priv fn load_layout(dir: str, plan: Project, html: bool) -> Option<str>
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    if !html || plan.template.is_empty() { return .Some(default_layout()) }
+    if !local_path(plan.template) {
+        std.sys.Stdio.eprintln("Invalid template path")
+        return .None
+    }
+    let layout = std.sys.Fs.read_text(std.path.join(dir, plan.template))?
+    if !layout.contains("{{body}}") {
+        std.sys.Stdio.eprintln("Template needs {{body}}")
+        return .None
+    }
+    .Some(move layout)
+}
+
+priv fn build_project(opt: Options, move plan: Project, snapshot: Publication, samples: Vec<Bundle>) -> u8
+    needs { std.sys.Fs, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed } {
     let dir = opt.dir
     if !local_path(plan.output) { return project_error("Choose a separate output directory inside the project") }
     let out = if opt.path.is_empty() { std.path.join(dir, plan.output) } else { opt.path.clone() }
-    let files: Vec<Artifact> = []
     let filtered = !opt.format.is_empty()
     let single = filtered && opt.path.ends_with(".${opt.format}")
     let outputs = Outputs {
@@ -154,51 +104,20 @@ priv fn build_project(opt: Options, move plan: Project, snapshot: Publication) -
         extra = std.sys.Fs.read_text(std.path.join(dir, plan.introduction))?
     }
     let info = snapshot.book.package
-    if !project_package(snapshot.book, true, plan.title, extra, plan.queryTopics, outputs, mut files) { return 1 }
-    for path in plan.examples {
-        if !local_path(path) { return project_error("Invalid example package: $path") }
-        let example = std.path.join(dir, path)
-        let .Some(sample) = publication(example, Project { target: "api" }, true)? else { return 1 }
-        if !project_package(sample.book, false, "", "", [], Outputs {}, mut files) { return 1 }
+    let .Some(layout) = load_layout(dir, plan, outputs.html)? else { return 1 }
+    let display = if plan.title.is_empty() { info.name.clone() } else { plan.title.clone() }
+    let files = render_pages(snapshot, display, layout, outputs)
+    if !bundle_files(snapshot.book, true, plan.title, extra, plan.queryTopics, outputs, mut files) { return 1 }
+    for sample in samples {
+        api_files(sample, sample.package.name, sample.package.name.replace("_", "-"), Outputs {}, mut files)
+        if !bundle_files(sample, false, "", "", [], Outputs {}, mut files) { return 1 }
     }
-    if !snapshot.book.commands.is_empty() {
-        if outputs.md { files.push(document("cli.md", snapshot.markdown)) }
-        if outputs.json { files.push(document("cli.json", std.json.encode(snapshot.book.commands))) }
-    }
-    if !plan.guides.is_empty() || (!snapshot.book.commands.is_empty() && outputs.html) {
-        let layout = """
-        <!doctype html><html lang="en"><meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{{title}}</title>
-        <style>
-        :root{color-scheme:light dark;font:16px/1.55 system-ui}
-        body{max-width:52rem;margin:3rem auto;padding:0 5%;overflow-wrap:anywhere}
-        nav>ul{display:flex;flex-wrap:wrap;gap:.5rem 1rem;list-style:none;padding:0}
-        h2{margin-top:2.5rem;border-top:1px solid #8886;padding-top:1rem}
-        pre,th,code{background:#8882}pre{padding:1rem;white-space:pre-wrap;border-radius:.4rem}
-        code{padding:.1em .3em}pre code{padding:0;background:none}
-        table{width:100%;border-collapse:collapse;table-layout:fixed;margin:1rem 0}
-        th,td{text-align:left;vertical-align:top;padding:.55rem;border-bottom:1px solid #8885}
-        th:first-child{width:35%}
-        </style>
-        <h1>{{title}}</h1><nav>{{toc}}</nav><main>{{body}}</main></html>
-        """
-        if !plan.template.is_empty() {
-            if !local_path(plan.template) { return project_error("Invalid template path") }
-            layout = std.sys.Fs.read_text(std.path.join(dir, plan.template))?
+    for guide in plan.guides {
+        if !local_path(guide.source) || !guide.output.ends_with(".html") {
+            return project_error("Expected a guide source and .html output")
         }
-        if !layout.contains("{{body}}") { return project_error("Template needs {{body}}") }
-        let tool = std.json.decode<Toolchain>(compiler(dir, ["--json", "--version"])?)?
-        if !snapshot.book.commands.is_empty() {
-            files.push(document("cli.html", project_guide(snapshot.markdown, layout, info, tool.version)))
-        }
-        for guide in plan.guides {
-            if !local_path(guide.source) || !guide.output.ends_with(".html") {
-                return project_error("Expected a guide source and .html output")
-            }
-            let md = std.sys.Fs.read_text(std.path.join(dir, guide.source))?
-            files.push(document(guide.output, project_guide(md, layout, info, tool.version)))
-        }
+        let md = std.sys.Fs.read_text(std.path.join(dir, guide.source))?
+        files.push(document(guide.output, project_guide(md, layout, info, snapshot.blood)))
     }
     if single {
         if files.len() != 1 {
@@ -213,42 +132,5 @@ priv fn build_project(opt: Options, move plan: Project, snapshot: Publication) -
         if !local_path(asset) { return project_error("Invalid asset: $asset") }
         files.push(Artifact { name: std.path.file_name(asset) ?? "", data: std.sys.Fs.read(std.path.join(dir, asset))? })
     }
-    // Validate the entire manifest before publishing. Never archive stale output.
-    let names: Vec<str> = []
-    if !plan.archive.is_empty() {
-        if !local_path(plan.archive) || plan.archive.contains("/") || !plan.archive.ends_with(".zip") {
-            return project_error("Expected a .zip filename")
-        }
-        names.push(std.text.lower(plan.archive))
-    }
-    let archive = zip.Archive.new()
-    for file in mut files {
-        let name = file.name.clone()
-        if !local_path(name) || name.contains("/") || names.contains(std.text.lower(name)) {
-            return project_error("Invalid or duplicate output: $name")
-        }
-        names.push(std.text.lower(name))
-        let path = std.path.join(out, name)
-        if !file.marker.is_empty() && std.sys.Fs.exists(path)? {
-            let current = std.sys.Fs.read_text(path)?
-            if !current.ends_with(file.marker) {
-                file.data = std.bytes.of_str(current)
-                file.preserve = true
-                std.sys.Stdio.eprintln("Keeping existing $path")
-            }
-        }
-        if !plan.archive.is_empty() {
-            archive.put(name, file.data.view_of(), .Deflated) ?? { return project_error("Cannot archive $name") }
-        }
-    }
-    if !plan.archive.is_empty() {
-        files.push(Artifact { name: plan.archive.clone(), data: zip.Archive.to_bytes(archive) })
-    }
-    std.sys.Fs.make_dir_all(out)?
-    for file in files {
-        if file.preserve { continue }
-        std.sys.Fs.write_atomic(std.path.join(out, file.name), file.data)?
-    }
-    std.sys.Stdio.write_out("Built ${files.len()} files in $out\n")?
-    0
+    write_artifacts(out, plan.archive, move files)?
 }

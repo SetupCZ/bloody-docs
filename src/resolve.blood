@@ -6,7 +6,7 @@ priv fn load_bundle(path: str, source: str, local: bool) -> Option<Bundle>
     needs { std.sys.Fs, std.sys.Stdio } {
     let raw = std.sys.Fs.read_text(path) ?? {
         if local { std.sys.Stdio.eprintln("Missing documentation: $path. Keep the bundle beside the executable."); return .None }
-        std.sys.Stdio.eprintln("Cannot read $path for '$source'. Pass a bundle file or run bloody-docs build --bundle --no-watch.")
+        std.sys.Stdio.eprintln("Cannot read $path for '$source'. Pass a bundle file or run bloody-docs build --bundle.")
         return .None
     }
     let book = std.json.decode<Bundle>(raw) ?? {
@@ -28,8 +28,12 @@ priv fn resolve_reader(cmd: str, parts: Vec<str>, sidecar: str, dedicated: bool)
     let named_exists = !local && !explicit && (std.sys.Fs.exists(named) ?? false)
     if !local && !explicit && parts.len() == 1 {
         if (implicit || cmd == "map") && (first.starts_with("cli/") || (first == "cli" && (implicit || !named_exists))) { local = true }
+        else if implicit && (!first.contains(".") || first.contains("/")) { local = true }
         else if implicit { local = self_name && (std.sys.Fs.exists(sidecar) ?? false) }
-        else if cmd == "map" { local = source.starts_with("bloody_docs.") }
+        else if cmd == "map" {
+            local = source.starts_with("bloody_docs.") || first.contains("/") ||
+                (!named_exists && !self_name && !(std.sys.Fs.exists("docs.json") ?? false))
+        }
     }
     let query = if local || implicit { first } else { parts.get_cloned(1) ?? "" }
     let path = if local { sidecar.clone() }
@@ -46,7 +50,10 @@ priv fn resolve_reader(cmd: str, parts: Vec<str>, sidecar: str, dedicated: bool)
         std.sys.Stdio.eprintln("Wrong bundle: $path describes ${book.package.name}.")
         return .None
     }
-    if !local && !explicit && !implicit && source.replace("-", "_") != book.package.name {
+    if !local && !explicit && !implicit && source != book.package.name && source.replace("-", "_") != book.package.name {
+        if cmd == "map" && !named_exists && parts.len() == 1 && (std.sys.Fs.exists(sidecar) ?? false) {
+            return resolve_reader(cmd, [sidecar.clone(), source.clone()], sidecar, false)
+        }
         std.sys.Stdio.eprintln("$path describes ${book.package.name}, not $source")
         return .None
     }
@@ -71,7 +78,7 @@ priv fn read_docs(args: Vec<str>, sidecar: str, dedicated: bool) -> u8
     let .Some(text) = lookup(resolved.book, cmd, query, json) else {
         let hint = if cmd == "guide" { "guide list" } else { "map" }
         if dedicated { std.sys.Stdio.eprintln("No '$query' in $path. Try ${resolved.book.package.name} $hint.") }
-        else { std.sys.Stdio.eprintln("No '$query' in $path. Try bloody-docs guide --bundle ${std.os.shell_quote(path)} list.") }
+        else { std.sys.Stdio.eprintln("No '$query' in $path. Try bloody-reader map ${std.os.shell_quote(path)}.") }
         return 1
     }
     if parsed.format == .Tty { std.sys.Stdio.write_out(md.to_ansi(text, 80))? }
