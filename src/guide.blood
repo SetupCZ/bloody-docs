@@ -18,6 +18,10 @@ priv fn heading_id(text: str) -> str {
 }
 
 priv fn render_guide(md: str, layout: str) -> str {
+    project_guide(md, layout, PackageInfo { name: "", version: "" }, "")
+}
+
+priv fn project_guide(md: str, layout: str, info: PackageInfo, blood: str) -> str {
     let title = ""
     let toc = "<ul>"
     let body = ""
@@ -64,6 +68,9 @@ priv fn render_guide(md: str, layout: str) -> str {
         if end == layout.len() { out.push(layout[open..end]); break }
         start = end + 2
         match layout[open + 2..end].clone() {
+            "package" => out.push(escape(info.name)),
+            "version" => out.push(escape(info.version)),
+            "blood" => out.push(escape(blood)),
             "title" => out.push(title),
             "body" => out.push(body),
             "toc" => out.push(toc),

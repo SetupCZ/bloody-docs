@@ -1,0 +1,16 @@
+{
+  "title": "Bloody Docs",
+  "target": "cli",
+  "output": "docs/site",
+  "template": "docs/handbook.html",
+  "guides": [
+    { "source": "docs/guide.md", "output": "index.html" },
+    { "source": "docs/api.md", "output": "api.html" },
+    { "source": "docs/features.md", "output": "features.html" }
+  ],
+  "assets": ["docs/api.md", "docs/assets/bloody-docs.png"],
+  "examples": ["examples/meter"],
+  "introduction": "docs/_llms.md",
+  "queryTopics": ["cli/build", "cli/lint", "cli/serve"],
+  "archive": "bloody-docs-handbook.zip"
+}

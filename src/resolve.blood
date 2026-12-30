@@ -2,24 +2,15 @@ namespace bloody_docs
 
 priv struct Resolved { book: Bundle, path: str, query: str }
 
-// A bare guide argument can name a package or a handbook topic. Probe
-// docs.json only after named files, and reuse it when the package matches.
-priv fn default_bundle(name: str) -> Option<Bundle> needs { std.sys.Fs } {
-    let raw = std.sys.Fs.read_text("docs.json") ?? { return .None }
-    let book = std.json.decode<Bundle>(raw) ?? { return .None }
-    if book.package.name != name.replace("-", "_") { return .None }
-    .Some(move book)
-}
-
 priv fn load_bundle(path: str, source: str, local: bool) -> Option<Bundle>
     needs { std.sys.Fs, std.sys.Stdio } {
     let raw = std.sys.Fs.read_text(path) ?? {
         if local { std.sys.Stdio.eprintln("Missing documentation: $path. Keep the bundle beside the executable."); return .None }
-        std.sys.Stdio.eprintln("Cannot read $path for '$source'. Pass a bundle file or run bloody-docs build --format bundle --no-watch.")
+        std.sys.Stdio.eprintln("Cannot read $path for '$source'. Pass a bundle file or run bloody-docs build --bundle --no-watch.")
         return .None
     }
     let book = std.json.decode<Bundle>(raw) ?? {
-        std.sys.Stdio.eprintln("Invalid bundle: $path. Use --format bundle, not --format json.")
+        std.sys.Stdio.eprintln("Invalid bundle: $path. Use --bundle, not --format json.")
         return .None
     }
     .Some(move book)
@@ -33,19 +24,12 @@ priv fn resolve_reader(cmd: str, parts: Vec<str>, sidecar: str, dedicated: bool)
     let explicit = !implicit && source.ends_with(".json")
     let named = "$source.docs.json"
     let self_name = source == "bloody-docs" || source == "bloody_docs"
-    let local = dedicated || parts.is_empty() || (parts.len() == 1 && cmd == "search")
-    let fallback: Option<Bundle> = .None
+    let local = dedicated || cmd == "guide" || parts.is_empty() || (parts.len() == 1 && cmd == "search")
     let named_exists = !local && !explicit && (std.sys.Fs.exists(named) ?? false)
     if !local && !explicit && parts.len() == 1 {
-        if implicit { local = self_name && (std.sys.Fs.exists(sidecar) ?? false) }
+        if (implicit || cmd == "map") && (first.starts_with("cli/") || (first == "cli" && (implicit || !named_exists))) { local = true }
+        else if implicit { local = self_name && (std.sys.Fs.exists(sidecar) ?? false) }
         else if cmd == "map" { local = source.starts_with("bloody_docs.") }
-        else {
-            local = source == "list" || source.contains("/")
-            if !local && !self_name && !named_exists {
-                fallback = default_bundle(source)
-                local = fallback.is_none()
-            }
-        }
     }
     let query = if local || implicit { first } else { parts.get_cloned(1) ?? "" }
     let path = if local { sidecar.clone() }
@@ -53,7 +37,7 @@ priv fn resolve_reader(cmd: str, parts: Vec<str>, sidecar: str, dedicated: bool)
         else if named_exists { named }
         else if self_name && (std.sys.Fs.exists(sidecar) ?? false) { sidecar.clone() }
         else { "docs.json" }
-    let book = fallback ?? (load_bundle(path, source, local) ?? { return .None })
+    let .Some(book) = load_bundle(path, source, local) else { return .None }
     if book.schema != 1 {
         std.sys.Stdio.eprintln("Unsupported bundle schema ${book.schema}")
         return .None
@@ -71,26 +55,26 @@ priv fn resolve_reader(cmd: str, parts: Vec<str>, sidecar: str, dedicated: bool)
 
 priv fn read_docs(args: Vec<str>, sidecar: str, dedicated: bool) -> u8
     needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
-    let parsed = cli.parse<ReaderArgs>(args) ?? { return 2 }
-    if parsed.json + parsed.ansi > 1 { return 2 }
-    let json = parsed.json == 1
+    let .Some(parsed) = reader_args(args) else { return 2 }
+    let json = parsed.format == .Json
     let cmd = parsed.command
     let parts = parsed.parts
-    for arg in parts { if arg.is_empty() || arg.starts_with("-") { return 2 } }
+    for arg in parts { if arg.is_empty() || (arg.starts_with("-") && cmd != "search") { return 2 } }
     let required = cmd == "search" || cmd == "show"
-    if parsed.ansi == 1 && cmd != "guide" && cmd != "show" { return 2 }
     if parts.len() > 2 || (required && parts.is_empty()) || (dedicated && parts.len() > 1) { return 2 }
-    let .Some(resolved) = resolve_reader(cmd, parts, sidecar, dedicated) else { return 1 }
+    if parsed.bundle is .Some(file) {
+        if dedicated || file.is_empty() || file.starts_with("-") { return 2 }
+    }
+    let .Some(resolved) = resolve_reader(cmd, parts, parsed.bundle ?? sidecar.clone(), dedicated) else { return 1 }
     let path = resolved.path
     let query = resolved.query
-    if parsed.ansi == 1 && cmd == "guide" && (query.is_empty() || query == "list") { return 2 }
     let .Some(text) = lookup(resolved.book, cmd, query, json) else {
         let hint = if cmd == "guide" { "guide list" } else { "map" }
         if dedicated { std.sys.Stdio.eprintln("No '$query' in $path. Try ${resolved.book.package.name} $hint.") }
-        else { std.sys.Stdio.eprintln("No '$query' in $path. Try bloody-docs guide $path list or bloody-docs map $path.") }
+        else { std.sys.Stdio.eprintln("No '$query' in $path. Try bloody-docs guide --bundle ${std.os.shell_quote(path)} list.") }
         return 1
     }
-    if parsed.ansi == 1 { std.sys.Stdio.write_out(md.to_ansi(text, 80))? }
+    if parsed.format == .Tty { std.sys.Stdio.write_out(md.to_ansi(text, 80))? }
     else { std.sys.Stdio.write_out("$text\n")? }
     0
 }
@@ -107,11 +91,14 @@ test "reader distinguishes installed topics from working directory packages" {
         assert topic.book.package.name == "bloody_docs"
         assert topic.query == "overview"
         let package = resolve_reader("guide", ["meter"], "bloody-docs.docs.json", false).get()?
-        assert package.path == "docs.json" && package.query.is_empty()
+        assert package.path == "bloody-docs.docs.json" && package.query == "meter"
         meter.package.version = "2"
         std.sys.write_text("meter.docs.json", std.json.encode(meter))?
         let named = resolve_reader("guide", ["meter"], "bloody-docs.docs.json", false).get()?
-        assert named.book.package.version == "2"
+        assert named.book.package.version == "1"
+        assert read_docs(["guide", "meter", "list"], "bloody-docs.docs.json", false)? == 2
+        assert read_docs(["guide", "--bundle", "meter.docs.json", "list"], "bloody-docs.docs.json", false)? == 0
+        assert read_docs(["guide", "--bundle", "docs.json"], "meter.docs.json", true)? == 2
         let dedicated = resolve_reader("guide", ["overview"], "meter.docs.json", true).get()?
         assert dedicated.book.package.name == "meter" && dedicated.query == "overview"
         std.sys.write_text("meter.docs.json", std.json.encode(handbook))?

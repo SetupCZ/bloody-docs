@@ -14,6 +14,14 @@ priv fn scan(dir: str, mut stamp: str) needs { std.sys.Fs } fails { std.sys.IoEr
     }
 }
 
+priv fn watch_guides(dir: str, mut stamp: str) needs { std.sys.Fs } {
+    let files = guide_files(dir) ?? { return }
+    for file in files {
+        let text = std.sys.Fs.read_text(std.path.join(dir, file)) ?? ""
+        stamp.push("$file:${text.len()}:$text")
+    }
+}
+
 priv fn snapshot(opt: Options) -> str needs { std.sys.Fs } {
     let dir = opt.dir.clone()
     if dir.ends_with(".md") {
@@ -24,12 +32,27 @@ priv fn snapshot(opt: Options) -> str needs { std.sys.Fs } {
     }
     let stamp = ""
     scan(dir, mut stamp) ?? { return "" }
-    if bundled(opt.target) {
-        let files = guide_files(dir) ?? { return "" }
-        for file in files {
-            let path = std.path.join(dir, file)
-            let text = std.sys.Fs.read_text(path) ?? ""
-            stamp.push("$file:${text.len()}:$text")
+    if bundled(opt.action) || opt.action == .Build {
+        watch_guides(dir, mut stamp)
+        stamp.push(std.sys.Fs.read_text(std.path.join(dir, "bloody-docs.json")) ?? "")
+    }
+    if opt.action == .Build {
+        let config = std.sys.Fs.read_text(std.path.join(dir, "bloody-docs.json")) ?? { return stamp }
+        let plan = std.json.decode<Project>(config) ?? { return stamp }
+        for example in plan.examples {
+            if !local_path(example) { continue }
+            let path = std.path.join(dir, example)
+            scan(path, mut stamp) ?? { continue }
+            watch_guides(path, mut stamp)
+        }
+        let inputs = plan.assets.clone()
+        inputs.push(plan.template.clone())
+        inputs.push(plan.introduction.clone())
+        for guide in plan.guides { inputs.push(guide.source.clone()) }
+        for input in inputs {
+            if !local_path(input) { continue }
+            let stat = std.sys.Fs.stat(std.path.join(dir, input)) ?? { continue }
+            stamp.push("$input:$stat\n")
         }
     }
     stamp
@@ -47,7 +70,7 @@ priv fn run_author(opt: Options) -> u8
     let preview = ""
     let stamp = if opt.watch { snapshot(opt) } else { "" }
     let status = run_once(opt, mut preview)
-    if opt.target == .Serve {
+    if opt.action == .Serve {
         if status != 0 && !opt.watch { return status }
         return serve(opt, mut preview, mut stamp) ?? {
             std.sys.Stdio.eprintln("Cannot serve on 127.0.0.1:${opt.port}. Try another --port.")

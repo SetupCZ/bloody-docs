@@ -1,106 +1,255 @@
 namespace bloody_docs
 
 @derive(std.Eq, Copy)
-priv enum Target { Markdown, Html, Json, Bundle, Cli, Lint, Examples, Serve }
+priv enum Action { Build, Bundle, Reader, Lint, Examples, Serve }
 
-priv fn bundled(target: Target) -> bool { target == .Bundle || target == .Cli }
+priv fn bundled(action: Action) -> bool { action == .Bundle || action == .Reader }
 
 priv struct Options {
-    target: Target,
+    action: Action,
+    target: str = "",
+    format: str = "",
     dir: str = ".",
     path: str = "",
     template: str = "",
-    watch: bool = true,
+    watch: bool = false,
     port: u16 = 8080,
 }
 
+/// Publish and query Blood package documentation.
 @derive(cli.Command)
-priv struct AuthorArgs {
-    @cli.Command(positional: true)
-    command: str,
-    @cli.Command(positional: true)
-    input: Option<str>,
-    @cli.Command(short: "o")
-    output: Option<str>,
-    format: Option<str>,
-    template: Option<str>,
-    port: Option<u16>,
-    @cli.Command(count: true)
-    examples: u64,
-    @cli.Command(count: true)
-    watch: u64,
-    @cli.Command(count: true)
-    no_watch: u64,
+@cli.Command(name: "bloody-docs", after_help: "Run bloody-docs COMMAND --help for options. Start with bloody-docs guide list.")
+priv enum Commands {
+    /// Discover and document the package's CLI, public API or both.
+    Build {
+        /// Package directory (default: .) or Markdown file for HTML.
+        @cli.Command(positional: true)
+        input: Option<str>,
+        /// Select api, cli or both. Default: auto-detect.
+        target: Option<str>,
+        /// Select md, html or json. Directory builds always include JSON and the offline bundle.
+        format: Option<str>,
+        /// Export a portable offline bundle (docs.json).
+        @cli.Command(count: true)
+        bundle: u64,
+        /// Export a standalone documentation reader and bundle (dist/).
+        @cli.Command(count: true)
+        reader: u64,
+        /// Destination directory (default: docs/site) or single output file.
+        @cli.Command(short: "o")
+        output: Option<str>,
+        /// HTML layout for a Markdown guide.
+        template: Option<str>,
+        /// Rebuild on changes until Ctrl+C.
+        @cli.Command(count: true)
+        watch: u64,
+        /// Build once and exit (default).
+        @cli.Command(count: true)
+        no_watch: u64,
+    },
+    /// Check documentation tags and links against compiler metadata.
+    Lint {
+        /// Package directory (default: .).
+        @cli.Command(positional: true)
+        dir: Option<str>,
+        /// Run trusted Blood examples as tests in a temporary workspace.
+        @cli.Command(count: true)
+        examples: u64,
+        /// Check again on changes until Ctrl+C.
+        @cli.Command(count: true)
+        watch: u64,
+        /// Check once and exit (default).
+        @cli.Command(count: true)
+        no_watch: u64,
+    },
+    /// Preview documentation on 127.0.0.1. Stop with Ctrl+C.
+    Serve {
+        /// Package directory (default: .) or Markdown file for HTML.
+        @cli.Command(positional: true)
+        input: Option<str>,
+        /// HTTP port.
+        @cli.Command(default: "8080")
+        port: u16,
+        /// HTML layout for a Markdown guide.
+        template: Option<str>,
+        /// Watch for changes (default).
+        @cli.Command(count: true)
+        watch: u64,
+        /// Serve a fixed preview without live reload.
+        @cli.Command(count: true)
+        no_watch: u64,
+    },
+    /// Read a complete guide or one section of the installed handbook.
+    Guide {
+        /// Guide ID (api), section (api/build), or list. Omit for the full topic index.
+        @cli.Command(positional: true)
+        topic: Option<str>,
+        /// Read a JSON bundle file instead of the installed handbook.
+        bundle: Option<str>,
+        /// Output: tty (default), md or json.
+        format: Option<str>,
+        /// Shorthand for --format=json.
+        @cli.Command(count: true)
+        json: u64,
+    },
+    /// List API signatures and CLI commands, optionally filtered by ID prefix.
+    Map {
+        /// Package name or JSON bundle path.
+        @cli.Command(positional: true)
+        package: Option<str>,
+        /// Symbol prefix or command prefix such as cli/.
+        @cli.Command(positional: true)
+        prefix: Option<str>,
+        /// Output: tty (default), md or json.
+        format: Option<str>,
+        /// Shorthand for --format=json.
+        @cli.Command(count: true)
+        json: u64,
+    },
+    /// Read a symbol contract or a command's usage, arguments and options.
+    Show {
+        /// Symbol, command ID (cli/build), package name or bundle path.
+        @cli.Command(positional: true)
+        symbol_or_package: str,
+        /// Symbol or command ID when a package was supplied.
+        @cli.Command(positional: true)
+        symbol: Option<str>,
+        /// Output: tty (default), md or json.
+        format: Option<str>,
+        /// Shorthand for --format=json.
+        @cli.Command(count: true)
+        json: u64,
+    },
+    /// Search guides, commands and API docs. Use -- before a flag name.
+    Search {
+        /// Search text or package name or bundle path.
+        @cli.Command(positional: true)
+        text_or_package: str,
+        /// Search text when a package was supplied.
+        @cli.Command(positional: true)
+        text: Option<str>,
+        /// Output: tty (default), md or json.
+        format: Option<str>,
+        /// Shorthand for --format=json.
+        @cli.Command(count: true)
+        json: u64,
+    },
 }
 
-@derive(cli.Command)
-priv struct ReaderArgs {
-    @cli.Command(positional: true)
-    command: str,
-    @cli.Command(positional: true)
-    parts: Vec<str>,
-    @cli.Command(count: true)
-    json: u64,
-    @cli.Command(count: true)
-    ansi: u64,
-}
+@derive(std.Eq, Copy)
+priv enum ReaderFormat { Tty, Markdown, Json }
 
-priv fn options(args: Vec<str>) -> Option<Options> {
-    let a = cli.parse<AuthorArgs>(args) ?? { return .None }
-    let dir = a.input ?? "."
-    if dir.is_empty() || dir.starts_with("-") { return .None }
-    if a.command != "build" && (a.output.is_some() || a.format.is_some()) { return .None }
-    if a.command != "serve" && a.port.is_some() { return .None }
-    if a.watch + a.no_watch > 1 || a.examples > 1 { return .None }
-    if a.command != "lint" && a.examples != 0 { return .None }
-    let target = match a.command {
-        "build" => match a.format ?? "md" {
-            "md" => Target.Markdown, "html" => Target.Html, "json" => Target.Json,
-            "bundle" => Target.Bundle, "cli" => Target.Cli,
-            _ => { return .None },
-        },
-        "lint" => if a.examples == 1 { Target.Examples } else { Target.Lint },
-        "serve" => Target.Serve,
+priv struct ReaderArgs { command: str, parts: Vec<str>, format: ReaderFormat, bundle: Option<str> }
+
+priv fn reader_parts(command: str, first: Option<str>, second: Option<str>, bundle: Option<str>, json: u64, format: Option<str>) -> Option<ReaderArgs> {
+    if json > 1 || (json == 1 && format.is_some()) { return .None }
+    let output = match format ?? "tty" {
+        "tty" => if json == 1 { ReaderFormat.Json } else { ReaderFormat.Tty },
+        "md" => ReaderFormat.Markdown,
+        "json" => ReaderFormat.Json,
         _ => { return .None },
     }
-    let path = a.output ?? match target {
-        .Markdown => "index.md", .Html => "index.html", .Json => "api.json",
-        .Bundle => "docs.json", .Cli => "dist", .Lint => "", .Examples => "", .Serve => "",
+    let parts: Vec<str> = []
+    if first is .Some(a) { parts.push(a.clone()) }
+    if second is .Some(b) { parts.push(b.clone()) }
+    .Some(ReaderArgs { command: command.clone(), parts, format: output, bundle: bundle.clone() })
+}
+
+priv fn command_index(args: Vec<str>) -> u64 {
+    if args.len() > 2 && args[0] == "--format" { return 2 }
+    if args.len() > 1 && (args[0] == "--json" || args[0].starts_with("--format=")) { return 1 }
+    0
+}
+
+priv fn reader_args(args: Vec<str>) -> Option<ReaderArgs> {
+    let words = args.clone()
+    let index = command_index(args)
+    if index > 0 {
+        words[0] = args[index].clone()
+        for i in 0..index { words[i + 1] = args[i].clone() }
     }
-    let port = a.port ?? 8080
-    if port == 0 || path.starts_with("-") || (a.command == "build" && path.is_empty()) { return .None }
-    if dir.ends_with(".md") && target != .Serve && target != .Html { return .None }
-    if a.template is .Some(t) {
-        if !dir.ends_with(".md") || t.is_empty() || t.starts_with("-") { return .None }
+    let parsed = cli.parse<Commands>(words) ?? { return .None }
+    match parsed {
+        .Guide { topic, bundle, json, format } => reader_parts("guide", topic, .None, bundle, json, format),
+        .Map { package, prefix, json, format } => reader_parts("map", package, prefix, .None, json, format),
+        .Show { symbol_or_package, symbol, json, format } => reader_parts("show", .Some(symbol_or_package), symbol, .None, json, format),
+        .Search { text_or_package, text, json, format } => reader_parts("search", .Some(text_or_package), text, .None, json, format),
+        _ => .None,
     }
-    .Some(Options { target, dir, path, template: a.template ?? "", watch: a.no_watch == 0, port })
+}
+
+priv fn valid_target(t: str) -> bool { t == "auto" || t == "api" || t == "cli" || t == "both" }
+
+priv fn options(args: Vec<str>) -> Option<Options> {
+    let parsed = cli.parse<Commands>(args) ?? { return .None }
+    let opt = match parsed {
+        .Build { input, target, format, bundle, reader, output, template, watch, no_watch } => {
+            if watch + no_watch > 1 || template == .Some("") { return .None }
+            if bundle + reader > 1 || (bundle + reader > 0 && format.is_some()) { return .None }
+            if target is .Some(t) { if !valid_target(t) { return .None } }
+            if format is .Some(f) { if f != "md" && f != "html" && f != "json" { return .None } }
+            let dir = input ?? "."
+            let action = if bundle == 1 { Action.Bundle } else if reader == 1 { Action.Reader } else { Action.Build }
+            if output == .Some("") { return .None }
+            let path = output ?? match action {
+                .Bundle => "docs.json", .Reader => "dist", _ => if dir.ends_with(".md") { "index.html" } else { "" },
+            }
+            if path.starts_with("-") { return .None }
+            let fmt = format ?? ""
+            if dir.ends_with(".md") {
+                if target.is_some() || action != .Build || (fmt != "" && fmt != "html") { return .None }
+                fmt = "html"
+            } else if action == .Build {
+                for ext in ["md", "html", "json"] {
+                    if !path.ends_with(".$ext") { continue }
+                    if !fmt.is_empty() && fmt != ext { return .None }
+                    fmt = ext.clone()
+                }
+            }
+            Options { action, target: target ?? "", format: fmt, dir, path, template: template ?? "", watch: watch == 1 }
+        },
+        .Serve { input, port, template, watch, no_watch } => {
+            if watch + no_watch > 1 || port == 0 || template == .Some("") { return .None }
+            Options { action: .Serve, dir: input ?? ".", port, template: template ?? "", watch: no_watch == 0 }
+        },
+        .Lint { dir, examples, watch, no_watch } => {
+            if watch + no_watch > 1 || examples > 1 { return .None }
+            Options { action: if examples == 1 { .Examples } else { .Lint }, dir: dir ?? ".", watch: watch == 1 }
+        },
+        _ => { return .None },
+    }
+    if opt.dir.is_empty() || opt.dir.starts_with("-") { return .None }
+    if opt.dir.ends_with(".md") && opt.action != .Serve && opt.action != .Build { return .None }
+    if opt.template.starts_with("-") || (!opt.template.is_empty() && !opt.dir.ends_with(".md")) { return .None }
+    .Some(move opt)
 }
 
 test "CLI defaults, one-shot formats and command-specific options" {
     for cmd in ["build", "lint", "serve"] {
-        assert options([cmd.clone()]).get()?.watch
+        assert options([cmd.clone()]).get()?.watch == (cmd == "serve")
+        assert options([cmd.clone(), "--watch"]).get()?.watch
         assert !options([cmd.clone(), "--no-watch"]).get()?.watch
     }
-    assert options(["build"]).get()?.path == "index.md"
-    assert options(["build", "--format", "html"]).get()?.path == "index.html"
-    assert options(["build", "--format=json"]).get()?.path == "api.json"
+    assert options(["build"]).get()?.format.is_empty()
+    assert options(["build", "--format", "cli"]).is_none()
+    assert options(["build", "--target", "both", "--format=json"]).get()?.target == "both"
+    assert options(["build", "--reader", "--bundle"]).is_none()
     assert options(["serve", "--port", "65536"]).is_none()
     assert options(["lint", "--format", "md"]).is_none()
-    assert options(["lint", "--examples"]).get()?.target == .Examples
+    assert options(["lint", "--examples"]).get()?.action == .Examples
     assert options(["build", "--examples"]).is_none()
     assert options(["lint", "--examples", "--examples"]).is_none()
     assert options(["build", "--watch", "--no-watch"]).is_none()
 }
 
-/// Read published docs or build, lint and preview a Blood package.
+/// Command-line entry point for `bloody-docs`. Run the executable to build or query a package.
 /// @returns `0` on success, `1` for lint or processing errors, `2` for invalid arguments.
-/// @remarks Use `--no-watch` for a single build or lint pass. The preview
-/// server keeps serving the last successful page when a rebuild fails.
+/// @remarks For a Blood program that needs to read a single comment, call [[bloody_docs.parser.parse]].
+/// For a package index, run `bloody-docs build --target api --format json` and read `docs/site/reference.json`.
 /// @example
 /// ```sh
-/// bloody-docs build --no-watch
-/// bloody-docs lint --no-watch
-/// bloody-docs serve --port 8080
+/// bloody-docs guide list
+/// bloody-docs show cli/build --json
 /// ```
 /// @see bloody_docs.parser.parse - Parse one comment directly in Blood.
 pub fn main() -> u8 {
@@ -110,40 +259,27 @@ pub fn main() -> u8 {
         let name = std.path.file_name(exe) ?? "bloody-docs"
         let sidecar = "$exe.docs.json"
         let dedicated = name != "bloody-docs" && (std.sys.Fs.exists(sidecar) ?? false)
+        let index = command_index(args)
         let usage = if dedicated {
-            "$name guide [TOPIC|list]\n$name map [PREFIX]\n$name show SYMBOL\n$name search TEXT\nAdd --json for structured output or --ansi for a topic or symbol."
-        } else { """
-        Bloody Docs
-          bloody-docs guide [PACKAGE] [TOPIC|list] [--json]
-          bloody-docs map [PACKAGE] [PREFIX] [--json]
-          bloody-docs show [PACKAGE] SYMBOL [--json]
-          bloody-docs search [PACKAGE] TEXT [--json]
-        Omit PACKAGE for the installed handbook. Pass a name or a JSON bundle path to read another package.
-        Use --ansi instead of --json for terminal formatting of guide TOPIC or show SYMBOL.
-
-          bloody-docs build [DIR] [--format md|html|json|bundle|cli] [-o FILE]
-          bloody-docs lint [DIR] [--examples]
-        --examples runs Blood @example code as tests in a temporary workspace.
-          bloody-docs serve [DIR] [--port 8080]
-        Build, lint and serve: --watch (default) or --no-watch. Stop with Ctrl+C.
-        Default outputs: index.md, index.html, api.json, docs.json, dist/.
-        For HTML builds and serve, pass a Markdown file instead of DIR.
-        Add --template FILE to render a Markdown guide in an HTML layout.
-        """ }
-        if args.is_empty() || args.contains("--help") || args.contains("-h") {
+            "$name guide [TOPIC|list]\n$name map [PREFIX]\n$name show SYMBOL_OR_COMMAND\n$name search TEXT\nOutput: --format=tty (default), --format=md or --format=json (alias --json)."
+        } else {
+            let spec = cli.describe<Commands>("")
+            let cmd = if args.is_empty() { cli.ROOT_CMD } else { spec.find_child(cli.ROOT_CMD, args[index]) ?? cli.ROOT_CMD }
+            cli.help(spec, cmd, .Long)
+        }
+        if args.is_empty() {
             std.sys.Stdio.eprintln(usage)
             return 0
         }
-        // Keep the existing grammar: -o takes a separate path and there
-        // are no trailing arguments after an option terminator.
+        let cmd = args[index].clone()
         for arg in args {
+            if arg == "--" && cmd == "search" { break }
+            if arg == "--help" || arg == "-h" { std.sys.Stdio.eprintln(usage); return 0 }
             if arg == "--" || (arg.starts_with("-o") && arg != "-o") {
                 std.sys.Stdio.eprintln(usage)
                 return 2
             }
         }
-        let index: u64 = if (args[0] == "--json" || args[0] == "--ansi") && args.len() > 1 { 1 } else { 0 }
-        let cmd = args[index].clone()
         if cmd == "guide" || cmd == "map" || cmd == "show" || cmd == "search" {
             let status = read_docs(args, sidecar, dedicated) ?? { std.sys.Stdio.eprintln("Cannot write output"); return 1 }
             if status == 2 { std.sys.Stdio.eprintln(usage) }
@@ -154,7 +290,7 @@ pub fn main() -> u8 {
         if !opt.path.is_empty() {
             let path = std.sys.Fs.resolve(opt.path) ?? opt.path.clone()
             let input = std.sys.Fs.resolve(opt.dir) ?? opt.dir.clone()
-            if opt.target == .Bundle && path.ends_with(".md") {
+            if opt.action == .Bundle && path.ends_with(".md") {
                 std.sys.Stdio.eprintln("Choose a JSON file for the bundle.")
                 return 2
             }

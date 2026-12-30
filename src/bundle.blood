@@ -35,6 +35,7 @@ priv struct Bundle {
     package: PackageInfo,
     topics: Vec<Topic>,
     entries: Vec<Entry>,
+    commands: Vec<CommandPage> = [],
 }
 
 // Keep publication opt-in: no recursive crawl of generated sites or nested packages.
@@ -59,7 +60,7 @@ priv fn guide_files(dir: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.I
 
 priv fn add_topic(move card: Topic, mut topics: Vec<Topic>) {
     card.text = card.text.trim()
-    if card.text.is_empty() { return }
+    if card.text.is_empty() && card.id.contains("/") { return }
     let id = card.id.clone()
     let n: u64 = 1
     for topic in topics {
@@ -69,14 +70,23 @@ priv fn add_topic(move card: Topic, mut topics: Vec<Topic>) {
 }
 
 priv fn split_topics(file: str, source: str, mut topics: Vec<Topic>) {
+    if source.trim().is_empty() { return }
     let root = if file == "README.md" { "overview" } else { file[5..file.len() - 3].clone() }
     let card = Topic { id: root.clone(), title: root.clone(), file: file.clone(), text: "" }
     let cursor: u64 = 0
     for heading in headings(source) {
         if heading.level > 2 { continue }
         card.text = source[cursor..heading.start].clone()
-        add_topic(move card, mut topics)
+        if heading.level != 1 || !card.text.trim().is_empty() { add_topic(move card, mut topics) }
         let title = heading.title.clone()
+        // A decorative README icon belongs on the page, not in the reader index.
+        if heading.level == 1 && title.starts_with("<img ") {
+            let end = title.find(">") ?? title.len()
+            if end < title.len() {
+                let label = title[end + 1..title.len()].trim()
+                if !label.is_empty() { title = move label }
+            }
+        }
         let id = if heading.level == 2 { "$root/${heading_id(title)}" } else { root.clone() }
         card = Topic { id, title, file: file.clone(), text: "" }
         cursor = heading.end

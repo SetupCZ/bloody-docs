@@ -7,13 +7,14 @@ priv struct CheckedPackages { packages: Vec<str> }
 priv struct PackageSource { kind: str, path: str = "" }
 
 @derive(std.Json)
-priv struct PackageMetadata { name: str, version: str, source: PackageSource }
+priv struct PackageMetadata { name: str, version: str, source: PackageSource, entry: str = "" }
 
 @derive(std.Json)
 priv struct Symbol {
     name: str,
     file: str,
     visibility: str,
+    sig: str,
     kind: str,
 }
 
@@ -78,7 +79,7 @@ priv fn compiler(dir: str, move args: Vec<str>) -> str
     std.sys.Process.run(cmd)?.stdout
 }
 
-priv fn collect_entries(dir: str) -> Option<Vec<Entry>>
+priv fn compiler_index(dir: str) -> Option<Index>
     needs { std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
     let raw = compiler(dir, ["--json", "map", "--docs", "--limit", "100000"])?
@@ -87,16 +88,18 @@ priv fn collect_entries(dir: str) -> Option<Vec<Entry>>
         std.sys.Stdio.eprintln("Incomplete compiler map: ${index.skipped} skipped")
         return .None
     }
+    .Some(move index)
+}
+
+priv fn collect_entries(dir: str, index: Index, exclude: Vec<str>) -> Option<Vec<Entry>>
+    needs { std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
     let names: Vec<str> = []
     let interfaces: Set<str> = Set.new()
     for sym in index.sigs {
         if sym.file.starts_with(".blood/pkgs/") { continue }
-        if sym.visibility == "pub" && sym.kind != "impl" { names.push(sym.name.clone()) }
+        if sym.visibility == "pub" && sym.kind != "impl" && !exclude.contains(sym.name) { names.push(sym.name.clone()) }
         if sym.kind == "trait" || sym.kind == "service" { let _ = interfaces.insert(sym.name.clone()) }
-    }
-    if names.is_empty() {
-        std.sys.Stdio.eprintln("No public symbols in $dir")
-        return .None
     }
     let entries: Vec<Entry> = []
     let start: u64 = 0
@@ -135,14 +138,14 @@ priv fn collect_entries(dir: str) -> Option<Vec<Entry>>
     .Some(move entries)
 }
 
-priv fn package_info(dir: str) -> Option<PackageInfo>
+priv fn package_info(dir: str) -> Option<PackageMetadata>
     needs { std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
     let packages = std.json.decode<CheckedPackages>(compiler(dir, ["--json", "check"])?)?
     for name in packages.packages {
         let info = std.json.decode<PackageMetadata>(compiler(dir, ["--json", "pkg", "info", name.clone()])?)?
         if info.source.kind == "workspace" && info.source.path == "." {
-            return .Some(PackageInfo { name: info.name.clone(), version: info.version.clone() })
+            return .Some(move info)
         }
     }
     std.sys.Stdio.eprintln("Choose one package directory for the bundle.")

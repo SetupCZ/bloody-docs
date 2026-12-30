@@ -43,16 +43,23 @@ priv fn block(kind: str, body: str) -> Tag {
     Tag { kind: kind.clone(), subject, text }
 }
 
-/// Split one compiler comment into a summary and tags.
+/// Extract a summary and ordered tags from one raw `doc` string returned by `blood --json show --docs`.
 /// @param raw - The compiler's `doc` string, without `///` prefixes.
 /// @returns A [[Doc]] with tags in source order.
-/// @remarks A recognized tag starts a block at the beginning of a trimmed line.
+/// @remarks Copy `src/parser.blood` into your Blood package to use this function offline.
+/// If you already have Bloody Docs JSON, read `documentation.summary` and `documentation.tags` directly.
+///
+/// A recognized tag starts a block at the beginning of a trimmed line.
 /// Unknown tags stay in the current block. Triple-backtick fences protect
 /// lines that would otherwise start a tag. Parsing requires no package or I/O.
 /// @example
-/// let doc = bloody_docs.parser.parse("Read a page.\n@param index - Zero-based page number.")
+/// let raw = "Read a page.\n@param index - Zero-based page number.\n@returns The page title."
+/// let doc = bloody_docs.parser.parse(raw)
 /// assert doc.summary == "Read a page."
-/// assert doc.tags[0].subject == "index"
+/// let help = for tag in doc.tags {
+///     if tag.kind == "param" && tag.subject == "index" { break tag.text.clone() }
+/// } else { "" }
+/// assert help == "Zero-based page number."
 /// @see bloody_docs.parser.Tag - How to interpret a tag's fields.
 /// @since 0.1.0
 pub fn parse(raw: str) -> Doc {

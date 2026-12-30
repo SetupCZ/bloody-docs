@@ -50,7 +50,7 @@ install_bloody_docs() {
             die 'Run --local from the root of the Bloody Docs checkout.'
         blood pkg fetch
         blood build -o "$work/bloody-docs"
-        "$work/bloody-docs" build --format bundle --no-watch -o "$work/bloody-docs.docs.json"
+        "$work/bloody-docs" build --bundle -o "$work/bloody-docs.docs.json"
     else
         host=$(uname -s)-$(uname -m)
         case "$host" in

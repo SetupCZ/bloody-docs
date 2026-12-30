@@ -212,8 +212,8 @@ From the Bloody Docs checkout:
 
 ```sh
 (cd examples/meter && blood check && blood test)
-bloody-docs lint examples/meter --examples --no-watch
-bloody-docs build examples/meter --format json --no-watch -o meter.json
+bloody-docs lint examples/meter --examples
+bloody-docs build examples/meter --format json -o meter.json
 ```
 
 ### What the audit found
@@ -222,4 +222,4 @@ On Blood 0.0.25, `symbol.sig` omits constant values, bundle members and some pos
 
 Lint checks names, duplicates and links. `--examples` runs the five Meter examples as Blood tests.
 
-To see two intentional errors, run `bloody-docs lint fixtures/contracts --no-watch`.
+To see two intentional errors, run `bloody-docs lint fixtures/contracts`.

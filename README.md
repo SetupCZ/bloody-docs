@@ -1,4 +1,4 @@
-# Bloody Docs
+# <img src="docs/assets/bloody-docs.png" width="48" alt=""> Bloody Docs
 
 Turn Blood signatures and `///` comments into searchable HTML, Markdown and offline docs for developers and agents.
 
@@ -19,11 +19,12 @@ Bloody Docs includes its own offline handbook. Try it without the Blood compiler
 
 ```sh
 bloody-docs guide
-bloody-docs guide api/build
-bloody-docs show bloody_docs.parser.parse --json
+bloody-docs guide api
+bloody-docs guide cli/build
+bloody-docs search "examples" --json
 ```
 
-Add `--json` to any reader command for structured output.
+Reader commands default to terminal output (`--format=tty`). Use `--format=md` for Markdown or `--json` (short for `--format=json`) for structured output.
 
 ## Quickstart
 
@@ -49,7 +50,7 @@ pub fn seconds(minutes: u64) -> u64 {
 
 ### Give your library its own docs command
 
-Run `bloody-docs build --format cli --no-watch` in a library. For a package named `meter`, ship `dist/meter` and `dist/meter.docs.json` together. With that directory on `PATH`, readers can run:
+Run `bloody-docs build --reader` in a library. For a package named `meter`, ship `dist/meter` and `dist/meter.docs.json` together. With that directory on `PATH`, readers can run:
 
 ```sh
 meter guide
@@ -63,13 +64,19 @@ The executable targets the build machine’s OS and architecture. For a portable
 ### Publish a bundle
 
 ```sh
-bloody-docs build --format bundle --no-watch
-bloody-docs guide docs.json list
+bloody-docs build --bundle
+bloody-docs guide list --bundle docs.json
 ```
 
 Share `docs.json` and `llms.txt` with your release. The bundle includes the public API, README and top-level `docs/*.md` guides. Prefix drafts with `_`.
 
-Bundle and CLI builds generate `llms.txt` with a link to the bundle and offline queries. To write your own index, replace the generated file, including its final comment.
+Bundle and reader builds generate `llms.txt` with a link to the bundle and offline queries. To write your own index, replace the generated file, including its final comment.
+
+### Build documentation
+
+Run `bloody-docs build` to generate Markdown, HTML, JSON, an offline bundle and `llms.txt` in `docs/site/`. Bloody Docs discovers the public API, the CLI or both. Add `--watch` to rebuild on save.
+
+Use `--target api` or `--target cli` to narrow the content. Directory builds keep the JSON references, offline bundle and `llms.txt` even with `--format=md` or `--format=html`. [See the CLI example](docs/api.md#generate-a-cli-reference).
 
 ## CLI and integration
 
@@ -85,6 +92,6 @@ Example output for [Meter](examples/meter/lib.blood), a sample Blood library tha
 - Rerun the installer to update. Remove `bloody-docs` and `bloody-docs.docs.json` from `~/.local/bin` to uninstall.
 - Set `BLOODY_DOCS_BIN_DIR` to change the destination. Add it to your shell’s `PATH`.
 - From a checkout: `sh install.sh --local` builds from source. Run `blood test` to test.
-- `sh docs/build.sh` builds the handbook at `docs/site/index.html`. See [Architecture](ARCHITECTURE.md).
+- Run `blood pkg fetch`, `blood build -o bloody-docs`, then `./bloody-docs build` to build this handbook at `docs/site/index.html`. See the [build definition](bloody-docs.json) and [CLI reference](https://setupcz.github.io/bloody-docs/cli.html).
 
 </details>

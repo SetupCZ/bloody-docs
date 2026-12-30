@@ -22,27 +22,29 @@ Keep `~/.local/bin` on your `PATH`. Install [Blood](https://github.com/anomalyco
 
 ```sh
 bloody-docs guide list
+bloody-docs guide api
 bloody-docs guide api/query-published-docs
+bloody-docs guide api --format=md > workflows.md
 ```
 
-Give your library the same commands with [a native docs reader](https://setupcz.github.io/bloody-docs/api.html#publish-a-docs-command).
+`guide api` reads the whole workflow guide. `guide api/query-published-docs` reads just one section. Run `bloody-docs guide` to see all section IDs. Give your library the same commands with [a native docs reader](https://setupcz.github.io/bloody-docs/api.html#publish-a-docs-command).
 
 ## Generate Markdown
 
 Run beside `package.blood`:
 
 ```sh
-bloody-docs build --no-watch
+bloody-docs build
 ```
 
-Open `index.md`. Use `-o reference.md` to change the filename. Omit `--no-watch` to rebuild on save.
+Open `docs/site/reference.md` for the API or `docs/site/cli.md` for commands. A package with both gets both references. Add `--watch` to rebuild on save.
 
 ### Generate HTML
 
-Edit `index.md`, keeping `##` for symbols and `###` for sections. Then run:
+Edit `docs/site/reference.md`, keeping `##` for symbols and `###` for sections. Then run:
 
 ```sh
-bloody-docs build index.md --format html --no-watch
+bloody-docs build docs/site/reference.md --format html
 ```
 
 Open `index.html` to search the reference offline.
@@ -79,7 +81,7 @@ test "read the second title and handle an empty shelf" {
 
 ```sh
 blood test
-bloody-docs lint --no-watch
+bloody-docs lint
 bloody-docs serve
 ```
 
@@ -110,7 +112,7 @@ Search for `Stdio`. The signature lists both failures. The `@fails` text tells c
 
 ### Catch a stale comment
 
-Stop the preview with Ctrl+C. Rename the first `@param index` to `@param position` and run `bloody-docs lint --no-watch`:
+Stop the preview with Ctrl+C. Rename the first `@param index` to `@param position` and run `bloody-docs lint`:
 
 ```text
 lib.blood:5:12: @param 'position' is not declared; declared: titles, index
@@ -157,7 +159,7 @@ Link to a public symbol with `[[bookmarks.title_at]]` or `[[title_at]]` if the n
 
 Backticks and code fences keep links literal. `{@link bookmarks.title_at}` and `@see bookmarks.title_at` still work.
 
-Run `bloody-docs lint --examples --no-watch` to test `@example` code against the public API. Include setup in each example. Use a `text` fence for illustrative snippets.
+Run `bloody-docs lint --examples` to test `@example` code against the public API. Include setup in each example. Use a `text` fence for illustrative snippets.
 
 ## CLI and CI
 
@@ -167,24 +169,22 @@ Package commands default to the current directory. Output paths are relative to 
 
 ### Build a usage guide
 
-From the Bloody Docs checkout, run `sh docs/build.sh` and open `docs/site/index.html`. For your own Markdown, use an [HTML template](https://setupcz.github.io/bloody-docs/api.html#render-a-guide).
+Use a [project build](./api.html#project-build) to publish Markdown guides alongside your library’s generated reference. If your app uses `cli.Command`, [generate a CLI reference](./api.html#generate-a-cli-reference) from the same definitions as `--help`. See [Bloody Docs’ own commands](./cli.html).
 
 ### Live preview
 
-`bloody-docs serve` watches source files. `bloody-docs serve index.md` watches a saved reference. A failed rebuild keeps the last working page.
+`bloody-docs serve` watches source files. `bloody-docs serve docs/site/reference.md` watches a saved reference. A failed rebuild keeps the last working page.
 
 ### Check a package in CI
 
 ```sh
 set -eu
 blood check
-bloody-docs lint --no-watch
-mkdir -p build/docs
-bloody-docs build --format html --no-watch -o build/docs/index.html
-bloody-docs build --format bundle --no-watch -o build/docs/docs.json
+bloody-docs lint
+bloody-docs build -o build/docs
 ```
 
-Publish `build/docs/`. Readers can query `docs.json` without Blood.
+Publish `build/docs/`. Readers can query the named `.docs.json` bundle without Blood.
 
 ### Troubleshooting
 
@@ -202,8 +202,8 @@ Publish `build/docs/`. Readers can query `docs.json` without Blood.
 
 ### Build a symbol index
 
-`bloody-docs build --format json --no-watch` writes `api.json`. Index entries by `symbol.name`. See [JSON fields](https://setupcz.github.io/bloody-docs/api.html#read-the-json).
+`bloody-docs build --format json` writes `docs/site/reference.json` for a library. Index entries by `symbol.name`. See [JSON fields](https://setupcz.github.io/bloody-docs/api.html#read-the-json).
 
-### Parse one comment
+### Inspect one symbol
 
-Pass `symbol.doc` to [bloody_docs.parser.parse](https://setupcz.github.io/bloody-docs/api.html#parse-one-comment-in-blood) for the summary and ordered tags.
+Run `bloody-docs show ./meter.docs.json meter.sample --json` with the [Meter example bundle](./meter.docs.json). Read `documentation.summary` for the description and `documentation.tags` for examples and explanations.

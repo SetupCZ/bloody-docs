@@ -34,17 +34,54 @@ jobs:
           (cd examples/meter && blood test)
       - name: Build and verify the handbook
         run: |
-          sh docs/build.sh
-          ./bloody-docs guide api/build | grep -q 'format html'
+          blood build -o bloody-docs
+          ./bloody-docs build
+          ./bloody-docs guide api/build --format=md --bundle docs/site/bloody-docs.docs.json | grep -q 'format html'
           ./bloody-docs show docs/site/meter.docs.json meter.sample --json | grep -Fq '"failures":["OutOfRange"]'
           unzip -tq docs/site/bloody-docs-handbook.zip
       - name: Verify generated offline queries
         run: |
-          ./bloody-docs build examples/meter --format cli --no-watch -o "$RUNNER_TEMP/reader"
+          ./bloody-docs build examples/meter --reader -o "$RUNNER_TEMP/reader"
           python3 - "$RUNNER_TEMP/reader" <<'PY'
-          import json, pathlib, shlex, subprocess, sys
+          import json, pathlib, re, shlex, subprocess, sys, zipfile
           site = pathlib.Path("docs/site")
+          with zipfile.ZipFile(site / "bloody-docs-handbook.zip") as archive:
+              assert set(archive.namelist()) == {p.name for p in site.iterdir() if p.suffix != ".zip"}
+              for name in archive.namelist():
+                  assert archive.read(name) == (site / name).read_bytes()
+          index = (site / "llms.txt").read_text()
+          assert pathlib.Path("docs/_llms.md").read_text().strip() in index
+          for target in re.findall(r"\]\(\./([^)]+)\)", index):
+              path, _, anchor = target.partition("#")
+              page = (site / path).read_text()
+              if anchor:
+                  assert f'id="{anchor}"' in page or f"id='{anchor}'" in page
+          book = json.loads((site / "bloody-docs.docs.json").read_text())
+          commands = json.loads((site / "cli.json").read_text())
+          assert {tuple(c["path"][1:]) for c in commands} == {(), ("build",), ("serve",), ("lint",), ("guide",), ("map",), ("show",), ("search",)}
+          topics = {t["id"]: t["text"] for t in book["topics"]}
+          for command in commands:
+              path = command["path"][1:]
+              result = subprocess.run(["./bloody-docs", *path, "--help"], text=True, capture_output=True, check=True)
+              help_text = (result.stdout + result.stderr).strip()
+              assert help_text == command["help"].strip()
+              topic = topics["/".join(["cli", *path])]
+              assert command["usage"].removeprefix("Usage: ") in topic
+              assert topic in (site / "cli.md").read_text()
+              for section in command["sections"]:
+                  for row in section["rows"]:
+                      assert row["label"] in topic
+          assert book["entries"] == [] and book["commands"] == commands
+          assert not list(site.glob("reference.*"))
+          assert "## CLI reference" in index and "## API reference" not in index
+          assert book["package"]["version"] in (site / "index.html").read_text()
+          meter = json.loads((site / "meter.docs.json").read_text())
+          assert meter["commands"] == [] and meter["entries"] == json.loads((site / "meter.json").read_text())
+          html = (site / "meter.html").read_text()
+          for entry in meter["entries"]:
+              assert "id='" + entry["symbol"]["name"] + "'" in html
           for folder, index, filename in [
+              (site, "llms.txt", "bloody-docs.docs.json"),
               (site, "meter.docs.llms.txt", "meter.docs.json"),
               (site, "bloody-docs.docs.llms.txt", "bloody-docs.docs.json"),
               (pathlib.Path(sys.argv[1]), "llms.txt", "meter.docs.json"),
@@ -53,7 +90,10 @@ jobs:
               text = (folder / index).read_text()
               assert f"](./{filename})" in text
               lines = text.split("```sh\n")[1].split("```")[0].splitlines()
-              assert len(lines) == 4
+              assert any(" map " in line for line in lines)
+              assert any(" show " in line for line in lines)
+              assert ("## CLI reference" in text) == bool(book["commands"])
+              assert ("## API reference" in text) == bool(book["entries"])
               for line in lines:
                   args = shlex.split(line)
                   assert args[0] == ("bloody-docs" if folder == site else "./meter")
@@ -62,22 +102,91 @@ jobs:
                   if "package" in result:
                       assert result["package"] == book["package"]
                   else:
-                      assert result in book["topics"]
+                      assert any(t["id"] == result["id"] and result["text"].startswith(t["text"]) for t in book["topics"])
+          PY
+      - name: Build the documented CLI example
+        run: |
+          python3 - "$RUNNER_TEMP/catalog" <<'PY'
+          import json, pathlib, subprocess, sys, shlex, re
+          root = pathlib.Path(sys.argv[1])
+          root.mkdir()
+          guide = pathlib.Path("docs/api.md").read_text().split("### Generate a CLI reference\n")[1]
+          source = guide.split("```blood\n")[1].split("```")[0]
+          config = guide.split("```json\n")[1].split("```")[0]
+          (root / "package.blood").write_text('Package { name: "catalog", entry: "catalog.main" }')
+          source += "\npub fn main() -> u8 { 77 }\n"
+          (root / "main.blood").write_text(source)
+          subprocess.run(["./bloody-docs", "build", root], check=True)
+          assert (root / "docs/site/cli.md").is_file()
+          assert not (root / "docs/site/reference.md").exists()
+          source += "pub fn find() -> u8 { 0 }\n"
+          (root / "main.blood").write_text(source)
+          subprocess.run(["./bloody-docs", "build", root], check=True)
+          assert (root / "main.blood").read_text() == source
+          out = root / "docs/site"
+          assert (out / "cli.html").is_file()
+          pages = json.loads((out / "cli.json").read_text())
+          assert pages[1]["path"] == ["catalog", "find"]
+          assert "--limit" in pages[1]["help"] and "[default: 10]" in pages[1]["help"]
+          book = json.loads((out / "catalog.docs.json").read_text())
+          assert book["entries"] == json.loads((out / "reference.json").read_text())
+          assert book["commands"] == pages
+          for index in ["llms.txt", "catalog.docs.llms.txt"]:
+              text = (out / index).read_text()
+              assert "](./cli.md)" in text and "](./reference.md)" in text
+              for line in text.split("```sh\n")[1].split("```")[0].splitlines():
+                  subprocess.check_output(shlex.split(line), cwd=out, env={"PATH": str(pathlib.Path.cwd())})
+          for target, refs in [("auto", ["reference", "cli"]), ("cli", ["cli"]), ("api", ["reference"])]:
+              for fmt in ["md", "html", "json"]:
+                  dest = root / f"{target}-{fmt}"
+                  subprocess.run(["./bloody-docs", "build", root, "--format", fmt, "--target", target, "-o", dest], check=True)
+                  names = {f"{ref}.{ext}" for ref in refs for ext in {fmt, "json"}}
+                  assert {f.name for f in dest.iterdir()} == names | {"catalog.docs.json", "llms.txt", "catalog.docs.llms.txt"}
+                  for index in dest.glob("*.txt"):
+                      for link in re.findall(r"\]\(\./([^)]+)\)", index.read_text()):
+                          assert (dest / link).is_file()
+                  for ref in refs:
+                      key = "cli/find" if ref == "cli" else "catalog.find"
+                      result = subprocess.check_output(["./bloody-docs", "show", dest / "catalog.docs.json", key, "--format=json"], env={"PATH": ""})
+                      assert json.loads(result)["package"] == book["package"]
+          (root / "bloody-docs.json").write_text(config)
+          for fmt in ["bundle", "reader"]:
+              target = root / ("docs.json" if fmt == "bundle" else "dist")
+              subprocess.run(["./bloody-docs", "build", root, "--" + fmt, "-o", target], check=True)
+              cmd = ["./bloody-docs", "guide", "--bundle", target] if fmt == "bundle" else [target / "catalog", "guide"]
+              full = json.loads(subprocess.check_output([*cmd, "cli", "--json"], env={"PATH": ""}))
+              assert "## find" in full["text"] and "--limit" in full["text"]
+              def output(*flags):
+                  return subprocess.check_output([*cmd, "cli", *flags], env={"PATH": ""})
+              assert output() == output("--format=tty") and b"\x1b[" in output()
+              assert output("--json") == output("--format=json")
+              assert output("--format=md").decode().strip() == "# " + full["title"] + "\n\n" + full["text"]
+              topic = subprocess.check_output([*cmd, "cli/find", "--format=md"], text=True, env={"PATH": ""})
+              assert "catalog find" in topic and "--limit" in topic and "Default: `10`" in topic
+              def query(verb, *args):
+                  reader = ["./bloody-docs", verb, target] if fmt == "bundle" else [target / "catalog", verb]
+                  return json.loads(subprocess.check_output([*reader, "--json", *args], env={"PATH": ""}))
+              hits = query("map")["results"]
+              assert {h["kind"] for h in hits} == {"symbol", "command"}
+              assert [h["id"] for h in query("map", "cli/")["results"]] == ["cli/find"]
+              assert query("show", "cli/find")["command"] == pages[1]
+              assert query("show", "catalog.find")["symbol"]["name"] == "catalog.find"
+              assert [h["id"] for h in query("search", "--", "--limit")["results"]] == ["cli/find"]
           PY
       - name: Verify native links and runnable examples
         run: |
-          ./bloody-docs lint --examples --no-watch
-          ./bloody-docs lint examples/meter --examples --no-watch | grep -Fx 'Verified 5 examples'
+          ./bloody-docs lint --examples
+          ./bloody-docs lint examples/meter --examples | grep -Fx 'Verified 5 examples'
           ./bloody-docs show docs/site/meter.docs.json meter.Instruments --json |
             jq -e '.links[] | select(.label == "Sensor" and .target == "meter.Sensor" and .status == "resolved")'
           fixture="$RUNNER_TEMP/meter"
           mkdir "$fixture"
           cp examples/meter/package.blood "$fixture/"
           sed 's/\[\[Sensor\]\]/[[meter.gone]]/' examples/meter/lib.blood > "$fixture/lib.blood"
-          if ./bloody-docs lint "$fixture" --no-watch 2> error.log; then exit 1; fi
+          if ./bloody-docs lint "$fixture" 2> error.log; then exit 1; fi
           grep -F "unresolved reference 'meter.gone'" error.log
           sed 's/assert reading.value == 50/assert reading.value == 51/' examples/meter/lib.blood > "$fixture/lib.blood"
-          if ./bloody-docs lint "$fixture" --examples --no-watch 2> error.log; then exit 1; fi
+          if ./bloody-docs lint "$fixture" --examples 2> error.log; then exit 1; fi
           grep -F 'meter.Fixed example' error.log
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

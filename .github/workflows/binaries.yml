@@ -37,18 +37,18 @@ jobs:
           blood check
           blood test
           blood build -o "bloody-docs-$PLATFORM"
-          "./bloody-docs-$PLATFORM" build examples/meter --no-watch
-          grep -Fxq '## meter.sample' index.md
-          "./bloody-docs-$PLATFORM" build examples/meter --format bundle --no-watch -o meter.docs.json
-          PATH=/usr/bin:/bin "./bloody-docs-$PLATFORM" guide meter validation | grep -q 'Zero is a valid reading'
+          "./bloody-docs-$PLATFORM" build examples/meter
+          grep -Fxq '## meter.sample' examples/meter/docs/site/reference.md
+          "./bloody-docs-$PLATFORM" build examples/meter --bundle -o meter.docs.json
+          PATH=/usr/bin:/bin "./bloody-docs-$PLATFORM" guide validation --format=md --bundle meter.docs.json | grep -q 'Zero is a valid reading'
           PATH=/usr/bin:/bin "./bloody-docs-$PLATFORM" show meter.ready --json | grep -Fq '"services":["Instruments"]'
-          "./bloody-docs-$PLATFORM" build examples/meter --format cli --no-watch
-          "./bloody-docs-$PLATFORM" build --format bundle --no-watch -o dist/bloody-docs.docs.json
+          "./bloody-docs-$PLATFORM" build examples/meter --reader
+          "./bloody-docs-$PLATFORM" build --bundle -o dist/bloody-docs.docs.json
           cp "bloody-docs-$PLATFORM" dist/bloody-docs
           export PATH="$PWD/dist:/usr/bin:/bin"
           cd "$RUNNER_TEMP"
-          bloody-docs guide api/build | grep -q 'format html'
-          meter guide validation | grep -q 'Zero is a valid reading'
+          bloody-docs guide api/build --format=md | grep -q 'format html'
+          meter guide validation --format=md | grep -q 'Zero is a valid reading'
           meter --json show meter.sample | grep -Fq '"failures":["OutOfRange"]'
       - uses: actions/upload-artifact@v6
         with:

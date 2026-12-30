@@ -89,7 +89,7 @@ priv fn flush_block(body: str, label: str, signature: bool, mut html: str, mut l
 
 priv fn page(package_name: str, count: u64, nav: str, content: str) -> str {
     let title = escape(package_name)
-    let page_title = if title == "Bloody Docs" { "Bloody Docs API" } else { "$title · Bloody Docs" }
+    let page_title = "$title · API reference"
     """
     <!doctype html>
     <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -116,7 +116,7 @@ priv fn page(package_name: str, count: u64, nav: str, content: str) -> str {
     .sig{background:var(--soft);color:var(--ink);border-left:3px solid var(--accent);margin:18px 0}
     @media(max-width:760px){body{display:block}nav{position:static;padding:24px 0}main{padding-top:0}.row{display:block}}
     </style>
-    <nav aria-label="Public symbols"><b>Bloody Docs</b><input type="search" aria-label="Search API" placeholder="Search API…">$nav</nav>
+    <nav aria-label="Public symbols"><b>$title</b><input type="search" aria-label="Search API" placeholder="Search API…">$nav</nav>
     <main><h1>$title</h1><small>API reference · $count public symbols</small>
     $content</main>
     ${syntax_colors()}

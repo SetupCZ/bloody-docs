@@ -1,0 +1,245 @@
+namespace bloody_docs
+
+@derive(std.Json)
+priv struct CommandPage {
+    id: str = "",
+    path: Vec<str>, usage: str, help: str,
+    description: str = "", sections: Vec<HelpSection> = [], notes: str = "",
+}
+
+@derive(std.Json)
+priv struct HelpSection { title: str, rows: Vec<HelpRow> = [] }
+
+@derive(std.Json)
+priv struct HelpRow { label: str, description: str }
+
+@derive(std.Json)
+priv struct ProbePage { page: CommandPage, unwrapped: str }
+
+@derive(std.Json)
+priv struct CommandSource { name: str, file: str, sig: str }
+
+// cli.Spec is a runtime value. Compile a separate entry in a temporary source
+// copy so the command can be private and the application's main never runs.
+priv fn command_probe() -> str {
+    r#"namespace bloody_docs_probe
+
+@derive(std.Json)
+priv struct Page { path: Vec<str>, usage: str, help: str }
+
+@derive(std.Json)
+priv struct Output { page: Page, unwrapped: str }
+
+priv fn visit(spec: cli.Spec, wide: cli.Spec, id: cli.CmdId, path: Vec<str>, mut pages: Vec<Output>) {
+    let page = Page { path: path.clone(), usage: cli.usage(spec, id), help: cli.help(spec, id, .Long) }
+    pages.push(Output { page, unwrapped: cli.help(wide, id, .Long) })
+    let seen: Vec<str> = []
+    for cmd in spec.cmds {
+        if cmd.name.is_empty() || cmd.hidden || seen.contains(cmd.name) { continue }
+        let .Some(child) = spec.find_child(id, cmd.name) else { continue }
+        if spec.command_name(child) != cmd.name { continue }
+        // CmdId is opaque. Never expose a hidden namesake in another branch.
+        let hidden = for other in spec.cmds {
+            if other.hidden && other.name == cmd.name { break true }
+        } else { false }
+        if hidden { continue }
+        seen.push(cmd.name.clone())
+        let next = path.clone()
+        next.push(cmd.name.clone())
+        visit(spec, wide, child, next, mut pages)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.SystemStdio } {
+        let spec = PROBE_NAMESPACE.bloody_docs_command_spec()
+        let pages: Vec<Output> = []
+        let wide = cli.with_wrap(spec.clone(), 0)
+        visit(spec, wide, cli.ROOT_CMD, [spec.cmds[0].name.clone()], mut pages)
+        std.sys.Stdio.write_out(std.json.encode(pages)) ?? { return 1 }
+        return 0
+    }
+}
+"#
+}
+
+priv fn command_pages(dir: str, symbol: str) -> Option<Vec<CommandPage>>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
+    let parts = symbol.split(".")
+    if parts.len() < 2 { return .None }
+    for part in parts {
+        if part.is_empty() { return .None }
+        for i in 0..part.len() {
+            let c = part.byte(i)
+            if c != '_' && !(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') &&
+                !(i > 0 && c >= '0' && c <= '9') { return .None }
+        }
+    }
+    let decl = std.json.decode<CommandSource>(compiler(dir, ["--json", "show", "--docs", symbol.clone()])?)?
+    if decl.name != symbol || !local_path(decl.file) || decl.file.starts_with(".blood/") { return .None }
+    if !decl.sig.contains("struct ") && !decl.sig.contains("enum ") { return .None }
+    let type_name = parts.pop() ?? { return .None }
+    let ns = std.text.join(parts, ".")
+    let tmp = std.r#test.TempDir.with_prefix("bloody-docs-cli")?
+    defer std.r#test.TempDir.close_quiet(move tmp)
+    let root = tmp.path()
+    copy_sources(dir, root)?
+    let lock = std.path.join(dir, "package.lock")
+    if std.sys.Fs.exists(lock)? { let _ = std.sys.Fs.copy_file(lock, "$root/package.lock")? }
+    let source = std.path.join(root, decl.file)
+    let body = std.sys.Fs.read_text(source)?
+    std.sys.write_text(source, "$body\npub fn bloody_docs_command_spec() -> cli.Spec { cli.describe<$type_name>(\"\") }\n")?
+    let probe = std.path.join(std.path.parent(source) ?? root.clone(), "bloody_docs_probe.blood")
+    if std.sys.Fs.exists(probe)? { return .None }
+    std.sys.write_text(probe, command_probe().replace("PROBE_NAMESPACE", ns))?
+    let json = compiler(root, ["run", "bloody_docs_probe.main"])?
+    let results = std.json.decode<Vec<ProbePage>>(json)?
+    let pages: Vec<CommandPage> = []
+    for result in results {
+        let page = result.page.clone()
+        page.id = "cli"
+        for i in 1..page.path.len() { page.id.push("/${page.path[i]}") }
+        parse_help(result.unwrapped, mut page)
+        pages.push(move page)
+    }
+    .Some(move pages)
+}
+
+priv struct CommandDocs { markdown: str = "", pages: Vec<CommandPage> = [] }
+
+priv fn add_commands(dir: str, symbol: str, mut topics: Vec<Topic>) -> Option<CommandDocs>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
+    if symbol.is_empty() { return .Some(CommandDocs {}) }
+    if std.sys.Fs.exists(std.path.join(dir, "docs/cli.md"))? {
+        std.sys.Stdio.eprintln("docs/cli.md conflicts with the generated CLI reference. Rename the authored guide.")
+        return .None
+    }
+    let .Some(pages) = command_pages(dir, symbol)? else {
+        std.sys.Stdio.eprintln("Expected a local cli.Command type in bloody-docs.json: $symbol")
+        return .None
+    }
+    let md = command_markdown(pages)
+    let start = topics.len()
+    split_topics("docs/cli.md", md, mut topics)
+    if topics.len() != start + pages.len() {
+        std.sys.Stdio.eprintln("Unexpected headings in CLI help for $symbol")
+        return .None
+    }
+    let ids: Set<str> = Set.new()
+    for i in 0..pages.len() {
+        if !ids.insert(pages[i].id.clone()) {
+            std.sys.Stdio.eprintln("Duplicate command ID: ${pages[i].id}")
+            return .None
+        }
+        topics[start + i].id = pages[i].id.clone()
+    }
+    .Some(CommandDocs { markdown: move md, pages: move pages })
+}
+
+// Blood separates row labels from prose by at least two spaces. Request
+// unwrapped help so terminal width cannot turn an option into two rows.
+priv fn parse_help(text: str, mut page: CommandPage) {
+    let usage = if text.starts_with("Usage: ") { 0 } else {
+        let pos = text.find("\n\nUsage: ") ?? { page.notes = text.trim(); return }
+        pos + 2
+    }
+    page.description = text[0..usage].trim()
+    let end = text.find_from("\n\n", usage) ?? text.len()
+    page.usage = text[usage..end].trim()
+    let rest = text[end..text.len()].trim()
+    for block in rest.split("\n\n") {
+        let lines = block.lines()
+        if lines.len() < 2 || !lines[0].ends_with(":") || !lines[1].starts_with("  ") || !page.notes.is_empty() {
+            if !page.notes.is_empty() { page.notes.push("\n\n") }
+            page.notes.push(block)
+            continue
+        }
+        let section = HelpSection { title: lines[0][0..lines[0].len() - 1].clone() }
+        for i in 1..lines.len() {
+            let line = lines[i].trim()
+            let split = line.find("  ") ?? line.len()
+            if !section.rows.is_empty() && lines[i].starts_with("       ") {
+                let last = section.rows.len() - 1
+                section.rows[last].description.push(" $line")
+            } else {
+                section.rows.push(HelpRow { label: line[0..split].clone(), description: line[split..line.len()].trim() })
+            }
+        }
+        page.sections.push(move section)
+    }
+}
+
+priv fn help_cell(text: str) -> str {
+    text.replace("\\", "\\\\").replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;")
+}
+
+priv fn help_description(text: str) -> str {
+    let out = help_cell(text)
+    for key in ["default", "env", "possible values"] {
+        let prefix = "[$key: "
+        let start = out.find(prefix) ?? { continue }
+        let end = out.find_from("]", start + prefix.len()) ?? { continue }
+        let label = match key { "default" => "Default", "env" => "Environment", _ => "Values" }
+        let value = out[start + prefix.len()..end].clone().replace("`", "&#96;")
+        let before = out[0..start].clone()
+        let after = out[end + 1..out.len()].clone()
+        out = "$before$label: `$value`$after"
+    }
+    out
+}
+
+priv fn command_markdown(pages: Vec<CommandPage>) -> str {
+    let md = ""
+    for page in pages {
+        let path = std.text.join(page.path.slice(1, page.path.len()), " ")
+        if page.path.len() == 1 { md.push("# ${page.path[0]} CLI reference\n\n") }
+        else { md.push("## $path\n\n") }
+        if !page.description.is_empty() { md.push("${page.description}\n\n") }
+        let usage = if page.usage.starts_with("Usage: ") { page.usage[7..page.usage.len()].clone() } else { page.usage.clone() }
+        let fence = "```"
+        while usage.contains(fence) || page.notes.contains(fence) { fence.push("`") }
+        md.push("${fence}usage\n$usage\n$fence\n\n")
+        for section in page.sections {
+            let label = match section.title {
+                "Commands" => "Command", "Options" => "Option", "Arguments" => "Argument", _ => section.title.clone(),
+            }
+            md.push("| ${help_cell(label)} | Description |\n| --- | --- |\n")
+            for row in section.rows {
+                let name = row.label.replace("|", "\\|").replace("`", "&#96;")
+                let cell = "`$name`"
+                if section.title == "Commands" {
+                    let child = row.label.split(" ")[0].clone()
+                    let topic = "$path $child".trim()
+                    for target in pages {
+                        if std.text.join(target.path.slice(1, target.path.len()), " ") == topic {
+                            cell = "[$cell](#${heading_id(topic)})"
+                            break
+                        }
+                    }
+                }
+                md.push("| $cell | ${help_description(row.description)} |\n")
+            }
+            md.push("\n")
+        }
+        if !page.notes.is_empty() {
+            if page.notes.contains("\n") { md.push("${fence}text\n${page.notes}\n$fence\n\n") }
+            else { md.push("${page.notes}\n\n") }
+        }
+    }
+    md
+}
+
+test "CLI reference preserves help, argument labels, continuations and defaults" {
+    let text = "Find a book.\n\nUsage: shelf find [OPTIONS] <TITLE>\n\nArguments:\n  <TITLE>  Search terms\n\nOptions:\n  -n, --limit <N>  Result limit [default: 10]\n      --all        Include drafts\n                   and archived books\n\nSee the handbook.\n"
+    let page = CommandPage { path: ["shelf", "find"], usage: "", help: text.clone() }
+    parse_help(text, mut page)
+    assert page.help == text && page.description == "Find a book."
+    assert page.sections[1].rows[1].description == "Include drafts and archived books"
+    assert page.notes == "See the handbook."
+    let md = command_markdown([page.clone()])
+    assert md.contains("| `-n, --limit <N>` | Result limit Default: `10` |")
+    let html = render_guide(md, "{{body}}")
+    assert html.contains("<code>&lt;TITLE&gt;</code>") && html.contains("<table>")
+}

@@ -2,7 +2,6 @@ namespace bloody_docs
 
 priv fn reference_title(name: str) -> str {
     let title = name.split(".")[0].clone()
-    if title == "bloody_docs" { return "# Bloody Docs\n\n" }
     "# $title\n\n"
 }
 
