@@ -335,13 +335,13 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <h2 id='check-the-coverage-yourself'>Check the coverage yourself</h2>
 <p>From the Bloody Docs checkout:</p>
 <pre><code class="language-sh">(cd examples/meter &amp;&amp; blood check &amp;&amp; blood test)
-bloody-docs lint examples/meter --examples --no-watch
-bloody-docs build examples/meter --format json --no-watch -o meter.<span class='tag'>json</span>
+bloody-docs lint examples/meter --examples
+bloody-docs build examples/meter --format json -o meter.<span class='tag'>json</span>
 </code></pre>
 <h3 id='what-the-audit-found'>What the audit found</h3>
 <p>On Blood 0.0.25, <code>symbol.sig</code> omits constant values, bundle members and some postconditions. Ownership modes and view origins remain visible.</p>
 <p>Lint checks names, duplicates and links. <code>--examples</code> runs the five Meter examples as Blood tests.</p>
-<p>To see two intentional errors, run <code>bloody-docs lint fixtures/contracts --no-watch</code>.</p>
+<p>To see two intentional errors, run <code>bloody-docs lint fixtures/contracts</code>.</p>
 
 </main>
 <style id="bloody-docs-syntax">

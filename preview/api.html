@@ -71,7 +71,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 <img src="bloody-docs.png" alt="">
 </header>
 <div class="refs"><a href="index.html">Handbook</a><a href="cli.html">CLI reference</a><a href="api.html">Workflows and JSON</a><a href="features.html">Blood feature guide</a><a href="llms.txt">llms.txt</a><a href="bloody-docs.docs.json" download>Offline bundle ↓</a></div>
-<p>See the <a href="./cli.html">generated CLI reference</a> for flags and defaults. From a Blood package directory:</p>
+<p>Run <code>bloody-docs build</code> in a Blood package to publish its API, commands and guides together. Run <code>bloody-docs guide cli</code> for the <a href="./cli.html">complete command reference</a>, or <code>bloody-docs guide cli/build</code> for just the build flags.</p>
 <table>
 <thead>
 <tr>
@@ -86,30 +86,32 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tr>
 <tr>
 <td><a href="#lint">Check documentation</a></td>
-<td><code>bloody-docs lint --no-watch</code></td>
+<td><code>bloody-docs lint</code></td>
 </tr>
 <tr>
 <td><a href="#build">Build once</a></td>
-<td><code>bloody-docs build --no-watch</code></td>
+<td><code>bloody-docs build</code></td>
 </tr>
 <tr>
 <td><a href="#publish-a-bundle">Publish offline docs</a></td>
-<td><code>bloody-docs build --bundle --no-watch</code></td>
+<td><code>bloody-docs build --bundle</code></td>
 </tr>
 <tr>
 <td><a href="#publish-a-docs-command">Ship a reader</a></td>
-<td><code>bloody-docs build --reader --no-watch</code></td>
+<td><code>bloody-docs build --reader</code></td>
 </tr>
 </tbody>
 </table>
 <p>To <a href="#query-published-docs">read published docs</a>, you only need the CLI and a bundle.</p>
 <h2 id='query-published-docs'>Query published docs</h2>
-<p>The installer includes the Bloody Docs handbook. List its topics and open this page’s <code>build</code> section offline:</p>
+<p>The installed handbook works offline. Start with a whole guide when learning a workflow. For a specific task, append the section ID:</p>
 <pre><code class="language-sh">bloody-docs guide list
+bloody-docs guide api
 bloody-docs guide api/build
+bloody-docs guide cli/serve --ansi
 </code></pre>
 <p>Add <code>--ansi</code> to <code>guide TOPIC</code> or <code>show SYMBOL</code> for terminal formatting. The default is plain Markdown.</p>
-<p>For another library, pass its bundle name or JSON path.</p>
+<p><code>guide</code> takes one topic, never a package name. To read another handbook, pass its file with <code>--bundle</code>. For example, <code>bloody-docs guide validation --bundle ./meter.docs.json</code> explains how to distinguish a failed sensor reading from a valid zero.</p>
 <table>
 <thead>
 <tr>
@@ -119,16 +121,20 @@ bloody-docs guide api/build
 </thead>
 <tbody>
 <tr>
-<td><code>guide NAME</code></td>
-<td>Version, overview and topics</td>
+<td><code>guide</code></td>
+<td>Version, introduction and all guide and section IDs</td>
 </tr>
 <tr>
-<td><code>guide NAME list</code></td>
-<td>Topic IDs and titles</td>
+<td><code>guide list</code></td>
+<td>Top-level guides</td>
 </tr>
 <tr>
-<td><code>guide NAME ID</code></td>
-<td>One topic</td>
+<td><code>guide ID</code></td>
+<td>Complete guide, including examples and subsections</td>
+</tr>
+<tr>
+<td><code>guide ID/SECTION</code></td>
+<td>Just that section, including its subsections</td>
 </tr>
 <tr>
 <td><code>map NAME [PREFIX]</code></td>
@@ -144,11 +150,12 @@ bloody-docs guide api/build
 </tr>
 </tbody>
 </table>
-<p><code>NAME</code> looks for <code>NAME.docs.json</code>, then a matching <code>docs.json</code> in the current directory. You can also pass a JSON file path.</p>
+<p>For <code>map</code>, <code>show</code> and <code>search</code>, <code>NAME</code> looks for <code>NAME.docs.json</code>, then a matching <code>docs.json</code> in the current directory. You can also pass a JSON file path.</p>
 <h3 id='query-from-an-agent'>Query from an agent</h3>
 <p>Add <code>--json</code> to any reader command. Download the <a href="./meter.docs.json">Meter example bundle</a> and run these commands from its directory to find a sensor function and check its requirements:</p>
 <pre><code class="language-sh">bloody-docs search ./meter.<span class='tag'>docs</span>.<span class='tag'>json</span> sensor --json
 bloody-docs show ./meter.<span class='tag'>docs</span>.<span class='tag'>json</span> meter.<span class='tag'>sample</span> --json
+bloody-docs guide validation --bundle ./meter.<span class='tag'>docs</span>.<span class='tag'>json</span> --json
 </code></pre>
 <p><code>meter.sample</code> needs <code>Sensor</code> and can fail with <code>OutOfRange</code>. Look for those names in <code>services</code> and <code>failures</code>.</p>
 <table>
@@ -180,14 +187,14 @@ bloody-docs show ./meter.<span class='tag'>docs</span>.<span class='tag'>json</s
 <p><code>show</code> extracts names from the signature. Match them to <code>documentation.tags</code> by <code>subject</code> for the author’s explanation. An empty search returns <code>[]</code> in <code>results</code>.</p>
 <h2 id='publish-a-docs-command'>Publish a docs command</h2>
 <p>From a library root, run:</p>
-<pre><code class="language-sh">bloody-docs build --reader --no-watch
+<pre><code class="language-sh">bloody-docs build --reader
 </code></pre>
 <p>Ship <code>dist/NAME</code> and <code>dist/NAME.docs.json</code> together. <code>NAME</code> comes from <code>package.blood</code>. Use <code>-o DIR</code> to choose another directory. Build once per target platform.</p>
 <p>Readers put the directory on <code>PATH</code> and run <code>NAME guide</code>, <code>NAME guide list</code>, <code>NAME guide TOPIC</code>, <code>NAME map [PREFIX]</code>, <code>NAME show SYMBOL</code> or <code>NAME search TEXT</code>. Each accepts <code>--json</code>. Neither Blood nor a separate Bloody Docs installation is required.</p>
 <p>This creates a separate executable. If your application already uses that command name, publish a bundle instead.</p>
 <h2 id='publish-a-bundle'>Publish a bundle</h2>
-<pre><code class="language-sh">bloody-docs build --bundle --no-watch
-bloody-docs guide docs.<span class='tag'>json</span> list
+<pre><code class="language-sh">bloody-docs build --bundle
+bloody-docs guide list --bundle docs.<span class='tag'>json</span>
 </code></pre>
 <p>Share <code>docs.json</code>. It contains <code>schema</code> (1), <code>package</code> (name and version), <code>topics</code>, <a href="#read-the-json">entries</a> and <code>commands</code>. Older schema-1 bundles without <code>commands</code> read as API-only.</p>
 <table>
@@ -199,7 +206,7 @@ bloody-docs guide docs.<span class='tag'>json</span> list
 </thead>
 <tbody>
 <tr>
-<td>README introduction</td>
+<td>Complete README</td>
 <td><code>overview</code></td>
 </tr>
 <tr>
@@ -212,18 +219,46 @@ bloody-docs guide docs.<span class='tag'>json</span> list
 </tr>
 </tbody>
 </table>
-<p>The builder skips empty sections, nested directories and files in <code>docs/</code> starting with <code>.</code> or <code>_</code>.</p>
+<p>Use <code>#</code> for the guide title, <code>##</code> for independently readable sections and <code>###</code> for details that belong with a section. For example, <code>## First build</code> becomes <code>api/first-build</code> in <code>docs/api.md</code>. A repeated heading gets <code>-2</code>. Headings in fenced examples stay in the example. The builder skips empty sections, nested directories and files in <code>docs/</code> starting with <code>.</code> or <code>_</code>.</p>
 <h3 id='agent-index'>Agent index</h3>
 <p>Bundle and reader builds write <code>llms.txt</code> beside <code>docs.json</code> or the executable. A custom bundle such as <code>-o meter.docs.json</code> gets <code>meter.docs.llms.txt</code> so multiple packages can share a directory. Publish the index and bundle together. Run the example commands from their directory.</p>
 <p>The index uses the first short README paragraph and shows queries for the published version. Builds refresh files with the generated footer. Remove that final comment to maintain your own index, or put your own file at the output path before building.</p>
 <h2 id='try-it-on-a-package'>Try it on a package</h2>
-<p>With <a href="https://github.com/anomalyco/blood#get-started">Blood</a> installed:</p>
-<pre><code class="language-sh">blood new catalog --lib
+<p>With <a href="https://github.com/anomalyco/blood#get-started">Blood</a> and Bloody Docs on <code>PATH</code>, run this in a fresh directory. It creates a library, checks the example against the actual function and reads the generated guide offline.</p>
+<pre><code class="language-sh">mkdir -p catalog/docs
 cd catalog
+cat &gt; package.<span class='tag'>blood</span> &lt;&lt;<span class='str'>&#39;EOF&#39;</span>
+<span class='str'>Package { name: &quot;catalog&quot;, version: &quot;1.0.0&quot; }</span>
+<span class='str'>EOF</span>
+cat &gt; lib.<span class='tag'>blood</span> &lt;&lt;<span class='str'>&#39;EOF&#39;</span>
+<span class='str'>namespace catalog</span>
+
+<span class='str'>/// Greet the reader.</span>
+<span class='str'>/// @param name - Display name, without punctuation.</span>
+<span class='str'>/// @example</span>
+<span class='str'>/// assert catalog.greet(&quot;Ada&quot;) == &quot;Hello, Ada!&quot;</span>
+<span class='str'>pub fn greet(name: str) -&gt; str { &quot;Hello, $name!&quot; }</span>
+<span class='str'>EOF</span>
+cat &gt; docs/start.<span class='tag'>md</span> &lt;&lt;<span class='str'>&#39;EOF&#39;</span>
+<span class='str'># Greetings</span>
+
+<span class='str'>## First call</span>
+
+<span class='str'>Call `catalog.greet(&quot;Ada&quot;)` to get `Hello, Ada!`.</span>
+
+<span class='str'>## Empty names</span>
+
+<span class='str'>An empty name returns `Hello, !`. Supply a fallback before calling.</span>
+<span class='str'>EOF</span>
+bloody-docs lint --examples
+bloody-docs build
+bloody-docs guide start --bundle docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span>
+bloody-docs guide start/first-call --bundle docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span>
+bloody-docs show docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span> catalog.<span class='tag'>greet</span> --json
 </code></pre>
-<p>Add <code>/// Greet the reader.</code> above <code>pub fn greet()</code> in <code>lib.blood</code>.</p>
+<p>The first guide query returns both sections. The second stops before <strong>Empty names</strong>. The symbol query returns <code>parameters: [&quot;name&quot;]</code> and the checked example. Rename <code>name</code> in the signature but leave <code>@param name</code> unchanged to see the lint diagnostic.</p>
 <h2 id='build'>build</h2>
-<p>Run <code>bloody-docs build</code> beside <code>package.blood</code>. It watches for changes and writes Markdown, HTML, JSON, an offline bundle and <code>llms.txt</code> to <code>docs/site/</code>. Use <code>--no-watch</code> for a single build.</p>
+<p>Run <code>bloody-docs build</code> beside <code>package.blood</code>. It writes Markdown, HTML, JSON, an offline bundle and <code>llms.txt</code> to <code>docs/site/</code>. Use <code>--watch</code> to rebuild on save.</p>
 <table>
 <thead>
 <tr>
@@ -247,10 +282,10 @@ cd catalog
 </tbody>
 </table>
 <p><code>--target</code> selects what to document. <code>--format</code> selects how to write it. Both are optional.</p>
-<pre><code class="language-sh">bloody-docs build --no-watch
-bloody-docs build --format html --no-watch
-bloody-docs build --target cli --format json --no-watch
-bloody-docs build --target api -o reference.<span class='tag'>md</span> --no-watch
+<pre><code class="language-sh">bloody-docs build
+bloody-docs build --format html
+bloody-docs build --target cli --format json
+bloody-docs build --target api -o reference.<span class='tag'>md</span>
 </code></pre>
 <p>Use <code>-o DIR</code> to change the destination, or <code>-o FILE.md</code>, <code>-o FILE.html</code> or <code>-o FILE.json</code> for a single reference. A format filter writes just the selected reference files. Use <code>--bundle</code> for a portable <code>docs.json</code> or <code>--reader</code> for a standalone reader in <code>dist/</code>.</p>
 <h3 id='project-build'>Project build</h3>
@@ -290,11 +325,11 @@ bloody-docs build --target api -o reference.<span class='tag'>md</span> --no-wat
 <p>With one command type, no configuration is needed. If multiple types implement <code>cli.Command</code>, select the root in <code>bloody-docs.json</code>:</p>
 <pre><code class="language-json">{ <span class='tag'>&quot;cli&quot;</span>: <span class='str'>&quot;catalog.Commands&quot;</span> }
 </code></pre>
-<p>Run <code>bloody-docs build --no-watch</code>. Open <code>docs/site/cli.html</code> or read <code>cli.md</code> for a linked command index, usage lines and tables of arguments and options. Hidden options and commands are omitted.</p>
+<p>Run <code>bloody-docs build</code>. Open <code>docs/site/cli.html</code> or read <code>cli.md</code> for a linked command index, usage lines and tables of arguments and options. Hidden options and commands are omitted.</p>
 <p>Each <code>cli.json</code> record includes the command <code>id</code>, <code>path</code> as an array, <code>usage</code>, <code>description</code>, <code>sections</code>, <code>notes</code> and the original native <code>help</code> text. Each section has a <code>title</code> and <code>rows</code> of <code>label</code> and <code>description</code>.</p>
 <p>Automatic discovery excludes the CLI root type and package entry point when looking for a library API. Other public declarations produce an API reference alongside the commands. Override discovery with <code>--target api</code>, <code>--target cli</code> or <code>--target both</code>, or set <code>&quot;target&quot;</code> in the project file. The same selection applies to bundles and readers.</p>
 <p>Use dotted names for symbols and slash-separated IDs for commands. <code>show cli</code> reads the root command. Place <code>--</code> before a flag you want to search for.</p>
-<pre><code class="language-sh">bloody-docs guide docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span> cli/find
+<pre><code class="language-sh">bloody-docs guide cli/find --bundle docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span>
 bloody-docs map docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span> cli/
 bloody-docs show docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span> cli/find --json
 bloody-docs search docs/site/catalog.<span class='tag'>docs</span>.<span class='tag'>json</span> -- --limit
@@ -311,16 +346,17 @@ bloody-docs search docs/site/catalog.<span class='tag'>docs</span>.<span class='
 {{syntax}}
 </code></pre>
 <pre><code class="language-sh">printf <span class='str'>&#39;# Catalog\n\n## Greeting\n\nCall `catalog.greet()`.\n&#39;</span> &gt; guide.<span class='tag'>md</span>
-bloody-docs build guide.<span class='tag'>md</span> --format html --template layout.<span class='tag'>html</span> --no-watch
+bloody-docs build guide.<span class='tag'>md</span> --format html --template layout.<span class='tag'>html</span>
 </code></pre>
 <p><code>#</code> sets the title. <code>##</code> and <code>###</code> populate the contents. Bloody Docs highlights fenced code at build time. Use <code>{{syntax}}</code> for the default colors or supply your own CSS.</p>
 <h2 id='lint'>lint</h2>
-<p><code>bloody-docs lint [DIR] --no-watch</code> checks names, duplicate tags and links. Missing comments are allowed. Use lint in CI: builds can succeed with warnings.</p>
+<p><code>bloody-docs lint [DIR]</code> checks names, duplicate tags and links. Missing comments are allowed. If a link is ambiguous, qualify the symbol: use <code>[[catalog.greet]]</code> instead of <code>[[greet]]</code>. If a tag names a missing parameter, compare it with the current signature before changing the prose.</p>
 <p>Add <code>--examples</code> to run plain and <code>blood</code>-fenced <code>@example</code> blocks as separate Blood tests. Other fenced languages are skipped. The temporary workspace copies the package’s Blood sources and lockfile, not sibling packages or data files. Run it on trusted code.</p>
 <h2 id='serve'>serve</h2>
 <p><code>bloody-docs serve [DIR] --port 8080</code> previews at <a href="http://127.0.0.1:8080/">127.0.0.1:8080</a>. For a guide, run <code>bloody-docs serve guide.md --template layout.html</code>.</p>
+<p>Save a source file to rebuild. A failed rebuild keeps the last working page visible; check stderr if the page seems stale. Use <code>--port 8081</code> if another preview is already running.</p>
 <h2 id='automate-the-cli'>Automate the CLI</h2>
-<p>Readers run once. <code>build</code>, <code>lint</code> and <code>serve</code> watch until Ctrl+C. <code>--no-watch</code> runs <code>build</code> or <code>lint</code> once and keeps <code>serve</code> on a fixed page.</p>
+<p>Use <code>bloody-docs lint</code> and <code>bloody-docs build</code> as-is in CI. Both run once and exit. During editing, <code>lint --watch</code> and <code>build --watch</code> rerun on changes until Ctrl+C. <code>serve</code> watches by default; <code>serve --no-watch</code> keeps the preview fixed.</p>
 <table>
 <thead>
 <tr>

@@ -83,17 +83,18 @@ curl -fsSL https://raw.<span class='tag'>githubusercontent</span>.<span class='t
 <p>Keep <code>~/.local/bin</code> on your <code>PATH</code>. Install <a href="https://github.com/anomalyco/blood#get-started">Blood</a> to document source packages.</p>
 <h2 id='read-the-docs-offline'>Read the docs offline</h2>
 <pre><code class="language-sh">bloody-docs guide list
+bloody-docs guide api
 bloody-docs guide api/query-published-docs
 </code></pre>
-<p>Give your library the same commands with <a href="./api.html#publish-a-docs-command">a native docs reader</a>.</p>
+<p><code>guide api</code> reads the whole workflow guide. <code>guide api/query-published-docs</code> reads just one section. Run <code>bloody-docs guide</code> to see all section IDs. Give your library the same commands with <a href="./api.html#publish-a-docs-command">a native docs reader</a>.</p>
 <h2 id='generate-markdown'>Generate Markdown</h2>
 <p>Run beside <code>package.blood</code>:</p>
-<pre><code class="language-sh">bloody-docs build --no-watch
+<pre><code class="language-sh">bloody-docs build
 </code></pre>
-<p>Open <code>docs/site/reference.md</code> for the API or <code>docs/site/cli.md</code> for commands. A package with both gets both references. Omit <code>--no-watch</code> to rebuild on save.</p>
+<p>Open <code>docs/site/reference.md</code> for the API or <code>docs/site/cli.md</code> for commands. A package with both gets both references. Add <code>--watch</code> to rebuild on save.</p>
 <h3 id='generate-html'>Generate HTML</h3>
 <p>Edit <code>docs/site/reference.md</code>, keeping <code>##</code> for symbols and <code>###</code> for sections. Then run:</p>
-<pre><code class="language-sh">bloody-docs build docs/site/reference.<span class='tag'>md</span> --format html --no-watch
+<pre><code class="language-sh">bloody-docs build docs/site/reference.<span class='tag'>md</span> --format html
 </code></pre>
 <p>Open <code>index.html</code> to search the reference offline.</p>
 <h2 id='document-a-function'>Document a function</h2>
@@ -121,7 +122,7 @@ cd bookmarks
 }
 </code></pre>
 <pre><code class="language-sh">blood test
-bloody-docs lint --no-watch
+bloody-docs lint
 bloody-docs serve
 </code></pre>
 <p>Open <a href="http://127.0.0.1:8080/">127.0.0.1:8080</a> and search for <code>zero-based</code>. Blood supplies <code>index: u64</code>. The comment tells readers where counting starts.</p>
@@ -144,7 +145,7 @@ bloody-docs serve
 </code></pre>
 <p>Search for <code>Stdio</code>. The signature lists both failures. The <code>@fails</code> text tells callers that a missing book leaves the output untouched.</p>
 <h3 id='catch-a-stale-comment'>Catch a stale comment</h3>
-<p>Stop the preview with Ctrl+C. Rename the first <code>@param index</code> to <code>@param position</code> and run <code>bloody-docs lint --no-watch</code>:</p>
+<p>Stop the preview with Ctrl+C. Rename the first <code>@param index</code> to <code>@param position</code> and run <code>bloody-docs lint</code>:</p>
 <pre><code class="language-text">lib.blood:5:12: @param &#39;position&#39; is not declared; declared: titles, index
 </code></pre>
 <p>Restore <code>@param index</code> and lint again.</p>
@@ -222,7 +223,7 @@ bloody-docs serve
 <h3 id='links-examples-and-markdown'>Links, examples and Markdown</h3>
 <p>Link to a public symbol with <code>[[bookmarks.title_at]]</code> or <code>[[title_at]]</code> if the name is unique. Lint reports missing and ambiguous local names. References to other packages, such as <code>[[std.sys.Fs]]</code>, stay unverified. Use <code>[label](https://example.org)</code> for web links.</p>
 <p>Backticks and code fences keep links literal. <code>{@link bookmarks.title_at}</code> and <code>@see bookmarks.title_at</code> still work.</p>
-<p>Run <code>bloody-docs lint --examples --no-watch</code> to test <code>@example</code> code against the public API. Include setup in each example. Use a <code>text</code> fence for illustrative snippets.</p>
+<p>Run <code>bloody-docs lint --examples</code> to test <code>@example</code> code against the public API. Include setup in each example. Use a <code>text</code> fence for illustrative snippets.</p>
 <h2 id='cli-and-ci'>CLI and CI</h2>
 <h3 id='commands-and-paths'>Commands and paths</h3>
 <p>Package commands default to the current directory. Output paths are relative to where you run the command. See <a href="./api.html#build">commands and formats</a>.</p>
@@ -233,8 +234,8 @@ bloody-docs serve
 <h3 id='check-a-package-in-ci'>Check a package in CI</h3>
 <pre><code class="language-sh"><span class='kw'>set</span> -eu
 blood check
-bloody-docs lint --no-watch
-bloody-docs build --no-watch -o build/docs
+bloody-docs lint
+bloody-docs build -o build/docs
 </code></pre>
 <p>Publish <code>build/docs/</code>. Readers can query the named <code>.docs.json</code> bundle without Blood.</p>
 <h3 id='troubleshooting'>Troubleshooting</h3>
@@ -278,7 +279,7 @@ bloody-docs build --no-watch -o build/docs
 </table>
 <h2 id='json-and-editor-integrations'>JSON and editor integrations</h2>
 <h3 id='build-a-symbol-index'>Build a symbol index</h3>
-<p><code>bloody-docs build --format json --no-watch</code> writes <code>docs/site/reference.json</code> for a library. Index entries by <code>symbol.name</code>. See <a href="./api.html#read-the-json">JSON fields</a>.</p>
+<p><code>bloody-docs build --format json</code> writes <code>docs/site/reference.json</code> for a library. Index entries by <code>symbol.name</code>. See <a href="./api.html#read-the-json">JSON fields</a>.</p>
 <h3 id='inspect-one-symbol'>Inspect one symbol</h3>
 <p>Run <code>bloody-docs show ./meter.docs.json meter.sample --json</code> with the <a href="./meter.docs.json">Meter example bundle</a>. Read <code>documentation.summary</code> for the description and <code>documentation.tags</code> for examples and explanations.</p>
 

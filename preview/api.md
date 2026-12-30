@@ -1,40 +1,43 @@
 # Workflows and JSON
 
-See the [generated CLI reference](./cli.html) for flags and defaults. From a Blood package directory:
+Run `bloody-docs build` in a Blood package to publish its API, commands and guides together. Run `bloody-docs guide cli` for the [complete command reference](./cli.html), or `bloody-docs guide cli/build` for just the build flags.
 
 | Task | Command |
 | --- | --- |
 | [Preview changes](#serve) | `bloody-docs serve` |
-| [Check documentation](#lint) | `bloody-docs lint --no-watch` |
-| [Build once](#build) | `bloody-docs build --no-watch` |
-| [Publish offline docs](#publish-a-bundle) | `bloody-docs build --bundle --no-watch` |
-| [Ship a reader](#publish-a-docs-command) | `bloody-docs build --reader --no-watch` |
+| [Check documentation](#lint) | `bloody-docs lint` |
+| [Build once](#build) | `bloody-docs build` |
+| [Publish offline docs](#publish-a-bundle) | `bloody-docs build --bundle` |
+| [Ship a reader](#publish-a-docs-command) | `bloody-docs build --reader` |
 
 To [read published docs](#query-published-docs), you only need the CLI and a bundle.
 
 ## Query published docs
 
-The installer includes the Bloody Docs handbook. List its topics and open this page’s `build` section offline:
+The installed handbook works offline. Start with a whole guide when learning a workflow. For a specific task, append the section ID:
 
 ```sh
 bloody-docs guide list
+bloody-docs guide api
 bloody-docs guide api/build
+bloody-docs guide cli/serve --ansi
 ```
 
 Add `--ansi` to `guide TOPIC` or `show SYMBOL` for terminal formatting. The default is plain Markdown.
 
-For another library, pass its bundle name or JSON path.
+`guide` takes one topic, never a package name. To read another handbook, pass its file with `--bundle`. For example, `bloody-docs guide validation --bundle ./meter.docs.json` explains how to distinguish a failed sensor reading from a valid zero.
 
 | Command | Result |
 | --- | --- |
-| `guide NAME` | Version, overview and topics |
-| `guide NAME list` | Topic IDs and titles |
-| `guide NAME ID` | One topic |
+| `guide` | Version, introduction and all guide and section IDs |
+| `guide list` | Top-level guides |
+| `guide ID` | Complete guide, including examples and subsections |
+| `guide ID/SECTION` | Just that section, including its subsections |
 | `map NAME [PREFIX]` | Public signatures and commands matching the ID prefix |
 | `show [NAME] ID` | Symbol contract or command usage, arguments and options |
 | `search NAME TEXT` | Case-insensitive matches in guides, commands and symbols |
 
-`NAME` looks for `NAME.docs.json`, then a matching `docs.json` in the current directory. You can also pass a JSON file path.
+For `map`, `show` and `search`, `NAME` looks for `NAME.docs.json`, then a matching `docs.json` in the current directory. You can also pass a JSON file path.
 
 ### Query from an agent
 
@@ -43,6 +46,7 @@ Add `--json` to any reader command. Download the [Meter example bundle](./meter.
 ```sh
 bloody-docs search ./meter.docs.json sensor --json
 bloody-docs show ./meter.docs.json meter.sample --json
+bloody-docs guide validation --bundle ./meter.docs.json --json
 ```
 
 `meter.sample` needs `Sensor` and can fail with `OutOfRange`. Look for those names in `services` and `failures`.
@@ -61,7 +65,7 @@ bloody-docs show ./meter.docs.json meter.sample --json
 From a library root, run:
 
 ```sh
-bloody-docs build --reader --no-watch
+bloody-docs build --reader
 ```
 
 Ship `dist/NAME` and `dist/NAME.docs.json` together. `NAME` comes from `package.blood`. Use `-o DIR` to choose another directory. Build once per target platform.
@@ -73,19 +77,19 @@ This creates a separate executable. If your application already uses that comman
 ## Publish a bundle
 
 ```sh
-bloody-docs build --bundle --no-watch
-bloody-docs guide docs.json list
+bloody-docs build --bundle
+bloody-docs guide list --bundle docs.json
 ```
 
 Share `docs.json`. It contains `schema` (1), `package` (name and version), `topics`, [entries](#read-the-json) and `commands`. Older schema-1 bundles without `commands` read as API-only.
 
 | Source | Topic ID |
 | --- | --- |
-| README introduction | `overview` |
+| Complete README | `overview` |
 | `docs/api.md` | `api` |
 | `## Build` in that file | `api/build` |
 
-The builder skips empty sections, nested directories and files in `docs/` starting with `.` or `_`.
+Use `#` for the guide title, `##` for independently readable sections and `###` for details that belong with a section. For example, `## First build` becomes `api/first-build` in `docs/api.md`. A repeated heading gets `-2`. Headings in fenced examples stay in the example. The builder skips empty sections, nested directories and files in `docs/` starting with `.` or `_`.
 
 ### Agent index
 
@@ -95,18 +99,46 @@ The index uses the first short README paragraph and shows queries for the publis
 
 ## Try it on a package
 
-With [Blood](https://github.com/anomalyco/blood#get-started) installed:
+With [Blood](https://github.com/anomalyco/blood#get-started) and Bloody Docs on `PATH`, run this in a fresh directory. It creates a library, checks the example against the actual function and reads the generated guide offline.
 
 ```sh
-blood new catalog --lib
+mkdir -p catalog/docs
 cd catalog
+cat > package.blood <<'EOF'
+Package { name: "catalog", version: "1.0.0" }
+EOF
+cat > lib.blood <<'EOF'
+namespace catalog
+
+/// Greet the reader.
+/// @param name - Display name, without punctuation.
+/// @example
+/// assert catalog.greet("Ada") == "Hello, Ada!"
+pub fn greet(name: str) -> str { "Hello, $name!" }
+EOF
+cat > docs/start.md <<'EOF'
+# Greetings
+
+## First call
+
+Call `catalog.greet("Ada")` to get `Hello, Ada!`.
+
+## Empty names
+
+An empty name returns `Hello, !`. Supply a fallback before calling.
+EOF
+bloody-docs lint --examples
+bloody-docs build
+bloody-docs guide start --bundle docs/site/catalog.docs.json
+bloody-docs guide start/first-call --bundle docs/site/catalog.docs.json
+bloody-docs show docs/site/catalog.docs.json catalog.greet --json
 ```
 
-Add `/// Greet the reader.` above `pub fn greet()` in `lib.blood`.
+The first guide query returns both sections. The second stops before **Empty names**. The symbol query returns `parameters: ["name"]` and the checked example. Rename `name` in the signature but leave `@param name` unchanged to see the lint diagnostic.
 
 ## build
 
-Run `bloody-docs build` beside `package.blood`. It watches for changes and writes Markdown, HTML, JSON, an offline bundle and `llms.txt` to `docs/site/`. Use `--no-watch` for a single build.
+Run `bloody-docs build` beside `package.blood`. It writes Markdown, HTML, JSON, an offline bundle and `llms.txt` to `docs/site/`. Use `--watch` to rebuild on save.
 
 | Package contains | References |
 | --- | --- |
@@ -117,10 +149,10 @@ Run `bloody-docs build` beside `package.blood`. It watches for changes and write
 `--target` selects what to document. `--format` selects how to write it. Both are optional.
 
 ```sh
-bloody-docs build --no-watch
-bloody-docs build --format html --no-watch
-bloody-docs build --target cli --format json --no-watch
-bloody-docs build --target api -o reference.md --no-watch
+bloody-docs build
+bloody-docs build --format html
+bloody-docs build --target cli --format json
+bloody-docs build --target api -o reference.md
 ```
 
 Use `-o DIR` to change the destination, or `-o FILE.md`, `-o FILE.html` or `-o FILE.json` for a single reference. A format filter writes just the selected reference files. Use `--bundle` for a portable `docs.json` or `--reader` for a standalone reader in `dist/`.
@@ -176,7 +208,7 @@ With one command type, no configuration is needed. If multiple types implement `
 { "cli": "catalog.Commands" }
 ```
 
-Run `bloody-docs build --no-watch`. Open `docs/site/cli.html` or read `cli.md` for a linked command index, usage lines and tables of arguments and options. Hidden options and commands are omitted.
+Run `bloody-docs build`. Open `docs/site/cli.html` or read `cli.md` for a linked command index, usage lines and tables of arguments and options. Hidden options and commands are omitted.
 
 Each `cli.json` record includes the command `id`, `path` as an array, `usage`, `description`, `sections`, `notes` and the original native `help` text. Each section has a `title` and `rows` of `label` and `description`.
 
@@ -185,7 +217,7 @@ Automatic discovery excludes the CLI root type and package entry point when look
 Use dotted names for symbols and slash-separated IDs for commands. `show cli` reads the root command. Place `--` before a flag you want to search for.
 
 ```sh
-bloody-docs guide docs/site/catalog.docs.json cli/find
+bloody-docs guide cli/find --bundle docs/site/catalog.docs.json
 bloody-docs map docs/site/catalog.docs.json cli/
 bloody-docs show docs/site/catalog.docs.json cli/find --json
 bloody-docs search docs/site/catalog.docs.json -- --limit
@@ -210,14 +242,14 @@ Save this as `layout.html`. Only `{{body}}` is required.
 
 ```sh
 printf '# Catalog\n\n## Greeting\n\nCall `catalog.greet()`.\n' > guide.md
-bloody-docs build guide.md --format html --template layout.html --no-watch
+bloody-docs build guide.md --format html --template layout.html
 ```
 
 `#` sets the title. `##` and `###` populate the contents. Bloody Docs highlights fenced code at build time. Use `{{syntax}}` for the default colors or supply your own CSS.
 
 ## lint
 
-`bloody-docs lint [DIR] --no-watch` checks names, duplicate tags and links. Missing comments are allowed. Use lint in CI: builds can succeed with warnings.
+`bloody-docs lint [DIR]` checks names, duplicate tags and links. Missing comments are allowed. If a link is ambiguous, qualify the symbol: use `[[catalog.greet]]` instead of `[[greet]]`. If a tag names a missing parameter, compare it with the current signature before changing the prose.
 
 Add `--examples` to run plain and `blood`-fenced `@example` blocks as separate Blood tests. Other fenced languages are skipped. The temporary workspace copies the package’s Blood sources and lockfile, not sibling packages or data files. Run it on trusted code.
 
@@ -225,9 +257,11 @@ Add `--examples` to run plain and `blood`-fenced `@example` blocks as separate B
 
 `bloody-docs serve [DIR] --port 8080` previews at [127.0.0.1:8080](http://127.0.0.1:8080/). For a guide, run `bloody-docs serve guide.md --template layout.html`.
 
+Save a source file to rebuild. A failed rebuild keeps the last working page visible; check stderr if the page seems stale. Use `--port 8081` if another preview is already running.
+
 ## Automate the CLI
 
-Readers run once. `build`, `lint` and `serve` watch until Ctrl+C. `--no-watch` runs `build` or `lint` once and keeps `serve` on a fixed page.
+Use `bloody-docs lint` and `bloody-docs build` as-is in CI. Both run once and exit. During editing, `lint --watch` and `build --watch` rerun on changes until Ctrl+C. `serve` watches by default; `serve --no-watch` keeps the preview fixed.
 
 | Exit | Meaning |
 | --- | --- |

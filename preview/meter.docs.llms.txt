@@ -15,8 +15,8 @@
 Run from this directory with `bloody-docs` on PATH:
 
 ```sh
-bloody-docs guide './meter.docs.json' list --json
-bloody-docs guide './meter.docs.json' 'overview' --json
+bloody-docs guide --bundle './meter.docs.json' list --json
+bloody-docs guide --bundle './meter.docs.json' 'overview' --json
 bloody-docs map './meter.docs.json' --json
 bloody-docs show './meter.docs.json' 'meter.sample' --json
 ```

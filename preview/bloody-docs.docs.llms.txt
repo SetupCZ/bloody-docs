@@ -4,7 +4,7 @@
 
 ## Documentation
 
-- [Offline bundle](./bloody-docs.docs.json): 7 commands, 37 guide topics.
+- [Offline bundle](./bloody-docs.docs.json): 7 commands, 39 guide topics.
 
 ## CLI reference
 
@@ -15,8 +15,8 @@
 Run from this directory with `bloody-docs` on PATH:
 
 ```sh
-bloody-docs guide './bloody-docs.docs.json' list --json
-bloody-docs guide './bloody-docs.docs.json' 'overview' --json
+bloody-docs guide --bundle './bloody-docs.docs.json' list --json
+bloody-docs guide --bundle './bloody-docs.docs.json' 'overview' --json
 bloody-docs map './bloody-docs.docs.json' --json
 bloody-docs show './bloody-docs.docs.json' 'cli/build' --json
 ```

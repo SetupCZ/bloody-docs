@@ -96,7 +96,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tr>
 <tr>
 <td><a href="#guide"><code>guide</code></a></td>
-<td>Read a guide. Omit the package for the installed handbook.</td>
+<td>Read a complete guide or one section of the installed handbook.</td>
 </tr>
 <tr>
 <td><a href="#map"><code>map</code></a></td>
@@ -179,11 +179,11 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tr>
 <tr>
 <td><code>--watch</code></td>
-<td>Watch for changes (default).</td>
+<td>Rebuild on changes until Ctrl+C.</td>
 </tr>
 <tr>
 <td><code>--no-watch</code></td>
-<td>Disable watching. Build and lint exit after one pass.</td>
+<td>Build once and exit (default).</td>
 </tr>
 <tr>
 <td><code>-h, --help</code></td>
@@ -223,11 +223,11 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tr>
 <tr>
 <td><code>--watch</code></td>
-<td>Watch for changes (default).</td>
+<td>Check again on changes until Ctrl+C.</td>
 </tr>
 <tr>
 <td><code>--no-watch</code></td>
-<td>Disable watching. Build and lint exit after one pass.</td>
+<td>Check once and exit (default).</td>
 </tr>
 <tr>
 <td><code>-h, --help</code></td>
@@ -275,7 +275,7 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tr>
 <tr>
 <td><code>--no-watch</code></td>
-<td>Disable watching. Build and lint exit after one pass.</td>
+<td>Serve a fixed preview without live reload.</td>
 </tr>
 <tr>
 <td><code>-h, --help</code></td>
@@ -284,8 +284,8 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </tbody>
 </table>
 <h2 id='guide'>guide</h2>
-<p>Read a guide. Omit the package for the installed handbook.</p>
-<pre><code class="language-usage">bloody-docs guide [OPTIONS] [PACKAGE] [TOPIC]
+<p>Read a complete guide or one section of the installed handbook.</p>
+<pre><code class="language-usage">bloody-docs guide [OPTIONS] [TOPIC]
 </code></pre>
 <table>
 <thead>
@@ -296,12 +296,8 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </thead>
 <tbody>
 <tr>
-<td><code>[PACKAGE]</code></td>
-<td>Package name or JSON bundle path.</td>
-</tr>
-<tr>
 <td><code>[TOPIC]</code></td>
-<td>Topic ID or list to see available topics.</td>
+<td>Guide ID (api), section (api/build), or list. Omit for the full topic index.</td>
 </tr>
 </tbody>
 </table>
@@ -314,12 +310,16 @@ main:has(.language-usage) tbody tr:hover{background:var(--soft)}
 </thead>
 <tbody>
 <tr>
+<td><code>--bundle &lt;BUNDLE&gt;</code></td>
+<td>Read a JSON bundle file instead of the installed handbook.</td>
+</tr>
+<tr>
 <td><code>--json</code></td>
 <td>Return structured JSON.</td>
 </tr>
 <tr>
 <td><code>--ansi</code></td>
-<td>Format a single topic or symbol for the terminal.</td>
+<td>Format the guide or section for the terminal.</td>
 </tr>
 <tr>
 <td><code>-h, --help</code></td>

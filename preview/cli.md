@@ -11,7 +11,7 @@ bloody-docs <COMMAND>
 | [`build`](#build) | Discover and document the package's CLI, public API or both. |
 | [`lint`](#lint) | Check documentation tags and links against compiler metadata. |
 | [`serve`](#serve) | Preview documentation on 127.0.0.1. Stop with Ctrl+C. |
-| [`guide`](#guide) | Read a guide. Omit the package for the installed handbook. |
+| [`guide`](#guide) | Read a complete guide or one section of the installed handbook. |
 | [`map`](#map) | List API signatures and CLI commands, optionally filtered by ID prefix. |
 | [`show`](#show) | Read a symbol contract or a command's usage, arguments and options. |
 | [`search`](#search) | Search guides, commands and API docs. Use -- before a flag name. |
@@ -42,8 +42,8 @@ bloody-docs build [OPTIONS] [INPUT]
 | `--reader` | Export a standalone documentation reader and bundle (dist/). |
 | `-o, --output <OUTPUT>` | Destination directory (default: docs/site) or single output file. |
 | `--template <TEMPLATE>` | HTML layout for a Markdown guide. |
-| `--watch` | Watch for changes (default). |
-| `--no-watch` | Disable watching. Build and lint exit after one pass. |
+| `--watch` | Rebuild on changes until Ctrl+C. |
+| `--no-watch` | Build once and exit (default). |
 | `-h, --help` | Print help |
 
 ## lint
@@ -61,8 +61,8 @@ bloody-docs lint [OPTIONS] [DIR]
 | Option | Description |
 | --- | --- |
 | `--examples` | Run trusted Blood examples as tests in a temporary workspace. |
-| `--watch` | Watch for changes (default). |
-| `--no-watch` | Disable watching. Build and lint exit after one pass. |
+| `--watch` | Check again on changes until Ctrl+C. |
+| `--no-watch` | Check once and exit (default). |
 | `-h, --help` | Print help |
 
 ## serve
@@ -82,26 +82,26 @@ bloody-docs serve [OPTIONS] [INPUT]
 | `--port <PORT>` | HTTP port. Default: `8080` |
 | `--template <TEMPLATE>` | HTML layout for a Markdown guide. |
 | `--watch` | Watch for changes (default). |
-| `--no-watch` | Disable watching. Build and lint exit after one pass. |
+| `--no-watch` | Serve a fixed preview without live reload. |
 | `-h, --help` | Print help |
 
 ## guide
 
-Read a guide. Omit the package for the installed handbook.
+Read a complete guide or one section of the installed handbook.
 
 ```usage
-bloody-docs guide [OPTIONS] [PACKAGE] [TOPIC]
+bloody-docs guide [OPTIONS] [TOPIC]
 ```
 
 | Argument | Description |
 | --- | --- |
-| `[PACKAGE]` | Package name or JSON bundle path. |
-| `[TOPIC]` | Topic ID or list to see available topics. |
+| `[TOPIC]` | Guide ID (api), section (api/build), or list. Omit for the full topic index. |
 
 | Option | Description |
 | --- | --- |
+| `--bundle <BUNDLE>` | Read a JSON bundle file instead of the installed handbook. |
 | `--json` | Return structured JSON. |
-| `--ansi` | Format a single topic or symbol for the terminal. |
+| `--ansi` | Format the guide or section for the terminal. |
 | `-h, --help` | Print help |
 
 ## map
