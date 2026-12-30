@@ -1,0 +1,81 @@
+namespace bloody_docs
+
+priv struct Document { id: str, file: str, source: str }
+
+// Reserve page paths first, so adding a section never hides a nested page.
+priv fn index_guides(documents: Vec<Document>) -> Vec<Topic> {
+    let topics: Vec<Topic> = []
+    let ids: Set<str> = Set.new()
+    for doc in documents { let _ = ids.insert(doc.id.clone()) }
+    for doc in documents { index_document(doc.id, doc.file, doc.source, mut ids, mut topics) }
+    topics
+}
+
+priv fn add_topic(move card: Topic, mut ids: Set<str>, mut topics: Vec<Topic>) {
+    card.text = card.text.trim()
+    if card.id != guide_id(card) {
+        if card.text.is_empty() { return }
+        let id = card.id.clone()
+        let n: u64 = 1
+        while !ids.insert(card.id.clone()) { n += 1; card.id = "$id-$n" }
+    }
+    topics.push(move card)
+}
+
+priv fn split_topics(file: str, source: str, mut topics: Vec<Topic>) {
+    let root = if file == "README.md" { "overview" } else if file.starts_with("docs/") && file.ends_with(".md") {
+        file[5..file.len() - 3].clone()
+    } else { document_id(file) }
+    let ids: Set<str> = Set.new()
+    for topic in topics { let _ = ids.insert(topic.id.clone()) }
+    index_document(root, file, source, mut ids, mut topics)
+}
+
+priv fn index_document(root: str, file: str, source: str, mut ids: Set<str>, mut topics: Vec<Topic>) {
+    if source.trim().is_empty() { return }
+    let parent = if root.contains("/") { root.clone() } else { "" }
+    let card = Topic { id: root.clone(), title: root.clone(), file: file.clone(), text: "", guide: parent.clone() }
+    let cursor: u64 = 0
+    for heading in headings(source) {
+        if heading.level > 2 { continue }
+        // Only a leading H1 is metadata. Preserve later H1s as authored content.
+        if heading.level == 1 && (cursor != 0 || !source[0..heading.start].trim().is_empty()) { continue }
+        card.text = source[cursor..heading.start].clone()
+        if heading.level != 1 { add_topic(move card, mut ids, mut topics) }
+        let title = heading.title.clone()
+        // A decorative README icon belongs on the page, not in the reader index.
+        if heading.level == 1 && title.starts_with("<img ") {
+            let end = title.find(">") ?? title.len()
+            if end < title.len() {
+                let label = title[end + 1..title.len()].trim()
+                if !label.is_empty() { title = move label }
+            }
+        }
+        let slug = heading_id(title.replace("`", "").replace("\r", "").replace("\n", " "))
+        let id = if heading.level == 2 { "$root/$slug" } else { root.clone() }
+        card = Topic { id, title, file: file.clone(), text: "", guide: parent.clone() }
+        cursor = heading.end
+    }
+    card.text = source[cursor..source.len()].clone()
+    add_topic(move card, mut ids, mut topics)
+}
+
+test "a nested guide takes precedence over a section with the same path" {
+    let topics = index_guides([
+        Document { id: "setup", file: "setup.md", source: "# Setup\n## Start\nParent.\n## Start\nAgain." },
+        Document { id: "setup/start", file: "setup/start.md", source: "# Start\n## Test\nNested." },
+    ])
+    assert read_guide(topics, "setup/start-2", false).get()? == "# Start\n\nParent."
+    assert read_guide(topics, "setup/start-3", false).get()? == "# Start\n\nAgain."
+    assert read_guide(topics, "setup/start", false).get()? == "# Start\n\n## Test\n\nNested."
+    assert !read_guide(topics, "setup", false).get()?.contains("Nested.")
+}
+
+test "bundle keeps fenced headings in the topic and disambiguates repeated titles" {
+    let topics: Vec<Topic> = []
+    split_topics("docs/read.md", "# Read\nStart here.\n## Errors\n```sh\n## A shell comment\n```\n## Errors\nNext.", mut topics)
+    assert topics.len() == 3
+    assert topics[1].id == "read/errors"
+    assert topics[1].text.contains("## A shell comment")
+    assert topics[2].id == "read/errors-2"
+}

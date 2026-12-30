@@ -1,0 +1,54 @@
+namespace bloody_docs
+
+priv struct Artifact { name: str, data: Vec<u8>, marker: str = "", preserve: bool = false }
+
+priv fn index_file(name: str, file: str, text: str) -> Artifact {
+    let marker = index_marker(file)
+    Artifact { name: name.clone(), data: std.bytes.of_str("$text$marker"), marker }
+}
+
+priv fn document(name: str, text: str) -> Artifact {
+    Artifact { name: name.clone(), data: std.bytes.of_str(text) }
+}
+
+priv fn write_artifacts(out: str, archive_name: str, move files: Vec<Artifact>) -> u8
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    // Validate the entire manifest before publishing. Never archive stale output.
+    let names: Vec<str> = []
+    if !archive_name.is_empty() {
+        if !local_path(archive_name) || archive_name.contains("/") || !archive_name.ends_with(".zip") {
+            return project_error("Expected a .zip filename")
+        }
+        names.push(std.text.lower(archive_name))
+    }
+    let archive = zip.Archive.new()
+    for file in mut files {
+        let name = file.name.clone()
+        if !local_path(name) || name.contains("/") || names.contains(std.text.lower(name)) {
+            return project_error("Invalid or duplicate output: $name")
+        }
+        names.push(std.text.lower(name))
+        let path = std.path.join(out, name)
+        if !file.marker.is_empty() && std.sys.Fs.exists(path)? {
+            let current = std.sys.Fs.read_text(path)?
+            if !current.ends_with(file.marker) {
+                file.data = std.bytes.of_str(current)
+                file.preserve = true
+                std.sys.Stdio.eprintln("Keeping existing $path")
+            }
+        }
+        if !archive_name.is_empty() {
+            archive.put(name, file.data.view_of(), .Deflated) ?? { return project_error("Cannot archive $name") }
+        }
+    }
+    if !archive_name.is_empty() {
+        files.push(Artifact { name: archive_name.clone(), data: zip.Archive.to_bytes(archive) })
+    }
+    std.sys.Fs.make_dir_all(out)?
+    for file in files {
+        if file.preserve { continue }
+        std.sys.Fs.write_atomic(std.path.join(out, file.name), file.data)?
+    }
+    std.sys.Stdio.write_out("Built ${files.len()} files in $out\n")?
+    0
+}

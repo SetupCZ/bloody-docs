@@ -1,4 +1,4 @@
-# Write docs in Blood
+# Publish Markdown and Blood documentation
 
 ## Install the CLI
 
@@ -6,7 +6,7 @@ Paste this prompt into your coding agent:
 
 ```text
 Set up Bloody Docs using https://setupcz.github.io/bloody-docs/#manual-setup
-Then run `bloody-docs guide` to verify the installation.
+Then run `bloody-reader guide` to verify the installation.
 ```
 
 ### Manual setup
@@ -16,18 +16,37 @@ export PATH="$HOME/.local/bin:$PATH"
 curl -fsSL https://raw.githubusercontent.com/SetupCZ/bloody-docs/main/install.sh | sh
 ```
 
-Keep `~/.local/bin` on your `PATH`. Install [Blood](https://github.com/anomalyco/blood#get-started) to document source packages.
+Keep `~/.local/bin` on your `PATH`. The installer provides `bloody-docs` for authoring and `bloody-reader` for offline queries. Install [Blood](https://github.com/anomalyco/blood#get-started) to document source packages.
+
+**Upgrading from 0.6:** use `bloody-reader` for `guide`, `map`, `show` and `search`. Rebuild previously exported readers in a fresh directory to get the smaller executable and [Tab completion](./api.html#tab-completion).
+
+## Start with Markdown
+
+Point Bloody Docs at a folder of Markdown files. You can try this without a Blood compiler:
+
+```sh
+mkdir -p manual/setup
+printf '# Install\n\n## Linux\n\nDownload the archive.\n' > manual/setup/install.md
+bloody-docs build manual
+bloody-docs build manual --reader
+./dist/manual map setup
+./dist/manual show setup/install/linux
+```
+
+The first build writes the site, JSON and offline bundle to `manual/docs/site/`. The second creates a standalone command in `dist/`. Ship `manual` and `manual.docs.json` together.
+
+Run `bloody-docs serve manual` to open a live preview. The default layout follows your system theme and highlights labelled code blocks. [Learn how files become topics](./api.html#build-from-markdown).
 
 ## Read the docs offline
 
 ```sh
-bloody-docs guide list
-bloody-docs guide api
-bloody-docs guide api/query-published-docs
-bloody-docs guide api --format=md > workflows.md
+bloody-reader guide list
+bloody-reader guide api
+bloody-reader guide api/query-published-docs
+bloody-reader guide api --format=md > workflows.md
 ```
 
-`guide api` reads the whole workflow guide. `guide api/query-published-docs` reads just one section. Run `bloody-docs guide` to see all section IDs. Give your library the same commands with [a native docs reader](https://setupcz.github.io/bloody-docs/api.html#publish-a-docs-command).
+`guide api` reads the whole workflow guide. `guide api/query-published-docs` reads just one section. Run `bloody-reader guide` to see all section IDs. Give your library the same commands with [a native docs reader](https://setupcz.github.io/bloody-docs/api.html#publish-a-docs-command).
 
 ## Generate Markdown
 
@@ -85,7 +104,7 @@ bloody-docs lint
 bloody-docs serve
 ```
 
-Open [127.0.0.1:8080](http://127.0.0.1:8080/) and search for `zero-based`. Blood supplies `index: u64`. The comment tells readers where counting starts.
+The browser opens [127.0.0.1:8080](http://127.0.0.1:8080/) automatically. Search for `zero-based`. Blood supplies `index: u64`. The comment tells readers where counting starts.
 
 ## Document services and failures
 
@@ -173,7 +192,7 @@ Use a [project build](./api.html#project-build) to publish Markdown guides along
 
 ### Live preview
 
-`bloody-docs serve` watches source files. `bloody-docs serve docs/site/reference.md` watches a saved reference. A failed rebuild keeps the last working page.
+`bloody-docs serve` opens your browser once and reloads the page after successful rebuilds. `bloody-docs serve docs/site/reference.md` watches a saved reference. A failed rebuild keeps the last working page. Use `--auto-open=disable` to skip the browser launch.
 
 ### Check a package in CI
 
@@ -206,4 +225,4 @@ Publish `build/docs/`. Readers can query the named `.docs.json` bundle without B
 
 ### Inspect one symbol
 
-Run `bloody-docs show ./meter.docs.json meter.sample --json` with the [Meter example bundle](./meter.docs.json). Read `documentation.summary` for the description and `documentation.tags` for examples and explanations.
+Run `bloody-reader show ./meter.docs.json meter.sample --json` with the [Meter example bundle](./meter.docs.json). Read `documentation.summary` for the description and `documentation.tags` for examples and explanations.

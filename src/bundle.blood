@@ -27,7 +27,16 @@ priv struct Entry {
 priv struct PackageInfo { name: str, version: str }
 
 @derive(std.Json)
-priv struct Topic { id: str, title: str, file: str, text: str }
+priv struct Topic {
+    id: str, title: str, file: str, text: str,
+    // Older bundles used the first path segment as the guide ID.
+    @std.Json(omit_empty)
+    guide: str = "",
+}
+
+priv fn guide_id(topic: Topic) -> str {
+    if topic.guide.is_empty() { topic.id.split("/")[0].clone() } else { topic.guide.clone() }
+}
 
 @derive(std.Json)
 priv struct Bundle {
@@ -36,78 +45,4 @@ priv struct Bundle {
     topics: Vec<Topic>,
     entries: Vec<Entry>,
     commands: Vec<CommandPage> = [],
-}
-
-// Keep publication opt-in: no recursive crawl of generated sites or nested packages.
-priv fn guide_files(dir: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
-    let files: Vec<str> = []
-    let docs = std.path.join(dir, "docs")
-    if std.sys.Fs.exists(docs)? {
-        for file in std.sys.Fs.list(docs)? {
-            if file.kind == .File && file.name.ends_with(".md") && !file.name.starts_with(".") && !file.name.starts_with("_") {
-                files.push("docs/${file.name}")
-            }
-        }
-    }
-    files.sort()
-    if std.sys.Fs.exists(std.path.join(dir, "README.md"))? {
-        let all: Vec<str> = ["README.md"]
-        for file in files { all.push(file.clone()) }
-        return all
-    }
-    files
-}
-
-priv fn add_topic(move card: Topic, mut topics: Vec<Topic>) {
-    card.text = card.text.trim()
-    if card.text.is_empty() && card.id.contains("/") { return }
-    let id = card.id.clone()
-    let n: u64 = 1
-    for topic in topics {
-        if topic.id == card.id { n += 1; card.id = "$id-$n" }
-    }
-    topics.push(move card)
-}
-
-priv fn split_topics(file: str, source: str, mut topics: Vec<Topic>) {
-    if source.trim().is_empty() { return }
-    let root = if file == "README.md" { "overview" } else { file[5..file.len() - 3].clone() }
-    let card = Topic { id: root.clone(), title: root.clone(), file: file.clone(), text: "" }
-    let cursor: u64 = 0
-    for heading in headings(source) {
-        if heading.level > 2 { continue }
-        card.text = source[cursor..heading.start].clone()
-        if heading.level != 1 || !card.text.trim().is_empty() { add_topic(move card, mut topics) }
-        let title = heading.title.clone()
-        // A decorative README icon belongs on the page, not in the reader index.
-        if heading.level == 1 && title.starts_with("<img ") {
-            let end = title.find(">") ?? title.len()
-            if end < title.len() {
-                let label = title[end + 1..title.len()].trim()
-                if !label.is_empty() { title = move label }
-            }
-        }
-        let id = if heading.level == 2 { "$root/${heading_id(title)}" } else { root.clone() }
-        card = Topic { id, title, file: file.clone(), text: "" }
-        cursor = heading.end
-    }
-    card.text = source[cursor..source.len()].clone()
-    add_topic(move card, mut topics)
-}
-
-priv fn read_topics(dir: str) -> Vec<Topic> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
-    let topics: Vec<Topic> = []
-    for file in guide_files(dir)? {
-        split_topics(file, std.sys.Fs.read_text(std.path.join(dir, file))?, mut topics)
-    }
-    topics
-}
-
-test "bundle keeps fenced headings in the topic and disambiguates repeated titles" {
-    let topics: Vec<Topic> = []
-    split_topics("docs/read.md", "# Read\nStart here.\n## Errors\n```sh\n## A shell comment\n```\n## Errors\nNext.", mut topics)
-    assert topics.len() == 3
-    assert topics[1].id == "read/errors"
-    assert topics[1].text.contains("## A shell comment")
-    assert topics[2].id == "read/errors-2"
 }

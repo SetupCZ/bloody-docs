@@ -24,21 +24,35 @@ priv fn watch_guides(dir: str, mut stamp: str) needs { std.sys.Fs } {
 
 priv fn snapshot(opt: Options) -> str needs { std.sys.Fs } {
     let dir = opt.dir.clone()
-    if dir.ends_with(".md") {
+    if dir.ends_with(".md") || dir.ends_with(".html") {
         let source = std.sys.Fs.read_text(dir) ?? ""
         if opt.template.is_empty() { return source }
         let layout = std.sys.Fs.read_text(opt.template) ?? ""
         return "${source.len()}:$source$layout"
     }
     let stamp = ""
-    scan(dir, mut stamp) ?? { return "" }
-    if bundled(opt.action) || opt.action == .Build {
+    if opt.action == .Lint || opt.action == .Examples {
+        scan(dir, mut stamp) ?? { return "" }
+        return stamp
+    }
+    let config = std.sys.Fs.read_text(std.path.join(dir, "bloody-docs.json")) ?? "{}"
+    stamp.push("project:$config")
+    let plan = std.json.decode<Project>(config) ?? { return stamp }
+    let target = if opt.target.is_empty() { plan.target.clone() } else { opt.target.clone() }
+    if markdown_input(dir, target) ?? false {
+        let files = markdown_files(dir, plan.output, opt.path) ?? { return stamp }
+        for file in files {
+            let stat = std.sys.Fs.stat(std.path.join(dir, file)) ?? { continue }
+            stamp.push("$file:$stat\n")
+        }
+    } else {
+        scan(dir, mut stamp) ?? { return "" }
         watch_guides(dir, mut stamp)
-        stamp.push(std.sys.Fs.read_text(std.path.join(dir, "bloody-docs.json")) ?? "")
+    }
+    if opt.action == .Serve && local_path(plan.template) {
+        stamp.push(std.sys.Fs.read_text(std.path.join(dir, plan.template)) ?? "")
     }
     if opt.action == .Build {
-        let config = std.sys.Fs.read_text(std.path.join(dir, "bloody-docs.json")) ?? { return stamp }
-        let plan = std.json.decode<Project>(config) ?? { return stamp }
         for example in plan.examples {
             if !local_path(example) { continue }
             let path = std.path.join(dir, example)
@@ -86,4 +100,40 @@ priv fn run_author(opt: Options) -> u8
         }
     }
     status
+}
+
+priv fn open_preview(url: str) needs { std.sys.Process, std.sys.Stdio } {
+    let cmd = std.sys.command(if std.os.target() is .MacOs { "open" } else { "xdg-open" })
+    cmd.args = [url.clone()]
+    cmd.stdout = .Null
+    cmd.stderr = .Null
+    cmd.timeout_ns = 3_000_000_000
+    let _ = std.sys.Process.run(cmd) ?? {
+        std.sys.Stdio.eprintln("Could not open the browser. Open $url manually.")
+        return
+    }
+}
+
+priv fn serve(opt: Options, mut preview: str, mut stamp: str) -> u8
+    needs { std.sys.Net, std.sys.Clock, std.sys.Env, std.sys.Process, std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
+    let listener = listen(opt.port)?
+    defer std.sys.Net.close_quiet(move listener)
+    let url = "http://127.0.0.1:${opt.port}/"
+    std.sys.Stdio.eprintln("Serving $url (Ctrl+C to stop)")
+    if opt.auto_open { open_preview(url) }
+    let version: u64 = 1
+    if opt.watch { preview = live_page(preview, version) }
+    let timer = std.time.Timer.start()
+    while true {
+        if opt.watch && timer.elapsed_ms() >= 400 {
+            if changed(opt, mut stamp) && run_once(opt, mut preview) == 0 {
+                version += 1
+                preview = live_page(preview, version)
+                std.sys.Stdio.eprintln("Rebuilt ${opt.dir}")
+            }
+            timer = std.time.Timer.start()
+        }
+        serve_once(listener, preview, version)?
+    }
+    0
 }

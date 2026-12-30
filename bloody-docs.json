@@ -1,6 +1,7 @@
 {
   "title": "Bloody Docs",
   "target": "cli",
+  "cli": "bloody_docs.Commands",
   "output": "docs/site",
   "template": "docs/handbook.html",
   "guides": [

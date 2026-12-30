@@ -1,8 +1,10 @@
 namespace bloody_docs
 
-priv fn reference_title(name: str) -> str {
-    let title = name.split(".")[0].clone()
-    "# $title\n\n"
+priv fn api_markdown(title: str, entries: Vec<Entry>) -> str {
+    let md = "# $title\n\n"
+    let links = entry_links(entries)
+    for entry in entries { append_reference(entry, mut md, mut links) }
+    md
 }
 
 priv fn append_reference(entry: Entry, mut md: str, mut links: Links) {

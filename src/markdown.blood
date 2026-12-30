@@ -47,7 +47,7 @@ priv fn markdown(text: str, mut links: Links) -> str {
                 let language = hint.trim().split(" ")[0].clone()
                 let code = std.text.from_utf8_slice(body.slice(batch.text)) ?? ""
                 out.push(html[cursor..tag + 1])
-                if language.is_empty() { out.push(html[tag + 1..end]) }
+                if syntax.lang_from_name(language) is .Plain { out.push(html[tag + 1..end]) }
                 else { out.push(highlight(code, language)) }
                 cursor = end
             }

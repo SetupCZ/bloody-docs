@@ -1,0 +1,117 @@
+namespace bloody_docs
+
+priv fn markdown_input(dir: str, target: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    if target == "guides" || dir.ends_with(".md") { return true }
+    if target != "auto" { return false }
+    !std.sys.Fs.exists(std.path.join(dir, "package.blood"))? &&
+        !std.sys.Fs.exists(std.path.join(dir, "workspace.blood"))?
+}
+
+priv fn walk_markdown(root: str, prefix: str, excluded: Vec<str>, mut files: Vec<str>)
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    for entry in std.sys.Fs.list(std.path.join(root, prefix))? {
+        if entry.name.starts_with(".") || entry.name.starts_with("_") || entry.name == "node_modules" { continue }
+        let file = if prefix.is_empty() { entry.name.clone() } else { "$prefix/${entry.name}" }
+        if excluded.contains(file) { continue }
+        if entry.kind == .Dir { walk_markdown(root, file, excluded, mut files)? }
+        else if entry.kind == .File && std.text.lower(file).ends_with(".md") { files.push(move file) }
+    }
+}
+
+priv fn markdown_files(dir: str, output: str, destination: str) -> Vec<str>
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    let root = std.sys.Fs.resolve(dir)?
+    let excluded: Vec<str> = [std.path.normalize(output)]
+    if !destination.is_empty() { excluded.push(std.path.relative(root, std.sys.Fs.resolve(destination)?)) }
+    let files: Vec<str> = []
+    // At an npm package root, avoid publishing dependencies, build products
+    // and internal project notes. Other trees can be selected directly.
+    if std.sys.Fs.exists(std.path.join(root, "package.json"))? {
+        for entry in std.sys.Fs.list(root)? {
+            if excluded.contains(entry.name) { continue }
+            if entry.kind == .File && entry.name == "README.md" { files.push("README.md") }
+            if entry.kind == .Dir && entry.name == "docs" { walk_markdown(root, "docs", excluded, mut files)? }
+        }
+    } else {
+        walk_markdown(root, "", excluded, mut files)?
+    }
+    files.sort()
+    if files.contains("README.md") {
+        let ordered: Vec<str> = ["README.md"]
+        for file in files { if file != "README.md" { ordered.push(file.clone()) } }
+        return ordered
+    }
+    files
+}
+
+priv fn document_id(file: str) -> str {
+    let stem = file[0..file.len() - 3].clone()
+    if std.text.lower(stem) == "readme" { return "overview" }
+    heading_id(stem)
+}
+
+// A closing YAML delimiter otherwise turns metadata into a Setext heading.
+priv fn markdown_body(move source: str) -> str {
+    if !source.starts_with("---\n") && !source.starts_with("---\r\n") { return move source }
+    let start = (source.find("\n") ?? 0) + 1
+    let cursor = start
+    let metadata = false
+    while cursor < source.len() {
+        let end = source.find_from("\n", cursor) ?? source.len()
+        let line = source[cursor..end].trim()
+        if line == "---" || line == "..." {
+            if metadata { return source[std.num.min(end + 1, source.len())..source.len()].clone() }
+            break
+        }
+        if !metadata && !line.is_empty() && !line.starts_with("#") {
+            if !line.contains(":") { break }
+            metadata = true
+        }
+        cursor = end + 1
+    }
+    move source
+}
+
+test "front matter stays out of topic IDs without consuming horizontal rules" {
+    let body = markdown_body("---\r\nname: example\r\ndescription: >-\r\n  Example\r\n---\r\n# Setup\n## Run `demo`\nStart.")
+    let topics = index_guides([Document { id: "setup", file: "setup.md", source: body }])
+    assert topics[0].title == "Setup" && topics[1].id == "setup/run-demo"
+    assert markdown_body("---\nSome prose\n---\n") == "---\nSome prose\n---\n"
+}
+
+priv fn markdown_publication(path: str, destination: str, plan: Project) -> Option<Publication>
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let input = std.sys.Fs.resolve(path)?
+    let single = path.ends_with(".md")
+    let dir = if single { std.path.parent(input) ?? "." } else { input.clone() }
+    let leaf = std.path.file_name(if single { path.clone() } else { input.clone() }) ?? "manual"
+    let name = if !plan.name.is_empty() { plan.name.clone() }
+        else if single { document_id(leaf) } else { leaf.replace(" ", "-") }
+    if !local_path(name) || name.contains("/") || name.starts_with("-") || name.contains("\n") {
+        std.sys.Stdio.eprintln("Choose a simple reader name in bloody-docs.json")
+        return .None
+    }
+    let documents: Vec<Document> = []
+    let ids: Set<str> = Set.new()
+    let files: Vec<str> = if single { [leaf.clone()] } else { markdown_files(dir, plan.output, destination)? }
+    for file in files {
+        let raw = if single { std.sys.Fs.read_text(input)? }
+            else { std.sys.Fs.read_text(std.path.join(dir, file))? }
+        let source = markdown_body(move raw)
+        if source.trim().is_empty() { continue }
+        let id = document_id(file)
+        if id == "list" || id.is_empty() || id.starts_with("-") || id.contains("\n") || !ids.insert(id.clone()) {
+            std.sys.Stdio.eprintln("Invalid or duplicate guide ID '$id' for $file")
+            return .None
+        }
+        documents.push(Document { id, file: file.clone(), source: move source })
+    }
+    if documents.is_empty() {
+        std.sys.Stdio.eprintln("No Markdown guides in $dir")
+        return .None
+    }
+    let topics = index_guides(documents)
+    let info = PackageInfo { name, version: plan.version.clone() }
+    let book = Bundle { schema: 1, package: move info, entries: [], topics: move topics }
+    .Some(Publication { book: move book, guides: move documents })
+}

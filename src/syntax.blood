@@ -1,6 +1,6 @@
 namespace bloody_docs
 
-// The handbook reuses this self-contained fragment from the generated API.
+// Custom templates can opt into this standalone palette via {{syntax}}.
 priv fn syntax_colors() -> str {
     r#"<style id="bloody-docs-syntax">
 pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:#aab3c3;--tag:#d7adff}
@@ -10,6 +10,7 @@ pre{--kw:#ff94ae;--type:#80ded5;--fn:#a8c9ff;--str:#c1e797;--num:#ffc687;--note:
 .kw{color:var(--kw)}.type{color:var(--type)}.fn{color:var(--fn)}
 .str{color:var(--str)}.num{color:var(--num)}.note{color:var(--note)}
 .tag{color:var(--tag);font-weight:600}
+.add{color:var(--str)}.del{color:var(--kw)}.info{color:var(--fn)}
 @media print{pre code span{color:inherit!important}}
 </style>"#
 }
@@ -18,7 +19,8 @@ priv fn tone_class(tone: syntax.Tone) -> str {
     match tone {
         .Keyword => "kw", .Type => "type", .Function => "fn",
         .StringLit => "str", .Comment => "note", .Number | .Constant => "num",
-        .Property | .Parameter => "tag", _ => "",
+        .Property | .Parameter => "tag",
+        .Addition => "add", .Deletion => "del", .Info => "info", _ => "",
     }
 }
 

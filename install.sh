@@ -39,6 +39,7 @@ install_bloody_docs() {
     esac
     dest=$bin_dir/bloody-docs
     [ ! -d "$dest" ] || die "$dest is a directory"
+    [ ! -d "$bin_dir/bloody-reader" ] || die "$bin_dir/bloody-reader is a directory"
     [ ! -d "$dest.docs.json" ] || die "$dest.docs.json is a directory"
     work=$(mktemp -d "${TMPDIR:-/tmp}/bloody-docs.XXXXXXXX")
     staged=
@@ -49,7 +50,8 @@ install_bloody_docs() {
         [ -f package.blood ] && [ -f src/main.blood ] && [ -f src/parser.blood ] ||
             die 'Run --local from the root of the Bloody Docs checkout.'
         blood pkg fetch
-        blood build -o "$work/bloody-docs"
+        blood build --release --opt z --lto full -o "$work/bloody-docs"
+        blood build bloody_reader.main --release --opt z --lto full -o "$work/bloody-reader"
         "$work/bloody-docs" build --bundle -o "$work/bloody-docs.docs.json"
     else
         host=$(uname -s)-$(uname -m)
@@ -64,6 +66,7 @@ install_bloody_docs() {
         printf 'Downloading Bloody Docs for %s…\n' "$platform"
         curl -fsSL "$url/SHA256SUMS" -o "$work/SHA256SUMS"
         download "$asset" bloody-docs
+        download "bloody-reader-$platform" bloody-reader
         download bloody-docs.docs.json bloody-docs.docs.json
     fi
 
@@ -72,12 +75,14 @@ install_bloody_docs() {
     cp "$work/bloody-docs.docs.json" "$staged"
     chmod 644 "$staged"
     mv -f "$staged" "$dest.docs.json"
-    staged=$(mktemp "$bin_dir/.bloody-docs.XXXXXXXX")
-    cp "$work/bloody-docs" "$staged"
-    chmod 755 "$staged"
-    mv -f "$staged" "$dest"
+    for tool in bloody-reader bloody-docs; do
+        staged=$(mktemp "$bin_dir/.bloody-docs.XXXXXXXX")
+        cp "$work/$tool" "$staged"
+        chmod 755 "$staged"
+        mv -f "$staged" "$bin_dir/$tool"
+        printf 'Installed %s\n' "$bin_dir/$tool"
+    done
     staged=
-    printf 'Installed %s\n' "$dest"
     command -v blood >/dev/null 2>&1 ||
         printf '%s\n' 'To document a Blood package, install Blood: https://github.com/anomalyco/blood#get-started'
     case ":${PATH-}:" in

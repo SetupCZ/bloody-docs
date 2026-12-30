@@ -64,13 +64,12 @@ priv fn matches(text: str, query: str) -> bool {
 // Store each section once. Assemble the full guide only on a root lookup,
 // leaving search, the overview and section reads scoped to their own text.
 priv fn read_guide(topics: Vec<Topic>, id: str, json: bool) -> Option<str> {
-    let root = !id.contains("/")
     let result = Topic { id: id.clone(), title: id.clone(), file: "", text: "" }
     for topic in topics {
         if topic.id == id {
             result = topic.clone()
-            if !root { break }
-        } else if root && topic.id.starts_with("$id/") {
+            if guide_id(topic) != id { break }
+        } else if guide_id(topic) == id {
             // Older bundles omitted the root if there was no introduction.
             if result.file.is_empty() { result.file = topic.file.clone() }
             if topic.file != result.file { continue }
@@ -90,21 +89,27 @@ priv fn lookup(book: Bundle, cmd: str, query: str, json: bool) -> Option<str> {
     let results: Vec<Hit> = []
     let overview = ""
     let needle = std.text.lower(query)
-    if cmd == "guide" || cmd == "search" {
+    if cmd != "show" {
         let guides: Set<str> = Set.new()
         for topic in book.topics {
-            if cmd == "guide" {
-                if query == "list" {
-                    let id = topic.id.split("/")[0].clone()
+            if cmd != "guide" && !book.commands.is_empty() && topic.file == "docs/cli.md" { continue }
+            if cmd == "map" || (cmd == "guide" && query == "list") {
+                let id = guide_id(topic)
+                // Keep folder listings compact. Expand sections only when the
+                // prefix reaches their owning file, even for nested guides.
+                if cmd == "map" && (query == id || query.starts_with("$id/")) {
+                    if !topic.id.starts_with(query) { continue }
+                } else {
+                    if cmd == "map" && !id.starts_with(query) { continue }
                     if !guides.insert(id.clone()) { continue }
                     let title = if id == topic.id { topic.title.clone() } else { id.clone() }
                     results.push(Hit { kind: "topic", id, title })
                     continue
                 }
-                if query.is_empty() && topic.id == "overview" { overview = topic.text.clone() }
-            } else {
-                if !book.commands.is_empty() && topic.file == "docs/cli.md" { continue }
+            } else if cmd == "search" {
                 if !matches("${topic.id} ${topic.title}\n${topic.text}", needle) { continue }
+            } else if topic.id == "overview" {
+                overview = topic.text.clone()
             }
             results.push(Hit { kind: "topic", id: topic.id.clone(), title: topic.title.clone() })
         }
@@ -136,17 +141,18 @@ priv fn lookup(book: Bundle, cmd: str, query: str, json: bool) -> Option<str> {
             }
             results.push(Hit { kind: "symbol", id: sym.name.clone(), title: sym.sig.clone() })
         }
-        if cmd == "show" { return .None }
+        if cmd == "show" { return read_guide(book.topics, query, json) }
     }
     let count = book.entries.len()
     if json {
         return .Some(std.json.encode(Catalog { package: book.package.clone(), overview, symbols: count, commands: command_count(book), results }))
     }
     let counts = if cmd == "guide" && query == "list" { "${results.len()} guides" } else { inventory(book) }
-    let text = "# ${book.package.name} ${book.package.version} · $counts\n"
+    let heading = "${book.package.name} ${book.package.version}".trim()
+    let text = "# $heading · $counts\n"
     if !overview.is_empty() { text.push("\n$overview\n") }
     for hit in results {
-        let kind = if cmd == "search" { "${hit.kind} " } else { "" }
+        let kind = if cmd == "search" || cmd == "map" { "${hit.kind} " } else { "" }
         let title = if hit.kind == "topic" { hit.title.clone() } else { "`${hit.title}`" }
         text.push("\n- $kind`${hit.id}` — $title")
     }
@@ -168,6 +174,21 @@ test "whole guides include ordered sections, even without an introduction" {
     assert std.json.decode<Catalog>(lookup(book, "search", "Second.", true).get()?)?.results.len() == 1
     let legacy = book.topics.slice(1, book.topics.len())
     assert read_guide(legacy, "api", false).get()?.contains("## Build\n\nFirst.")
+}
+
+test "map expands a nested guide and show reads the exact topic" {
+    let book = Bundle { schema: 1, package: PackageInfo { name: "manual", version: "" }, entries: [],
+        topics: index_guides([
+            Document { id: "setup/run", file: "setup/run.md", source: "# Run\n## Start\nBegin.\n## Stop\nEnd." },
+            Document { id: "usage", file: "usage.md", source: "# Usage\nOther." },
+        ]) }
+    let folder = std.json.decode<Catalog>(lookup(book, "map", "setup", true).get()?)?
+    assert folder.results.len() == 1 && folder.results[0].id == "setup/run"
+    let page = std.json.decode<Catalog>(lookup(book, "map", "setup/run", true).get()?)?
+    assert page.results.len() == 3 && page.results[1].id == "setup/run/start"
+    assert lookup(book, "show", "setup/run/start", false).get()? == "# Start\n\nBegin."
+    assert lookup(book, "show", "setup/run", true) == lookup(book, "guide", "setup/run", true)
+    assert lookup(book, "show", "setup", true).is_none()
 }
 
 test "reader finds untagged descriptions and extracts the declared contract" {
