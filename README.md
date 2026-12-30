@@ -108,7 +108,12 @@ Use `--target api` or `--target cli` to narrow the content. Directory builds kee
 
 Example output for [Meter](examples/meter/lib.blood), a sample Blood library that reads sensor data:
 
-[![Meter API showing the required sensor and possible failure](docs/assets/reference.png)](https://setupcz.github.io/bloody-docs/meter.html)
+<a href="https://setupcz.github.io/bloody-docs/meter.html">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/reference-dark.png">
+    <img src="docs/assets/reference.png" alt="Meter API showing the required sensor and possible failure">
+  </picture>
+</a>
 
 <details>
 <summary>Install options and development</summary>
