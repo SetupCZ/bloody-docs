@@ -4,8 +4,6 @@ Turn a Markdown folder or a Blood package into a searchable offline CLI, HTML an
 
 Use `bloody-docs` to build, lint and serve documentation. Use `bloody-reader` to read guides, browse IDs and search offline. A library can ship the reader under its own name.
 
-**Upgrading from 0.6?** Move `guide`, `map`, `show` and `search` to `bloody-reader`. Keep the same arguments.
-
 ## Install
 
 Paste this prompt into your coding agent:
@@ -106,19 +104,25 @@ Use `--target api` or `--target cli` to narrow the content. Directory builds kee
 
 ## CLI and integration
 
-[Handbook](https://setupcz.github.io/bloody-docs/) · [Commands and JSON](https://setupcz.github.io/bloody-docs/api.html) · [Tags](docs/guide.md#tag-reference) · [Blood features](docs/features.md) · [CI](docs/guide.md#check-a-package-in-ci)
+[Handbook](https://setupcz.github.io/bloody-docs/) · [Released handbooks](https://setupcz.github.io/bloody-docs/versions/) · [Commands and JSON](https://setupcz.github.io/bloody-docs/api.html) · [Tags](docs/guide.md#tag-reference) · [Blood features](docs/features.md) · [CI](docs/guide.md#check-a-package-in-ci)
 
 Example output for [Meter](examples/meter/lib.blood), a sample Blood library that reads sensor data:
 
-[![Meter API showing the required sensor and possible failure](docs/assets/reference.png)](https://setupcz.github.io/bloody-docs/meter.html)
+<a href="https://setupcz.github.io/bloody-docs/meter.html">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/reference-dark.png">
+    <img src="docs/assets/reference.png" alt="Meter API showing the required sensor and possible failure">
+  </picture>
+</a>
 
 <details>
 <summary>Install options and development</summary>
 
-- Rerun the installer to update. Remove `bloody-docs`, `bloody-reader` and `bloody-docs.docs.json` from `~/.local/bin` to uninstall.
+- Remove `bloody-docs`, `bloody-reader` and `bloody-docs.docs.json` from `~/.local/bin` to uninstall.
 - Set `BLOODY_DOCS_BIN_DIR` to change the destination. Add it to your shell’s `PATH`.
 - From a checkout: `sh install.sh --local` builds from source. Run `blood test` to test.
 - For local `--reader` exports, build the reader alongside the author tool with `blood build bloody_reader.main --release --opt z --lto full -o bloody-reader`.
 - Run `blood pkg fetch`, `blood build -o bloody-docs`, then `./bloody-docs build` to build this handbook at `docs/site/index.html`. See the [build definition](bloody-docs.json) and [CLI reference](https://setupcz.github.io/bloody-docs/cli.html).
+- To release, raise `version` in `package.blood` to a higher `MAJOR.MINOR.PATCH` and merge the PR into `main`. CI builds and tests the distribution on the PR, then publishes `vVERSION` from the merged commit. [Release workflow](ARCHITECTURE.md#release-and-deployment)
 
 </details>

@@ -48,7 +48,7 @@ the records to retain signatures, link status and topic ownership.
    spans at build time. `theme.blood` converts `ui.tokens` surfaces, inks,
    spacing and radii to inline CSS for both default layouts. Custom templates
    own their styles. `bloody-docs.json` describes the handbook and its examples.
-   The [Documentation workflow](.github/workflows/pages.yml) tests and builds
+   The [CI workflow](.github/workflows/pages.yml) tests and builds
    the site on pull requests and publishes `docs/site/` from `main` to GitHub Pages.
 4. `cli.blood` and `reader_cli.blood` each define a `cli.Command` root.
    `bloody_docs.main` parses author commands and checks output paths. `watch.blood` runs
@@ -124,6 +124,29 @@ package and compiler metadata from Blood. The root index combines the generated
 queries with an optional author introduction. The native `zip` writer uses the
 validated list of outputs, excluding unrelated files in the destination.
 `watch.blood` tracks the definition, packages, guides, template and assets.
+
+## Release and deployment
+
+The [CI workflow](.github/workflows/pages.yml) checks, lints and tests Blood
+code, builds the handbook, validates examples and exercises offline queries.
+It compares `blood --json pkg info bloody_docs` with `package.blood` at the
+PR base or pre-push commit. An unchanged version deploys the handbook on
+`main`. A higher stable version also runs the [binary matrix](.github/workflows/binaries.yml)
+for macOS ARM64 and Linux ARM64 and x86-64.
+
+The packaging job checks the six binaries, bundles, discovery indexes, CLI
+references and ZIP, generates `SHA256SUMS`, and runs the installer against the
+staged files. Only a version bump pushed to `main` can tag the tested commit
+and publish a GitHub Release with generated notes. CI downloads the release,
+checks every file and tests the public installer before deploying Pages.
+The site root tracks `main`; `/versions/vX.Y.Z/` comes from each release’s
+checksummed handbook ZIP, starting at v0.6.0.
+
+To rehearse packaging, run **Check, deploy and release** manually on a branch.
+Manual runs never publish a release. To retry a failed publication, rerun
+the failed jobs on the original push. An existing tag must match the commit
+and published checksums. A failed post-publication check leaves the release
+published and the Pages deployment blocked.
 
 ## Compatibility boundaries
 

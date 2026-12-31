@@ -1,0 +1,44 @@
+namespace release
+
+@derive(Copy)
+priv enum Invalid { Version, Downgrade, Handbook, Path, Checksum }
+
+priv fn stable(text: str) -> semver.Version fails { Invalid } {
+    let version = semver.Version.parse(text) ?? { fail .Version }
+    if version.is_prerelease() || version.has_build() { fail .Version }
+    version
+}
+
+priv fn compare(previous: str, current: str) -> bool fails { Invalid } {
+    let base = stable(previous)?
+    let next = stable(current)?
+    if next < base { fail .Downgrade }
+    next > base
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, std.sys.Nonzero, std.Malformed, std.json.Bad, zip.Error, Invalid } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() == 3 && args[0] == "compare" {
+            let changed = compare(args[1], args[2]) ?? {
+                std.sys.Stdio.eprintln("Expected non-decreasing stable MAJOR.MINOR.PATCH versions: ${args[1]} -> ${args[2]}")
+                return 1
+            }
+            std.sys.Stdio.write_out("version=${args[2]}\nchanged=$changed\n")?
+        } else if args.len() == 4 && args[0] == "archive" {
+            archive(args[1], args[2], args[3])?
+        } else {
+            std.sys.Stdio.eprintln("Usage: release compare BASE CURRENT | archive SITE DOWNLOADS NEW_VERSION")
+            return 2
+        }
+        0
+    }
+}
+
+test "only stable increases trigger a release" {
+    assert compare("0.9.9", "0.10.0") ?? false
+    assert !(compare("1.0.0", "1.0.0") ?? true)
+    for version in ["0.9.9", "1.0", "1.01.0", "2.0.0-rc.1", "2.0.0+build"] {
+        assert (try compare("1.0.0", version)).is_err()
+    }
+}
