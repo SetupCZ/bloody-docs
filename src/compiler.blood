@@ -12,7 +12,7 @@ priv struct PackageMetadata { name: str, version: str, source: PackageSource, en
 @derive(std.Json)
 priv struct Symbol {
     name: str,
-    file: str,
+    module: str,
     visibility: str,
     sig: str,
     kind: str,
@@ -44,7 +44,7 @@ priv struct Declaration {
     text: str,
 }
 
-// 0.0.25 marks private fields in the formatted member listing, but omits
+// Blood marks private fields in the formatted member listing, but omits
 // visibility from member_docs. Never export the formatted listing itself.
 priv fn public_item(raw: CompilerItem) -> Item {
     let members: Vec<Member> = []
@@ -97,7 +97,7 @@ priv fn collect_entries(dir: str, index: Index, exclude: Vec<str>) -> Option<Vec
     let names: Vec<str> = []
     let interfaces: Set<str> = Set.new()
     for sym in index.sigs {
-        if sym.file.starts_with(".blood/pkgs/") { continue }
+        if sym.module.starts_with(".blood/pkgs/") { continue }
         if sym.visibility == "pub" && sym.kind != "impl" && !exclude.contains(sym.name) { names.push(sym.name.clone()) }
         if sym.kind == "trait" || sym.kind == "service" { let _ = interfaces.insert(sym.name.clone()) }
     }

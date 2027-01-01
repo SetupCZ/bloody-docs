@@ -5,4 +5,5 @@ Package {
         Dep { name: "semver", source: .Blood }
         Dep { name: "zip", source: .Blood }
     ]
+    toolchain: "0.0.30"
 }

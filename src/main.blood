@@ -102,7 +102,8 @@ test "generate meter from live compiler metadata" {
             assert md.contains("## meter.sample")
             assert md.contains("[`meter.Percent`](#meter.Percent)")
             assert md.contains("### Fails")
-            assert md.contains("```blood\npub fn sample")
+            assert md.contains("```blood\npub fn meter.sample")
+            assert md.contains("ensures { result => result <= 10000 }")
             assert generate(options(["build", "examples/meter", "-o", "api.html"]).get()?, mut preview)? == 0
             let html = std.sys.Fs.read_text("api.html")?
             assert html == render_reference(md)
@@ -138,9 +139,9 @@ test "lint diagnostics and public contract JSON" {
             assert json.contains("contracts.Label.size")
             assert json.contains("contracts.Pages.next")
             assert json.contains("Oldest first.")
-            assert json.contains("pub layer Fixed")
-            assert json.contains("pub type Index")
-            assert json.contains("pub const LIMIT")
+            assert json.contains("pub layer contracts.Fixed")
+            assert json.contains("pub type contracts.Index")
+            assert json.contains("pub const contracts.LIMIT")
             assert json.contains("\"kind\":\"returns\"")
         }
     }

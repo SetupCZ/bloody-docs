@@ -50,7 +50,7 @@ For [Tab completion](docs/api.md#tab-completion) of topics and symbols, put `dis
 
 ## Quickstart
 
-With [Blood](https://github.com/anomalyco/blood#get-started) on your `PATH`, run this beside `package.blood`:
+With [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) on your `PATH`, run this beside `package.blood`:
 
 ```sh
 bloody-docs serve

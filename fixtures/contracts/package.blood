@@ -1,1 +1,1 @@
-Package { name: "contracts" }
+Package { name: "contracts", toolchain: "0.0.30" }

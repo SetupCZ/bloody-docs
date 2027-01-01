@@ -214,7 +214,7 @@ Publish `build/docs/`. Readers can query the named `.docs.json` bundle without B
 | Undeclared tag subject | Copy the exact name from the signature. |
 | Unresolved link | Use the full public name or an external URL. |
 | Output error | Create the parent directory and check permissions. |
-| Unexpected or incomplete metadata | Check `blood --json map --docs`. Tested with Blood 0.0.25. |
+| Unexpected or incomplete metadata | Check `blood --json map --docs`. Tested with Blood 0.0.30. |
 | Truncated summary | Run `blood show --docs bookmarks.title_at` for the complete comment. |
 
 ## JSON and editor integrations
