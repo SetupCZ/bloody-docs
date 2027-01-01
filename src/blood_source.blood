@@ -16,7 +16,7 @@ priv fn blood_publication(dir: str, plan: Project, lint: bool) -> Option<Publica
     let roots: Vec<str> = []
     let prefix = "impl cli.Command for "
     for sym in index.sigs {
-        if sym.kind == "impl" && !sym.file.starts_with(".blood/pkgs/") && sym.sig.starts_with(prefix) {
+        if sym.kind == "impl" && !sym.module.starts_with(".blood/pkgs/") && sym.sig.starts_with(prefix) {
             roots.push(sym.sig[prefix.len()..sym.sig.len()].trim())
         }
     }
@@ -97,7 +97,7 @@ priv fn read_topics(dir: str) -> Vec<Topic> needs { std.sys.Fs } fails { std.sys
 
 priv fn lint_package(dir: str, examples: bool) -> u8
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
-    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
     let .Some(index) = compiler_index(dir)? else { return 1 }
     let .Some(entries) = collect_entries(dir, index, [])? else { return 1 }
     if entries.is_empty() { std.sys.Stdio.eprintln("No public symbols in $dir"); return 1 }

@@ -167,7 +167,7 @@ pub fn ready() -> bool needs { Instruments } {
 
 ### Preconditions and postconditions
 
-Blood 0.0.25 omits the postcondition expression from this signature. State the bounds explicitly:
+Blood includes both `requires` and `ensures` in the signature. Explain how callers should validate inputs and what the result means:
 
 ```blood
 /// Convert an already validated percentage to basis points.
@@ -218,7 +218,7 @@ bloody-docs build examples/meter --format json -o meter.json
 
 ### What the audit found
 
-On Blood 0.0.25, `symbol.sig` omits constant values, bundle members and some postconditions. Ownership modes and view origins remain visible.
+`symbol.sig` includes qualified names, ownership modes, view origins and the bounds on `meter.basis_points`. It omits constant values and bundle members.
 
 Lint checks names, duplicates and links. `--examples` runs the five Meter examples as Blood tests.
 

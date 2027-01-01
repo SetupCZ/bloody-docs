@@ -33,9 +33,34 @@ test "example verification separates runnable Blood from illustrative snippets" 
     assert example_code("```sh\nblood check\n```").is_empty()
 }
 
+// A standalone package's toolchain pin is only legal at the workspace root.
+priv fn example_manifests(source: str) -> (str, str) {
+    let members = "members: [\"lib\", \"samples\"]"
+    let lexer = syntax.start("blood")
+    let spans: Vec<syntax.Span> = []
+    let offset: u64 = 0
+    let pin: Option<u64> = .None
+    for line in source.split("\n") {
+        syntax.lex_line(mut lexer, line, mut spans)
+        for span in spans {
+            if span.tone is .Comment || span.tone is .Space { continue }
+            if line[span.start..span.end] == "toolchain" { pin = .Some(offset + span.start) }
+            if pin is .Some(start) && span.tone is .StringLit {
+                let version = line[span.start..span.end].clone()
+                let end = offset + span.end
+                let rest = source[end..source.len()].trim()
+                let suffix = if rest.starts_with(",") { rest[1..rest.len()].clone() } else { rest.clone() }
+                return ("${source[0..start]} $suffix", "Workspace { $members, toolchain: $version }\n")
+            }
+        }
+        offset += line.len() + 1
+    }
+    (source.clone(), "Workspace { $members }\n")
+}
+
 priv fn verify_examples(dir: str, entries: Vec<Entry>) -> u8
     needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process }
-    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
     let tests = "namespace doc_examples\n"
     let count: u64 = 0
     for entry in entries {
@@ -58,7 +83,9 @@ priv fn verify_examples(dir: str, entries: Vec<Entry>) -> u8
         let _ = std.sys.Fs.copy_file(lock, "$root/package.lock")?
     }
     std.sys.Fs.make_dir_all("$root/samples")?
-    std.sys.write_text("$root/workspace.blood", "Workspace { members: [\"lib\", \"samples\"] }\n")?
+    let (member, workspace) = example_manifests(std.sys.Fs.read_text("$root/lib/package.blood")?)
+    std.sys.write_text("$root/lib/package.blood", member)?
+    std.sys.write_text("$root/workspace.blood", workspace)?
     std.sys.write_text("$root/samples/package.blood", "Package { name: \"doc_examples\", deps: [Dep { name: \"${info.name}\" }] }\n")?
     std.sys.write_text("$root/samples/tests.blood", tests)?
     let _ = compiler(root, ["test", "samples"])?

@@ -2,7 +2,7 @@
 
 ## Constraints and strategy
 
-Blood 0.0.25 owns syntax, visibility, types and effect declarations. The CLI
+Blood owns syntax, visibility, types and effect declarations. The CLI
 invokes it in the target directory with argument vectors. The parser needs
 neither a store nor a process, so other tools can use it independently.
 
@@ -150,15 +150,16 @@ published and the Pages deployment blocked.
 
 ## Compatibility boundaries
 
-`md`, `syntax`, `ui.tokens` and `zip` come from Blood 0.0.25 via `.Blood` dependencies. Run `blood pkg fetch` after cloning. Compiler
-maps include dependencies under `.blood/pkgs/`; exclude these from the public
+`md`, `syntax`, `ui.tokens` and `zip` follow the toolchain pinned in `package.blood` via `.Blood` dependencies. Run `blood pkg fetch` after cloning. Compiler
+maps identify dependencies by a `.blood/pkgs/` module prefix even when files
+have absolute cache paths. Exclude these modules from the public
 reference and use `pkg info` to identify the workspace root.
 
 The compiler's JSON lacks per-field visibility. `public_item` checks the
 formatted `priv` markers; `operations` uses compiler-rendered `fn` lines
 to recover undocumented operations. Recheck both against `fixtures/contracts`
 when upgrading Blood. Signature validation compares spelling, not semantic
-type equivalence. Blood 0.0.25 requires a `where` rule for `type` declarations;
+type equivalence. Blood requires a `where` rule for `type` declarations;
 the fixture exercises a refined type. Each run holds the package in memory.
 
 `blood test` exercises parser boundaries, nested signatures, HTML escaping,
