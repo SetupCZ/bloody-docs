@@ -1,0 +1,128 @@
+namespace bloody_docs
+
+priv struct MemberSource { meta: PackageMetadata, index: Index }
+
+priv fn workspace_root(dir: str) -> Option<str> needs { std.sys.Fs } {
+    let path = dir.clone()
+    loop {
+        let parent = std.path.parent(path) ?? { return .None }
+        if parent == path { return .None }
+        if std.sys.Fs.exists(std.path.join(parent, "workspace.blood")) ?? false { return .Some(parent) }
+        path = move parent
+    }
+}
+
+priv fn source_index(dir: str, member: Option<MemberSource>) -> Option<Index>
+    needs { std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
+    if member is .Some(m) { return .Some(m.index.clone()) }
+    compiler_index(dir)?
+}
+
+priv fn workspace_packages(root: str) -> Vec<PackageMetadata>
+    needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad } {
+    let checked = std.json.decode<CheckedPackages>(compiler(root, ["--json", "check"])?)?
+    let packages: Vec<PackageMetadata> = []
+    for name in checked.packages {
+        let meta = std.json.decode<PackageMetadata>(compiler(root, ["--json", "pkg", "info", name.clone()])?)?
+        if meta.source.kind == "workspace" { packages.push(move meta) }
+    }
+    packages
+}
+
+// Blood expands workspace globs and reports paths relative to the workspace,
+// even when invoked inside a member. Assign each file to its deepest member.
+priv fn workspace(opt: Options, root: str, input: str, mut preview: str) -> u8
+    needs { std.sys.Env, std.sys.Process, std.sys.Stdio, std.sys.Fs }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
+    let all = input == "." && opt.package.is_empty()
+    let single = !opt.format.is_empty() && opt.path.ends_with(".${opt.format}")
+    if all && (single || bundled(opt.action) || opt.action == .Serve) {
+        std.sys.Stdio.eprintln("Select one workspace member with --package NAME or its directory.")
+        return 1
+    }
+    let members: Vec<MemberSource> = []
+    let paths: Set<str> = Set.new()
+    let owners: Map<str, u64> = Map.new()
+    for meta in workspace_packages(root)? {
+        let path = meta.source.path
+        let prefix = if path == "." { "" } else { "$path/" }
+        let slug = std.text.lower(meta.name.replace("_", "-"))
+        if !local_path(slug) || slug.contains("/") || slug == "index.html" || !paths.insert(slug.clone()) {
+            std.sys.Stdio.eprintln("Invalid or duplicate workspace output: $slug")
+            return 1
+        }
+        owners.insert(path.clone(), members.len())
+        members.push(MemberSource { meta: meta.clone(), index: Index { sigs: [], skipped: 0, prefix } })
+    }
+    let .Some(index) = compiler_index(root)? else { return 1 }
+    for sym in index.sigs {
+        if sym.module.starts_with(".blood/") { continue }
+        let path = sym.module.clone()
+        loop {
+            if owners.lookup(path) is .Some(i) {
+                members[i].index.sigs.push(sym.clone())
+                break
+            }
+            if path == "." || path == "/" { break }
+            path = std.path.parent(path) ?? "."
+        }
+    }
+    let out = if opt.path.is_empty() { std.path.join(root, "docs/site") } else { opt.path.clone() }
+    let overview = "# Workspace packages\n\n"
+    let found = false
+    for member in members {
+        let meta = member.meta
+        if input != "." && input != meta.source.path { continue }
+        if !opt.package.is_empty() && opt.package != meta.name { continue }
+        found = true
+        let selected = opt.clone()
+        selected.dir = std.path.join(root, meta.source.path)
+        let slug = meta.name.replace("_", "-")
+        if opt.action == .Build && input == "." && (all || opt.path.is_empty()) {
+            selected.path = std.path.join(out, slug)
+        }
+        let status = generate_one(selected, .Some(member.clone()), mut preview)?
+        if status != 0 { return status }
+        overview.push("- [${meta.name}](./$slug/index.html) ${meta.version}\n")
+    }
+    if !found {
+        std.sys.Stdio.eprintln("No matching workspace member: ${if opt.package.is_empty() { input } else { opt.package }}")
+        return 1
+    }
+    if all && opt.action == .Build && (opt.format.is_empty() || opt.format == "html") {
+        std.sys.Fs.write_atomic(std.path.join(out, "index.html"), std.bytes.of_str(render_guide(overview, default_layout())))?
+    }
+    0
+}
+
+test "workspace builds declared members with separate metadata, references and commands" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("workspace-docs")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let out = tmp.path()
+        let preview = ""
+        let root = "fixtures/workspace"
+        assert generate(options(["build", root.clone(), "-o", out.clone()]).get()?, mut preview)? == 0
+        let index = std.sys.Fs.read_text("$out/index.html")?
+        assert index.contains("./books/index.html") && index.contains("./shop/index.html")
+        assert !index.contains("internal") && !std.sys.Fs.exists("$out/internal")?
+        let shop = std.sys.Fs.read_text("$out/shop/index.html")?
+        assert shop.contains("./cli.html") && shop.contains("./reference.html")
+        let books = std.sys.Fs.read_text("$out/books/books.docs.json")?
+        assert books.contains("books.count") && books.contains("1.2.0")
+        assert !books.contains("shop.stock") && !books.contains("inventory")
+        let json = std.sys.Fs.read_text("$out/shop/shop.docs.json")?
+        assert json.contains("shop.stock") && json.contains("inventory") && !json.contains("books.count")
+        assert generate(options(["build", root.clone(), "--package", "books", "-o", "$out/selected"]).get()?, mut preview)? == 0
+        assert std.sys.Fs.read_text("$out/selected/books.docs.json")? == books
+        assert !std.sys.Fs.exists("$out/selected/shop.docs.json")?
+        assert generate(options(["build", "$root/packages/library", "--bundle", "-o", "$out/direct.json"]).get()?, mut preview)? == 0
+        assert std.sys.Fs.read_text("$out/direct.json")? == books
+        assert generate(options(["serve", root.clone(), "--package", "books"]).get()?, mut preview)? == 0
+        assert preview.contains("books.count") && !preview.contains("shop.stock")
+        assert generate(options(["lint", root.clone(), "--package", "shop", "--examples"]).get()?, mut preview)? == 0
+        assert generate(options(["build", root.clone(), "--package", "internal", "-o", "$out/missing"]).get()?, mut preview)? == 1
+        assert !std.sys.Fs.exists("$out/missing")?
+    }
+}

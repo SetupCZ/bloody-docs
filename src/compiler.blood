@@ -22,6 +22,7 @@ priv struct Symbol {
 priv struct Index {
     sigs: Vec<Symbol>,
     skipped: u64,
+    prefix: str = "",
 }
 
 @derive(std.Json)
@@ -120,6 +121,9 @@ priv fn collect_entries(dir: str, index: Index, exclude: Vec<str>) -> Option<Vec
         }
         for raw_item in batch.items {
             let item = public_item(raw_item)
+            if !index.prefix.is_empty() && item.file.starts_with(index.prefix) {
+                item.file = item.file[index.prefix.len()..item.file.len()].clone()
+            }
             if interfaces.contains(item.name) {
                 let source = compiler(dir, ["--json", "show", item.name.clone()])?
                 let decl = std.json.decode<Declaration>(source)?

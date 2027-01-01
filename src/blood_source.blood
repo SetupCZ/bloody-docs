@@ -3,16 +3,16 @@ namespace bloody_docs
 @derive(std.Json)
 priv struct Toolchain { version: str }
 
-priv fn blood_publication(dir: str, plan: Project, lint: bool) -> Option<Publication>
+priv fn blood_publication(dir: str, plan: Project, lint: bool, member: Option<MemberSource>) -> Option<Publication>
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
     if !valid_target(plan.target) {
         std.sys.Stdio.eprintln("Expected target: auto, api, cli or both")
         return .None
     }
-    let .Some(meta) = package_info(dir)? else { return .None }
+    let meta = if member is .Some(m) { m.meta.clone() } else { package_info(dir)? ?? { return .None } }
     let info = PackageInfo { name: meta.name.clone(), version: meta.version.clone() }
-    let .Some(index) = compiler_index(dir)? else { return .None }
+    let .Some(index) = source_index(dir, member)? else { return .None }
     let roots: Vec<str> = []
     let prefix = "impl cli.Command for "
     for sym in index.sigs {
@@ -22,7 +22,13 @@ priv fn blood_publication(dir: str, plan: Project, lint: bool) -> Option<Publica
     }
     let cli = ""
     if plan.target != "api" {
-        if !plan.cli.is_empty() { cli = plan.cli.clone() }
+        if !plan.cli.is_empty() {
+            if member.is_some() && !roots.contains(plan.cli) {
+                std.sys.Stdio.eprintln("No cli.Command implementation for ${plan.cli} in ${meta.name}")
+                return .None
+            }
+            cli = plan.cli.clone()
+        }
         else if roots.len() == 1 { cli = roots[0].clone() }
         else if roots.len() > 1 {
             std.sys.Stdio.eprintln("Multiple CLI types. Set cli in bloody-docs.json to one of: ${std.text.join(roots, ", ")}")
@@ -95,10 +101,10 @@ priv fn read_topics(dir: str) -> Vec<Topic> needs { std.sys.Fs } fails { std.sys
     topics
 }
 
-priv fn lint_package(dir: str, examples: bool) -> u8
+priv fn lint_package(dir: str, examples: bool, member: Option<MemberSource>) -> u8
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
-    let .Some(index) = compiler_index(dir)? else { return 1 }
+    let .Some(index) = source_index(dir, member)? else { return 1 }
     let .Some(entries) = collect_entries(dir, index, [])? else { return 1 }
     if entries.is_empty() { std.sys.Stdio.eprintln("No public symbols in $dir"); return 1 }
     let count = entries.len()
@@ -106,6 +112,6 @@ priv fn lint_package(dir: str, examples: bool) -> u8
     let noun = if warnings == 1 { "error" } else { "errors" }
     std.sys.Stdio.write_out("Checked $count symbols: $warnings $noun\n")?
     if warnings > 0 { return 1 }
-    if examples { return verify_examples(dir, entries)? }
+    if examples { return verify_examples(dir, entries, member)? }
     0
 }

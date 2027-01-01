@@ -84,8 +84,14 @@ priv fn command_pages(dir: str, symbol: str) -> Option<Vec<CommandPage>>
     let tmp = std.r#test.TempDir.with_prefix("bloody-docs-cli")?
     defer std.r#test.TempDir.close_quiet(move tmp)
     let root = tmp.path()
-    copy_sources(dir, root)?
-    let lock = std.path.join(dir, "package.lock")
+    let base = workspace_root(std.sys.Fs.resolve(dir)?) ?? dir.clone()
+    if std.sys.Fs.exists(std.path.join(base, "workspace.blood"))? {
+        let _ = std.sys.Fs.copy_file(std.path.join(base, "workspace.blood"), "$root/workspace.blood")?
+        for pkg in workspace_packages(base)? {
+            copy_sources(std.path.join(base, pkg.source.path), std.path.join(root, pkg.source.path))?
+        }
+    } else { copy_sources(dir, root)? }
+    let lock = std.path.join(base, "package.lock")
     if std.sys.Fs.exists(lock)? { let _ = std.sys.Fs.copy_file(lock, "$root/package.lock")? }
     let source = std.path.join(root, decl.file)
     let body = std.sys.Fs.read_text(source)?

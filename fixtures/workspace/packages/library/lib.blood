@@ -1,0 +1,4 @@
+namespace books
+
+/// Count available books.
+pub fn count() -> u64 { 2 }

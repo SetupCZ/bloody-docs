@@ -77,7 +77,7 @@ priv fn load_layout(dir: str, plan: Project, html: bool) -> Option<str>
     .Some(move layout)
 }
 
-priv fn build_project(opt: Options, move plan: Project, snapshot: Publication, samples: Vec<Bundle>) -> u8
+priv fn build_project(opt: Options, move plan: Project, snapshot: Publication, samples: Vec<Bundle>, member: bool) -> u8
     needs { std.sys.Fs, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed } {
     let dir = opt.dir
@@ -131,6 +131,12 @@ priv fn build_project(opt: Options, move plan: Project, snapshot: Publication, s
     for asset in plan.assets {
         if !local_path(asset) { return project_error("Invalid asset: $asset") }
         files.push(Artifact { name: std.path.file_name(asset) ?? "", data: std.sys.Fs.read(std.path.join(dir, asset))? })
+    }
+    if member && outputs.html && !files.any({ file => file.name == "index.html" }) {
+        let md = "# $display\n\n"
+        if !snapshot.book.entries.is_empty() { md.push("- [API reference](./reference.html)\n") }
+        if !snapshot.book.commands.is_empty() { md.push("- [CLI reference](./cli.html)\n") }
+        files.push(document("index.html", render_guide(md, default_layout())))
     }
     write_artifacts(out, plan.archive, move files)?
 }

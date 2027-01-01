@@ -72,6 +72,23 @@ bloody-reader guide validation --bundle ./meter.docs.json --json
 
 `show` extracts names from the signature. Match them to `documentation.tags` by `subject` for the author’s explanation. An empty search returns `[]` in `results`.
 
+## Build a workspace
+
+Run `bloody-docs build` beside `workspace.blood` to build every declared member. Open `docs/site/index.html` to browse the packages.
+
+```sh
+bloody-docs build --package core  # Update docs/site/core/
+bloody-docs build packages/core   # Write to packages/core/docs/site/
+bloody-docs lint                  # Check all members
+bloody-docs serve --package core  # Preview one member
+```
+
+Each member uses its own `bloody-docs.json` and gets a separate reference and bundle, such as `docs/site/core/core.docs.json`. Output paths replace underscores in package names with hyphens.
+
+Use `--package NAME` (the manifest name) or a member directory for `serve`, `--bundle`, `--reader` or a single output file. `lint` also accepts `--package NAME`.
+
+With `-o DIR`, a full build writes the overview and package directories to `DIR`. A selected build writes the package files directly to `DIR`.
+
 ## Build from Markdown
 
 Start with a directory of Markdown files. The directory name becomes the command name.
@@ -295,7 +312,7 @@ bloody-docs build guide.md --format html --template layout.html
 
 `bloody-docs lint [DIR]` checks names, duplicate tags and links. Missing comments are allowed. If a link is ambiguous, qualify the symbol: use `[[catalog.greet]]` instead of `[[greet]]`. If a tag names a missing parameter, compare it with the current signature before changing the prose.
 
-Add `--examples` to run plain and `blood`-fenced `@example` blocks as separate Blood tests. Other fenced languages are skipped. The temporary workspace copies the package’s Blood sources and lockfile, not sibling packages or data files. Run it on trusted code.
+Add `--examples` to run plain and `blood`-fenced `@example` blocks as separate Blood tests. Other fenced languages are skipped. The temporary workspace copies Blood sources and the lockfile, including declared workspace members for local dependencies. Run it on trusted code.
 
 ## serve
 

@@ -58,6 +58,10 @@ bloody-docs serve
 
 The preview opens at [127.0.0.1:8080](http://127.0.0.1:8080/). Use `--auto-open=disable` to skip opening the browser. Save a `.blood` file to refresh. Press Ctrl+C to stop.
 
+### Build a workspace
+
+Run `bloody-docs build` beside `workspace.blood`. Open `docs/site/index.html` to browse the declared packages. Each package gets its own reference and offline bundle. Use `bloody-docs build --package core` to rebuild one member. [Workspace outputs and selection](docs/api.md#build-a-workspace)
+
 ### Write docs
 
 Put `///` above a public declaration. Explain what the signature leaves out:
