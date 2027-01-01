@@ -1,0 +1,5 @@
+Package {
+    name: "shop"
+    version: "2.0.0"
+    deps: [Dep { name: "books" }]
+}

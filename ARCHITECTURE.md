@@ -26,6 +26,13 @@ documents with unique IDs, relative filenames and Markdown to `index_guides`.
 The renderer needs no filesystem or process access. JSON comes directly from
 the records to retain signatures, link status and topic ownership.
 
+At a [workspace](docs/api.md#build-a-workspace), `workspace_source.blood`
+uses `blood check` and `pkg info` to find declared members. It partitions one
+compiler map by the deepest matching member directory before CLI detection
+and API collection. Each member goes through the single-package pipeline
+with its own metadata and configuration. The workspace overview links to
+member sites after all builds succeed.
+
 1. `compiler.blood` reads public symbols from `map --docs`, excluding `impl`
    records. The map contains abbreviated summaries. `show --docs` returns
    complete comments and members in batches of 64, unwrapping singletons.

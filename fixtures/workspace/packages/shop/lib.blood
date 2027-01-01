@@ -1,0 +1,12 @@
+namespace shop
+
+/// Count stocked books.
+/// @example assert shop.stock() == 2
+pub fn stock() -> u64 { books.count() }
+
+/// Manage stock.
+@derive(cli.Command)
+priv enum Commands {
+    /// Show inventory.
+    Inventory,
+}

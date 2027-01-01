@@ -10,6 +10,7 @@ priv struct Options {
     target: str = "",
     format: str = "",
     dir: str = ".",
+    package: str = "",
     path: str = "",
     template: str = "",
     watch: bool = false,
@@ -21,11 +22,13 @@ priv struct Options {
 @derive(cli.Command)
 @cli.Command(name: "bloody-docs", after_help: "Run bloody-docs COMMAND --help for options. Read documentation with bloody-reader guide list.")
 priv enum Commands {
-    /// Build documentation once from a Blood package or Markdown.
+    /// Build documentation once from a Blood workspace, package or Markdown.
     Build {
         /// Package, Markdown directory (default: .), or Markdown file.
         @cli.Command(positional: true)
         input: Option<str>,
+        /// Build one workspace member by package name.
+        package: Option<str>,
         /// Select api, cli, both or guides. Default: auto-detect.
         target: Option<str>,
         /// Select md, html or json. Directory builds always include JSON and the offline bundle.
@@ -52,6 +55,8 @@ priv enum Commands {
         /// Package directory (default: .).
         @cli.Command(positional: true)
         dir: Option<str>,
+        /// Check one workspace member by package name.
+        package: Option<str>,
         /// Run trusted Blood examples as tests in a temporary workspace.
         @cli.Command(count: true)
         examples: u64,
@@ -66,6 +71,8 @@ priv enum Commands {
         /// Package or Markdown directory (default: .), Markdown file or HTML file.
         @cli.Command(positional: true)
         input: Option<str>,
+        /// Preview one workspace member by package name.
+        package: Option<str>,
         /// HTTP port.
         @cli.Command(default: "8080")
         port: u16,
@@ -86,7 +93,8 @@ priv fn valid_target(t: str) -> bool { t == "auto" || t == "api" || t == "cli" |
 priv fn options(args: Vec<str>) -> Option<Options> {
     let parsed = cli.parse<Commands>(args) ?? { return .None }
     let opt = match parsed {
-        .Build { input, target, format, bundle, reader, output, template, watch, no_watch } => {
+        .Build { input, package, target, format, bundle, reader, output, template, watch, no_watch } => {
+            if package == .Some("") { return .None }
             if watch + no_watch > 1 || template == .Some("") { return .None }
             if bundle + reader > 1 || (bundle + reader > 0 && format.is_some()) { return .None }
             if target is .Some(t) { if !valid_target(t) { return .None } }
@@ -109,19 +117,22 @@ priv fn options(args: Vec<str>) -> Option<Options> {
                     fmt = ext.clone()
                 }
             }
-            Options { action, target: target ?? "", format: fmt, dir, path, template: template ?? "", watch: watch == 1 }
+            Options { action, package: package ?? "", target: target ?? "", format: fmt, dir, path, template: template ?? "", watch: watch == 1 }
         },
-        .Serve { input, port, auto_open, template, watch, no_watch } => {
+        .Serve { input, package, port, auto_open, template, watch, no_watch } => {
+            if package == .Some("") { return .None }
             if watch + no_watch > 1 || port == 0 || template == .Some("") { return .None }
             if auto_open != "enable" && auto_open != "disable" { return .None }
-            Options { action: .Serve, dir: input ?? ".", port, auto_open: auto_open == "enable", template: template ?? "", watch: no_watch == 0 }
+            Options { action: .Serve, package: package ?? "", dir: input ?? ".", port, auto_open: auto_open == "enable", template: template ?? "", watch: no_watch == 0 }
         },
-        .Lint { dir, examples, watch, no_watch } => {
+        .Lint { dir, package, examples, watch, no_watch } => {
+            if package == .Some("") { return .None }
             if watch + no_watch > 1 || examples > 1 { return .None }
-            Options { action: if examples == 1 { .Examples } else { .Lint }, dir: dir ?? ".", watch: watch == 1 }
+            Options { action: if examples == 1 { .Examples } else { .Lint }, package: package ?? "", dir: dir ?? ".", watch: watch == 1 }
         },
     }
     if opt.dir.is_empty() || opt.dir.starts_with("-") { return .None }
+    if !opt.package.is_empty() && (opt.dir.ends_with(".md") || opt.dir.ends_with(".html") || opt.target == "guides") { return .None }
     if opt.dir.ends_with(".md") && (opt.action == .Lint || opt.action == .Examples || (!opt.target.is_empty() && opt.target != "guides")) { return .None }
     if opt.template.starts_with("-") || (!opt.template.is_empty() && (!opt.dir.ends_with(".md") || bundled(opt.action))) { return .None }
     .Some(move opt)

@@ -38,8 +38,29 @@ priv fn run_once(opt: Options, mut preview: str) -> u8
 priv fn generate(opt: Options, mut preview: str) -> u8
     needs { std.sys.Env, std.sys.Process, std.sys.Stdio, std.sys.Fs }
     fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
+    if opt.target != "guides" && !opt.dir.ends_with(".md") {
+        if std.sys.Fs.exists(std.path.join(opt.dir, "workspace.blood"))? {
+            return workspace(opt, opt.dir, ".", mut preview)?
+        }
+        if std.sys.Fs.exists(std.path.join(opt.dir, "package.blood"))? {
+            let dir = std.sys.Fs.resolve(opt.dir)?
+            if workspace_root(dir) is .Some(root) {
+                return workspace(opt, root, std.path.relative(root, dir), mut preview)?
+            }
+        }
+    }
+    if !opt.package.is_empty() {
+        std.sys.Stdio.eprintln("--package requires a Blood workspace")
+        return 1
+    }
+    generate_one(opt, .None, mut preview)?
+}
+
+priv fn generate_one(opt: Options, member: Option<MemberSource>, mut preview: str) -> u8
+    needs { std.sys.Env, std.sys.Process, std.sys.Stdio, std.sys.Fs }
+    fails { std.sys.IoError, std.sys.Nonzero, std.json.Bad, std.Malformed } {
     let dir = opt.dir
-    if opt.action == .Lint || opt.action == .Examples { return lint_package(dir, opt.action == .Examples)? }
+    if opt.action == .Lint || opt.action == .Examples { return lint_package(dir, opt.action == .Examples, member)? }
     let config = std.path.join(dir, "bloody-docs.json")
     let plan = if !dir.ends_with(".md") && std.sys.Fs.exists(config)? {
         std.json.decode<Project>(std.sys.Fs.read_text(config)?) ?? { return project_error("Invalid build definition") }
@@ -55,7 +76,7 @@ priv fn generate(opt: Options, mut preview: str) -> u8
         plan.guides = []
     }
     let result = if plain { markdown_publication(dir, opt.path, plan)? }
-        else { blood_publication(dir, plan, opt.action == .Build && opt.format.is_empty())? }
+        else { blood_publication(dir, plan, opt.action == .Build && opt.format.is_empty(), member)? }
     let .Some(snapshot) = result else { return 1 }
     if opt.action == .Serve {
         let book = snapshot.book
@@ -72,11 +93,11 @@ priv fn generate(opt: Options, mut preview: str) -> u8
             for path in plan.examples {
                 if !local_path(path) { return project_error("Invalid example package: $path") }
                 let example = std.path.join(dir, path)
-                let .Some(sample) = blood_publication(example, Project { target: "api" }, true)? else { return 1 }
+                let .Some(sample) = blood_publication(example, Project { target: "api" }, true, .None)? else { return 1 }
                 samples.push(move sample.book)
             }
         }
-        return build_project(opt, plan, snapshot, samples)?
+        return build_project(opt, plan, snapshot, samples, member.is_some())?
     }
     let path = opt.path
     let book = snapshot.book
